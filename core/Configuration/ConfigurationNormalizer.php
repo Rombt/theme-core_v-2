@@ -69,7 +69,6 @@ final class ConfigurationNormalizer
             : '';
         $theme['resource_package'] = $this->normalizePath($resourcePackage);
 
-
         $configuration['theme'] = $theme;
 
         return $configuration;
@@ -144,12 +143,8 @@ final class ConfigurationNormalizer
 
     private function normalizePath(string $path): string
     {
-        return rtrim(
+        return OutputPath::detect($path)->resolve(
             $this->projectRoot,
-            '/\\'
-        ) . DIRECTORY_SEPARATOR . ltrim(
-            $path,
-            '/\\'
         );
     }
 }

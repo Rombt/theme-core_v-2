@@ -37,6 +37,19 @@ final class OutputPath
         );
     }
 
+    /**
+     * Creates a path value object by detecting whether the path is absolute.
+     *
+     * Absolute paths are preserved; relative paths are resolved against
+     * the supplied project root when resolve() is called.
+     */
+    public static function detect(string $path): self
+    {
+        return self::isAbsolute($path)
+            ? self::absolute($path)
+            : self::relative($path);
+    }
+
     public static function base(
         string $base,
         string $path,
@@ -110,7 +123,7 @@ final class OutputPath
             );
         }
 
-        if (!$this->isAbsolute($basePath)) {
+        if (!self::isAbsolute($basePath)) {
             $basePath = $this->join(
                 $projectRoot,
                 $basePath,
@@ -132,7 +145,7 @@ final class OutputPath
             . ltrim($path, '/\\');
     }
 
-    private function isAbsolute(string $path): bool
+    private static function isAbsolute(string $path): bool
     {
         return str_starts_with($path, '/')
             || str_starts_with($path, '\\')
