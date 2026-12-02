@@ -32,7 +32,7 @@ final class ConfigurationNormalizerTest extends TestCase
             $normalized['theme']['packages_path'],
         );
         self::assertSame(
-            self::PROJECT_ROOT . DIRECTORY_SEPARATOR . 'config/themes/lusoria/resources',
+            'config/themes/lusoria/resources',
             $normalized['theme']['resource_package'],
         );
     }

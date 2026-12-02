@@ -10,6 +10,7 @@ use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Artifacts\Assets\Contracts\AssetResourceReaderInterface;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\Asset;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\ResourceFile;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
 
 final readonly class AssetResourceReader implements AssetResourceReaderInterface
 {
@@ -18,13 +19,15 @@ final readonly class AssetResourceReader implements AssetResourceReaderInterface
     public function __construct(
         Application $app,
         private string $architecture,
+        string $packagePath,
     ) {
         $configuration = $app->getContext()->get(
             ApplicationContextKeys::CONFIGURATION,
         );
 
-        $this->resourcePackage = $configuration->get(
-            'theme.resource_package',
+        $this->resourcePackage = (new ResourcePackagePathResolver())->resolve(
+            $packagePath,
+            $configuration->get('theme.resource_package'),
         );
     }
 

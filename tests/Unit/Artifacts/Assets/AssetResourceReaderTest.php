@@ -17,21 +17,23 @@ use Rombt\ThemeCore\ThemeIR\Domains\Assets\ValueObjects\AssetType;
 
 final class AssetResourceReaderTest extends TestCase
 {
+    private string $packageRoot;
     private string $resourcePackage;
 
     protected function setUp(): void
     {
-        $this->resourcePackage = sys_get_temp_dir()
+        $this->packageRoot = sys_get_temp_dir()
             . DIRECTORY_SEPARATOR
             . 'theme-core-asset-reader-'
             . bin2hex(random_bytes(8));
+        $this->resourcePackage = $this->packageRoot . DIRECTORY_SEPARATOR . 'resources';
 
         mkdir($this->resourcePackage, 0777, true);
     }
 
     protected function tearDown(): void
     {
-        $this->removeDirectory($this->resourcePackage);
+        $this->removeDirectory($this->packageRoot);
     }
 
     public function testReadsResourceFileFromResourcePathAndSelectedArchitecture(): void
@@ -64,6 +66,10 @@ final class AssetResourceReaderTest extends TestCase
             'block css',
             $this->reader('block')->read($asset, $asset->resource()->files()[0]),
         );
+        self::assertSame(
+            'classic css',
+            $this->reader('classic', $this->resourcePackage)->read($asset, $asset->resource()->files()[0]),
+        );
     }
 
     public function testDoesNotDeriveResourceDirectoryFromAssetTypeOrId(): void
@@ -90,9 +96,10 @@ final class AssetResourceReaderTest extends TestCase
         );
     }
 
-    private function reader(string $architecture): AssetResourceReader
+    private function reader(string $architecture, ?string $resourcePackageSetting = null): AssetResourceReader
     {
-        $configuration = new class($this->resourcePackage) implements ConfigurationInterface {
+        $resourcePackageSetting ??= 'resources';
+        $configuration = new class($resourcePackageSetting) implements ConfigurationInterface {
             public function __construct(private readonly string $resourcePackage)
             {
             }
@@ -115,7 +122,7 @@ final class AssetResourceReaderTest extends TestCase
             ApplicationContextKeys::CONFIGURATION => $configuration,
         ]));
 
-        return new AssetResourceReader($app, $architecture);
+        return new AssetResourceReader($app, $architecture, $this->packageRoot);
     }
 
     private function writeResource(string $relativePath, string $content): void

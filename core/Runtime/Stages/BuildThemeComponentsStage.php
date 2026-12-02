@@ -10,6 +10,7 @@ use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\ThemeComponents\Preparation\ThemeComponentResourcePreparer;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Contracts\StageInterface;
@@ -55,6 +56,11 @@ final class BuildThemeComponentsStage implements StageInterface
             if (!is_string($resourcePackage) || $resourcePackage === '') {
                 throw new \RuntimeException('Configuration field [theme.resource_package] must be a non-empty string.');
             }
+
+            $resourcePackage = (new ResourcePackagePathResolver())->resolve(
+                $package->path(),
+                $resourcePackage,
+            );
 
             $build = $package->configuration()['build'] ?? [];
             if (!is_array($build)) {

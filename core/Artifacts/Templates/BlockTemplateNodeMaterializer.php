@@ -6,6 +6,7 @@ namespace Rombt\ThemeCore\Artifacts\Templates;
 
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
 use Rombt\ThemeCore\Artifacts\Templates\Contracts\TemplateNodeMaterializerInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
@@ -21,6 +22,7 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
 
     public function __construct(
         ?Application $app,
+        string $packagePath,
     ) {
         $context = $app->getContext();
 
@@ -28,8 +30,9 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
             ApplicationContextKeys::CONFIGURATION,
         );
 
-        $this->resourcePackage = $configuration->get(
-            'theme.resource_package',
+        $this->resourcePackage = (new ResourcePackagePathResolver())->resolve(
+            $packagePath,
+            $configuration->get('theme.resource_package'),
         );
 
         $this->diagnostics = $context->get(

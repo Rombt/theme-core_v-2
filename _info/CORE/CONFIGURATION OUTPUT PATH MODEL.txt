@@ -1,6 +1,6 @@
 THEME-CORE V-2
 CONFIGURATION OUTPUT PATH MODEL
-(v1.1.0)
+(v1.2.0)
 
 Status: Architecture Specification
 
@@ -465,7 +465,7 @@ Status: Architecture Specification
         - theme.packages_path;
         - theme.resource_package.
 
-    Для этих полей действует единое правило:
+    Для paths.cache и theme.packages_path действует правило:
 
         относительный путь
             ->
@@ -474,6 +474,19 @@ Status: Architecture Specification
         абсолютный путь
             ->
         используется без добавления projectRoot.
+
+    theme.resource_package имеет отдельную базу разрешения,
+        поскольку обозначает ресурсный корень выбранного
+        конфигурационного пакета:
+
+        относительный путь
+            ->
+        разрешается относительно физического пути
+        выбранного ThemeConfigurationPackage;
+
+        абсолютный путь
+            ->
+        используется без изменения.
 
     Распознаются следующие формы абсолютных путей:
 
@@ -486,23 +499,20 @@ Status: Architecture Specification
 
         OutputPath::detect(string $path): OutputPath
 
-    Метод возвращает типизированный объект OutputPath:
-        relative() для относительного пути и absolute()
-        для абсолютного.
-
     ConfigurationNormalizer использует общий механизм
-        разрешения через:
+        разрешения для paths.cache и theme.packages_path:
 
         OutputPath::detect($path)->resolve($projectRoot)
 
-    Проверка абсолютности остаётся внутренней
-        ответственностью OutputPath. ConfigurationNormalizer
-        не дублирует правила распознавания путей.
+    Для theme.resource_package ConfigurationNormalizer
+        сохраняет исходное значение. После выбора пакета
+        ResourcePackagePathResolver разрешает его через:
 
-    Важно: это правило применяется к перечисленным
-        строковым полям и не меняет типизированный контракт
-        paths.output с его режимами relative, absolute и base.
+        OutputPath::detect($resourcePackage)->resolve($packagePath)
 
+    Таким образом, resource_package не зависит от
+        текущего рабочего каталога или projectRoot
+        приложения Theme Core.
 
 ==================================================
 19. DESIGN PRINCIPLE
@@ -516,3 +526,41 @@ Status: Architecture Specification
     ConfigurationNormalizer выбирает и применяет
         эту семантику, но не реализует собственную
         логику распознавания абсолютных путей.
+
+
+==================================================
+20. RESOURCE PACKAGE ROOT RESOLUTION
+==================================================
+
+    Единая база для всех физических ресурсов — это
+        разрешённое значение theme.resource_package.
+
+    Выбранный пакет предоставляет физический путь:
+
+        ThemeConfigurationPackage::path()
+
+    Итоговый ресурсный корень:
+
+        OutputPath::detect(theme.resource_package)
+            -> resolve(selectedPackage.path)
+
+    Например:
+
+        selected package:
+            D:/Projects/config_packages/lusoria
+
+        theme.resource_package:
+            resources
+
+        resolved resource root:
+            D:/Projects/config_packages/lusoria/resources
+
+    Один и тот же разрешённый корень используют:
+
+        - ThemeComponentResourcePreparer;
+        - ClassicTemplateNodeMaterializer;
+        - BlockTemplateNodeMaterializer;
+        - AssetResourceReader.
+
+    Ни один из этих потребителей не должен самостоятельно
+        выбирать базовый каталог или использовать getcwd().

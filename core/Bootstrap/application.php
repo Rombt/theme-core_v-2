@@ -38,6 +38,7 @@ use Rombt\ThemeCore\Runtime\Stages\WriteThemeArtifactsStage;
 use Rombt\ThemeCore\Runtime\Stages\FinalizeBuildStage;
 use Rombt\ThemeCore\ThemeConfiguration\RegistryPackageSelector;
 use Rombt\ThemeCore\ThemeConfiguration\PackageLoader;
+use Rombt\ThemeCore\ThemeConfiguration\PackageId;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use Rombt\ThemeCore\ThemeConfiguration\DomainRegistration;
 use Rombt\ThemeCore\ThemeConfiguration\DomainRegistry;
@@ -230,6 +231,9 @@ $packageProvider = new SelectedPackageProvider(
 );
 
 $architecture = $packageProvider->architecture()->value;
+$packagePath = $compositionRuntime->packageRegistry()->get(
+    new PackageId((string) $configuration->get('theme.package')),
+)->path();
 
 $runtimeKernel = new RuntimeKernel(
     new BuildRunner(
@@ -247,13 +251,13 @@ $runtimeKernel = new RuntimeKernel(
     ),
 );
 
-$buildRoot       = $configuration->get('paths.output');
-$resourcePackage = $configuration->get('theme.resource_package');
+$buildRoot = $configuration->get('paths.output');
 if ($architecture === 'classic') {
     $classicTemplatePathResolver = new ClassicTemplatePathResolver();
     $classicNodeMaterializer = new ClassicTemplateNodeMaterializer(
         $classicTemplatePathResolver,
         $app,
+        $packagePath,
     );
 
     $architectureGenerators = [
@@ -267,7 +271,7 @@ if ($architecture === 'classic') {
             $app,
         ),
         new AssetArtifactGenerator(
-            new AssetResourceReader($app, 'classic'),
+            new AssetResourceReader($app, 'classic', $packagePath),
             new AssetContentRenderer(),
             new AssetPathResolver(),
             'classic',
@@ -279,7 +283,7 @@ if ($architecture === 'classic') {
         ),
     ];
 } else {
-    $blockNodeMaterializer = new BlockTemplateNodeMaterializer($app);
+    $blockNodeMaterializer = new BlockTemplateNodeMaterializer($app, $packagePath);
 
     $architectureGenerators = [
         new BlockTemplateArtifactGenerator(
@@ -290,7 +294,7 @@ if ($architecture === 'classic') {
             new BlockTemplatePathResolver(),
         ),
         new AssetArtifactGenerator(
-            new AssetResourceReader($app, 'block'),
+            new AssetResourceReader($app, 'block', $packagePath),
             new AssetContentRenderer(),
             new AssetPathResolver(),
             'block',

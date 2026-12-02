@@ -355,3 +355,31 @@ Status: Architectural Foundation
             CSS/SCSS / JavaScript source
             → используется внешним build-инструментом
               для формирования готовых Assets.
+
+
+==================================================
+16. RESOURCE PACKAGE ROOT RESOLUTION
+==================================================
+
+All physical Resource paths share the configured `theme.resource_package`
+root, including Classic and Block template representations.
+
+An absolute `theme.resource_package` is preserved. A relative value is
+resolved against the selected configuration package's physical path
+(`ThemeConfigurationPackage::path()`). It is never resolved against the
+process working directory or the Theme Core project root.
+
+The configuration normalizer must preserve relative values until package
+selection has completed. Theme Components preparation, template materializers,
+and Asset readers then use the same resolved root.
+
+Example:
+
+    selected package:
+        D:/Projects/config_packages/lusoria
+
+    theme.resource_package:
+        resources
+
+    resolved resource root:
+        D:/Projects/config_packages/lusoria/resources

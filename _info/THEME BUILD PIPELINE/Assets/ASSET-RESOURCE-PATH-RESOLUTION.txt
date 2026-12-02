@@ -69,3 +69,29 @@ construction and checks that it is a regular file. When `build.strict` is true
 Asset is excluded if any declared file is unavailable; all missing file paths
 are grouped in one warning for that Asset. Existing-file read failures remain
 fatal and are not treated as missing files.
+
+
+6. RESOURCE PACKAGE ROOT RESOLUTION
+
+The configured `theme.resource_package` identifies the resource root inside
+the selected Theme Core configuration package.
+
+Resolution rules:
+
+- An absolute path is used unchanged.
+- A relative path is resolved against the selected package's physical path
+  (`ThemeConfigurationPackage::path()`), not against the process working
+  directory or the Theme Core project root.
+- Configuration normalization preserves relative `theme.resource_package`
+  values until the selected package is known.
+- The resolved root is shared by Theme Components preparation and Artifact
+  readers. Asset files and Asset Function implementations therefore use the
+  same root.
+
+For a selected package at `D:/Projects/config_packages/lusoria` and
+`theme.resource_package = resources`, the resolved root is:
+
+    D:/Projects/config_packages/lusoria/resources
+
+The resolver does not require the directory to exist. Missing-file handling
+remains the responsibility of the configured strict/soft build mode.

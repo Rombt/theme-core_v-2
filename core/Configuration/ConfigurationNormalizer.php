@@ -67,7 +67,8 @@ final class ConfigurationNormalizer
             || is_float($resourcePackage)
             ? (string) $resourcePackage
             : '';
-        $theme['resource_package'] = $this->normalizePath($resourcePackage);
+        // Resolve relative resource roots only after the selected package is known.
+        $theme['resource_package'] = $resourcePackage;
 
         $configuration['theme'] = $theme;
 
