@@ -70,3 +70,34 @@ resources are excluded with warnings before Theme IR Resolution. See
 For backward compatibility, the legacy top-level `architectures` key is still
 read when `build.architectures` is absent. New package declarations must use
 `build.architectures`.
+
+
+6. GENERATED THEME IDENTITY AND OUTPUT
+
+The selected architecture is reflected in exactly two generated-theme
+identifiers:
+
+- the generated theme directory name;
+- the `Theme Name` header in the generated `style.css`.
+
+The output directory is the resolved `paths.output` value. Theme Core does not
+create architecture subdirectories below it.
+
+The generated directory name follows this rule:
+
+    {package-id}-{architecture}
+
+Examples:
+
+    wp-content/themes/lusoria-classic/
+    wp-content/themes/lusoria-block/
+
+The `Theme Name` header combines the package metadata `name` with the
+human-readable architecture label:
+
+    Theme Name: Lusoria Classic
+    Theme Name: Lusoria Block
+
+All other style.css metadata remains unchanged. In particular, the architecture
+is not appended to `Text Domain`, and no new package configuration fields or
+theme identity entities are introduced.

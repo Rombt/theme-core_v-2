@@ -211,13 +211,21 @@ Status: Architectural Foundation
 
     Metadata для style.css:
 
-        name          → Theme Name
+        name + selected architecture label
+                      → Theme Name
+                        (for example: Lusoria Classic)
         description   → Description
         version       → Version
         author        → Author
         author_uri    → Author URI
         theme_uri     → Theme URI
         text_domain   → Text Domain
+
+    StyleCssArtifactGenerator получает выбранную архитектуру
+    из ThemeConfigurationPackage и передаёт её renderer.
+    Renderer добавляет человекочитаемое название архитектуры
+    к package metadata `name` только для поля Theme Name.
+    Остальные metadata, включая Text Domain, не изменяются.
 
     Theme Name является обязательным полем
     для распознавания темы WordPress.

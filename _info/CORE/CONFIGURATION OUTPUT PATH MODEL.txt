@@ -564,3 +564,41 @@ Status: Architecture Specification
 
     Ни один из этих потребителей не должен самостоятельно
         выбирать базовый каталог или использовать getcwd().
+
+==================================================
+21. GENERATED THEME DIRECTORY
+==================================================
+
+    `paths.output` определяет корневую директорию,
+        в которой размещаются готовые WordPress Themes.
+
+    Theme Core не создаёт внутри неё отдельные
+        каталоги `classic` или `block`.
+
+    Для выбранной архитектуры конечный каталог
+        формируется по правилу:
+
+        {package-id}-{architecture}
+
+    Примеры:
+
+        package id: lusoria
+        architecture: classic
+        output: wp-content/themes/lusoria-classic
+
+        package id: lusoria
+        architecture: block
+        output: wp-content/themes/lusoria-block
+
+    Следовательно, итоговый путь:
+
+        resolved paths.output
+            +
+        {package-id}-{architecture}
+
+    Архитектура является частью идентичности
+        генерируемой темы только в имени её каталога
+        и в поле Theme Name файла style.css.
+
+    Само значение `paths.output` не изменяется
+        и не содержит архитектурный сегмент.
