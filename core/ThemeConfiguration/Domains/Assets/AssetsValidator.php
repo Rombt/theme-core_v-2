@@ -72,6 +72,9 @@ final readonly class AssetsValidator implements DomainValidatorInterface
                 );
             }
 
+            $resourcePath = $asset->resource()->path();
+            $this->validateResourcePath($id, $resourcePath);
+
             $files = $asset->resource()->files();
 
             if ($files === []) {
@@ -106,6 +109,8 @@ final readonly class AssetsValidator implements DomainValidatorInterface
                         ),
                     );
                 }
+
+                $this->validateResourceFilePath($id, $sourcePath);
 
                 $fileDestination = $file->destPath();
 
@@ -173,6 +178,59 @@ final readonly class AssetsValidator implements DomainValidatorInterface
                     ),
                 );
             }
+        }
+    }
+
+    private function validateResourcePath(
+        string $assetId,
+        string $resourcePath,
+    ): void {
+        $segments = explode('/', $resourcePath);
+
+        if (
+            trim($resourcePath) === ''
+            || trim($resourcePath) !== $resourcePath
+            || str_contains($resourcePath, "\0")
+            || str_contains($resourcePath, '\\')
+            || str_starts_with($resourcePath, '/')
+            || preg_match('/^[A-Za-z]:/', $resourcePath) === 1
+            || in_array('', $segments, true)
+            || in_array('.', $segments, true)
+            || in_array('..', $segments, true)
+        ) {
+            throw new RuntimeException(
+                sprintf(
+                    'Asset "%s" resource.path must be a valid relative POSIX path; got "%s".',
+                    $assetId,
+                    $resourcePath,
+                ),
+            );
+        }
+    }
+
+    private function validateResourceFilePath(
+        string $assetId,
+        string $sourcePath,
+    ): void {
+        $segments = explode('/', $sourcePath);
+
+        if (
+            trim($sourcePath) !== $sourcePath
+            || str_contains($sourcePath, "\0")
+            || str_contains($sourcePath, '\\')
+            || str_starts_with($sourcePath, '/')
+            || preg_match('/^[A-Za-z]:/', $sourcePath) === 1
+            || in_array('', $segments, true)
+            || in_array('.', $segments, true)
+            || in_array('..', $segments, true)
+        ) {
+            throw new RuntimeException(
+                sprintf(
+                    'Asset "%s" resource file path must be a valid relative POSIX path; got "%s".',
+                    $assetId,
+                    $sourcePath,
+                ),
+            );
         }
     }
 

@@ -254,6 +254,32 @@ final class AssetsValidatorTest extends TestCase
         ]);
     }
 
+    public function testAcceptsAssetResourcePathForEnabledFunctionRequirement(): void
+    {
+        self::expectNotToPerformAssertions();
+
+        $this->validate([
+            'app' => $this->asset(
+                resource: ['path' => 'assets/scripts/app', 'files' => ['app.js']],
+                destPath: 'assets/js/app.js',
+                function: ['enabled' => true, 'order' => 30],
+            ),
+        ]);
+    }
+
+    public function testAllowsFunctionRequirementOutsideAssetsWhenDisabled(): void
+    {
+        self::expectNotToPerformAssertions();
+
+        $this->validate([
+            'app' => $this->asset(
+                resource: ['path' => 'src', 'files' => ['app.js']],
+                destPath: 'assets/js/app.js',
+                function: ['enabled' => false, 'order' => 30],
+            ),
+        ]);
+    }
+
     public function testRequiresAssetResourcePathForEnabledFunctionRequirement(): void
     {
         $this->expectException(RuntimeException::class);
@@ -275,6 +301,7 @@ final class AssetsValidatorTest extends TestCase
 
         $this->validate([
             'app' => $this->asset(
+                resource: ['path' => 'assets/scripts/app', 'files' => ['app.js']],
                 destPath: 'assets/js/app.js',
                 function: ['enabled' => true, 'order' => 101],
             ),

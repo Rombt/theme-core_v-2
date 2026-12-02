@@ -28,10 +28,13 @@ Validated rules
 
 Validation boundaries
 
-- resource.path and every resource.files[].path must be safe relative POSIX
+- `resource.path` and every `resource.files[].path` must be safe relative POSIX
   paths. Absolute paths, Windows drive paths, backslashes, NUL bytes, empty
-  segments, . and .. segments are rejected. resource.path is the common
+  segments, `.` and `..` segments are rejected. `resource.path` is the common
   physical directory for all architecture-specific files belonging to the Asset.
+- When an Asset Function Requirement is enabled, `resource.path` must begin with
+  `assets/`. This check uses the Asset's configured `Resource::path()` value;
+  disabled or absent Function Requirements do not impose this restriction.
 - Asset dependencies are validated and resolved by ThemeIR Resolution. This
   validator does not re-check dependency IDs, self-dependencies, cycles,
   duplicate dependencies, or dependency type compatibility.
