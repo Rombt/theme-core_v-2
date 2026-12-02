@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rombt\ThemeCore\Artifacts\Styles;
 
+use InvalidArgumentException;
 use Rombt\ThemeCore\Artifacts\Styles\Contracts\StyleCssContentRendererInterface;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 
@@ -12,28 +13,56 @@ final readonly class StyleCssContentRenderer implements
 {
     public function render(ThemeConfigurationPackage $package): string
     {
-        $configuration = $package
-            ->package()
-            ->package()
-            ->configuration();
+        $configuration = $package->configuration();
 
-        return sprintf(
-            "/*\n"
-            . "Theme Name: %s\n"
-            . "Description: %s\n"
-            . "Version: %s\n"
-            . "Author: %s\n"
-            . "Author URI: %s\n"
-            . "Theme URI: %s\n"
-            . "Text Domain: %s\n"
-            . "*/\n",
-            $configuration['name'] ?? '',
-            $configuration['description'] ?? '',
-            $configuration['version'] ?? '',
-            $configuration['author'] ?? '',
-            $configuration['author_uri'] ?? '',
-            $configuration['theme_uri'] ?? '',
-            $configuration['text_domain'] ?? '',
-        );
+        $themeName = $configuration['name'] ?? null;
+
+        if (!is_string($themeName) || trim($themeName) === '') {
+            throw new InvalidArgumentException(
+                'Theme package field [name] is required to generate style.css.',
+            );
+        }
+
+        $headers = [
+            'Theme Name' => $themeName,
+            'Description' => $configuration['description'] ?? null,
+            'Version' => $configuration['version'] ?? null,
+            'Author' => $configuration['author'] ?? null,
+            'Author URI' => $configuration['author_uri'] ?? null,
+            'Theme URI' => $configuration['theme_uri'] ?? null,
+            'Text Domain' => $configuration['text_domain'] ?? null,
+        ];
+
+        $lines = ['/*'];
+
+        foreach ($headers as $header => $value) {
+            if ($value === null) {
+                continue;
+            }
+
+            if (!is_string($value) && !is_numeric($value)) {
+                throw new InvalidArgumentException(
+                    sprintf('Theme package metadata [%s] must be a scalar value.', $header),
+                );
+            }
+
+            $value = trim((string) $value);
+
+            if ($value === '') {
+                continue;
+            }
+
+            if (str_contains($value, "\r") || str_contains($value, "\n")) {
+                throw new InvalidArgumentException(
+                    sprintf('Theme package metadata [%s] must not contain line breaks.', $header),
+                );
+            }
+
+            $lines[] = $header . ': ' . $value;
+        }
+
+        $lines[] = '*/';
+
+        return implode("\n", $lines) . "\n";
     }
 }
