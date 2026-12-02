@@ -399,5 +399,5 @@ same Resource.path and architecture used by Asset files:
     resources / Resource.path / architecture / function filename
 
 The implementation filename is function.classic.php for Classic and
-function.block.html for Block. Asset type and Asset ID do not participate in
+function.block.php for Block. Asset type and Asset ID do not participate in
 physical path construction.

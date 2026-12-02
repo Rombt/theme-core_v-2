@@ -58,5 +58,5 @@ are resolved from:
 
 When Function Requirement is enabled, resource.path must be inside assets/.
 The implementation filename is architecture-specific (function.classic.php or
-function.block.html) and is checked by ThemeComponentResourcePreparer. It is not
+function.block.php) and is checked by ThemeComponentResourcePreparer. It is not
 reconstructed from Asset type or ID.

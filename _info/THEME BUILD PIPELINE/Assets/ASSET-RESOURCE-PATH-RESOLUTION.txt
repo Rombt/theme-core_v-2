@@ -122,7 +122,7 @@ Its source path is:
 The architecture-specific filename is:
 
     classic: function.classic.php
-    block:   function.block.html
+    block:   function.block.php
 
 For example, when Resource.path is assets/styles/theme-style, both files are
 resolved from resources/assets/styles/theme-style/classic:

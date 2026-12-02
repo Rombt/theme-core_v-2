@@ -89,7 +89,7 @@ final class FunctionsContentRendererResourcePathTest extends TestCase
         foreach (['classic', 'block'] as $architecture) {
             $filename = $architecture === 'classic'
                 ? 'function.classic.php'
-                : 'function.block.html';
+                : 'function.block.php';
             $directory = $this->packagePath
                 . DIRECTORY_SEPARATOR . 'resources'
                 . DIRECTORY_SEPARATOR . 'assets'

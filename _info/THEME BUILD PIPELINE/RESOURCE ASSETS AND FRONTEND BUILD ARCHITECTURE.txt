@@ -349,5 +349,5 @@ The path composition is:
 
 ResourceFile.path identifies a materialized Asset file within that directory.
 The optional Function implementation uses function.classic.php for Classic
-and function.block.html for Block in the same directory. Asset type and Asset
+and function.block.php for Block in the same directory. Asset type and Asset
 ID are logical identifiers and are not used to reconstruct physical paths.

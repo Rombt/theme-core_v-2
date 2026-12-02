@@ -79,7 +79,7 @@ final class ThemeComponentResourcePreparer
                     $root,
                     $asset->resource()->path(),
                     $architecture,
-                    $architecture === 'classic' ? 'function.classic.php' : 'function.block.html',
+                    $architecture === 'classic' ? 'function.classic.php' : 'function.block.php',
                 );
                 if (!is_file($functionPath)) {
                     $paths[] = $functionPath;

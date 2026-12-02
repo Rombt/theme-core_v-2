@@ -239,7 +239,7 @@ final readonly class BlockFunctionsContentRenderer implements FunctionsContentRe
             $this->resourcePackage,
             $resourceId,
             'block',
-            'function.block.html',
+            'function.block.php',
         );
     }
 

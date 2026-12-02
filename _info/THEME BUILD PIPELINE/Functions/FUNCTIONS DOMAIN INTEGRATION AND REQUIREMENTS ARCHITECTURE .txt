@@ -531,7 +531,7 @@ resource directory. Its architecture-specific implementation is resolved from:
         / architecture
         / function filename
 
-The filename is function.classic.php for Classic and function.block.html for
+The filename is function.classic.php for Classic and function.block.php for
 Block. Asset type and Asset ID are not used to reconstruct this path.
 
 This keeps the Functions Domain's existing responsibility unchanged: it
