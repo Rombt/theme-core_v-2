@@ -14,6 +14,7 @@ use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticReportBuilder;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionDeclaration;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionDeclarationCollection;
+use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionRequirement;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionRequirementCollection;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Functions;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource;
@@ -81,6 +82,67 @@ final class FunctionsContentRendererResourcePathTest extends TestCase
             'helpers.block.html',
             "<?php\nfunction lusoria_helpers() {}",
         );
+    }
+
+    public function testAssetFunctionRequirementsResolveFromAssetResourcePathForBothArchitectures(): void
+    {
+        foreach (['classic', 'block'] as $architecture) {
+            $filename = $architecture === 'classic'
+                ? 'function.classic.php'
+                : 'function.block.html';
+            $directory = $this->packagePath
+                . DIRECTORY_SEPARATOR . 'resources'
+                . DIRECTORY_SEPARATOR . 'assets'
+                . DIRECTORY_SEPARATOR . 'custom'
+                . DIRECTORY_SEPARATOR . 'theme'
+                . DIRECTORY_SEPARATOR . $architecture;
+
+            mkdir($directory, 0777, true);
+            file_put_contents(
+                $directory . DIRECTORY_SEPARATOR . $filename,
+                "<?php\nfunction asset_requirement_loaded() {}",
+            );
+
+            $builder = new ApplicationContextBuilder();
+            $builder->register(
+                ApplicationContextKeys::CONFIGURATION,
+                new Configuration(['theme' => ['resource_package' => 'resources']]),
+            );
+            $builder->register(
+                ApplicationContextKeys::DIAGNOSTICS,
+                new DiagnosticsService(new DiagnosticCollector(), new DiagnosticReportBuilder()),
+            );
+
+            $app = new Application();
+            $app->setContext($builder->build());
+
+            $renderer = $architecture === 'classic'
+                ? new ClassicFunctionsContentRenderer($app, $this->packagePath)
+                : new BlockFunctionsContentRenderer($app, $this->packagePath);
+
+            $functions = new Functions(
+                new IrId('functions'),
+                new FunctionDeclarationCollection(),
+                new FunctionRequirementCollection([
+                    new FunctionRequirement(
+                        new Resource('assets/custom/theme'),
+                        30,
+                    ),
+                ]),
+            );
+
+            self::assertStringContainsString(
+                'function asset_requirement_loaded()',
+                $renderer->render($functions),
+            );
+            self::assertSame(
+                [],
+                $app->getContext()
+                    ->get(ApplicationContextKeys::DIAGNOSTICS)
+                    ->report()
+                    ->entries(),
+            );
+        }
     }
 
     private function assertRendererResolvesResource(

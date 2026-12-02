@@ -332,3 +332,22 @@ are not generated.
 
 The availability pass is not an asset compiler or content reader. Existing-file
 read failures and all configuration/processing errors remain errors.
+
+
+==================================================
+13. UNIFIED ASSET RESOURCE DIRECTORY
+==================================================
+
+Each Asset has one physical Resource directory declared by Resource.path.
+All architecture-specific files for that Asset are resolved relative to this
+path, including ready CSS/JavaScript/font/image files and the optional PHP
+Function Requirement implementation.
+
+The path composition is:
+
+    theme.resource_package / Resource.path / architecture / file
+
+ResourceFile.path identifies a materialized Asset file within that directory.
+The optional Function implementation uses function.classic.php for Classic
+and function.block.html for Block in the same directory. Asset type and Asset
+ID are logical identifiers and are not used to reconstruct physical paths.

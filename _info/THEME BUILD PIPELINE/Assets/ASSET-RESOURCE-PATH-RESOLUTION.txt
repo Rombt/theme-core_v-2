@@ -57,8 +57,8 @@ Resolved path:
 4. IMPLEMENTATION CONSEQUENCE
 
 AssetResourceReader must resolve the source file using the composition
-above. It must not ignore `Resource.path` and synthesize
-`assets/<type>/<asset-id>/<architecture>/<file>` on its own.
+above. It must not ignore Resource.path and synthesize a path from Asset type
+or ID.
 
 
 5. AVAILABILITY CHECK
@@ -104,3 +104,33 @@ resources. They must use the same resolved resource root as Asset Resource
 Reader and Theme Components preparation. Their relative resource root is
 resolved against the selected package path through ResourcePackagePathResolver,
 not against the process working directory or Theme Core project root.
+
+
+8. ASSET FUNCTION IMPLEMENTATION PATH
+
+An Asset Function Requirement implementation is part of the same physical
+Asset Resource as its declared CSS/JS/font/image files. It is not resolved from
+Asset type or Asset ID.
+
+Its source path is:
+
+    theme.resource_package
+        / Asset.resource.path
+        / architecture
+        / function filename
+
+The architecture-specific filename is:
+
+    classic: function.classic.php
+    block:   function.block.html
+
+For example, when Resource.path is assets/styles/theme-style, both files are
+resolved from resources/assets/styles/theme-style/classic:
+
+    main-style.css
+    function.classic.php
+
+Theme Components preparation checks the optional Function implementation at
+this exact location. Classic and Block Functions Content Renderers use the
+same AssetResourcePathResolver as AssetResourceReader. No separate path rule
+based on Asset type and ID is permitted.

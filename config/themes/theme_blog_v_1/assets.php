@@ -15,12 +15,12 @@ return [
             'type' => 'style',
             'name' => 'Theme Styles',
             'resource' => [
-                'path' => 'assets/css',     //?? как это работает?
+                'path' => 'assets/src/style/theme',
                 'files' => [
                     'style.css',
                 ],
             ],
-            'dest_path' => 'assets/css',
+            'dest_path' => 'assets/css/style.css',
             'dependencies' => [],
             'configuration' => [
                 'handle' => 'theme-style',
@@ -37,12 +37,12 @@ return [
             'type' => 'style',
             'name' => 'Design system',
             'resource' => [
-                'path' => 'assets/css',     //?? как это работает?
+                'path' => 'assets/src/style/design-system',
                 'files' => [
                     'design-system.css',
                 ],
             ],
-            'dest_path' => 'assets/css',
+            'dest_path' => 'assets/css/design-system.css',
             'dependencies' => [],
             'configuration' => [
                 'handle' => 'design-system',

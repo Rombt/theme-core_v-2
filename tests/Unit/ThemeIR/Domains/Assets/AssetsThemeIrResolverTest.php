@@ -17,6 +17,7 @@ use Rombt\ThemeCore\ThemeComponents\Domains\Assets\AssetType as ComponentAssetTy
 use Rombt\ThemeCore\ThemeComponents\Domains\Assets\AssetsComponent;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponent;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentCollection;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\Definitions\FunctionDefinition as AssetFunctionDefinition;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\AssetIr;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\AssetsThemeIrResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\Exceptions\AssetDependencyResolutionException;
@@ -25,6 +26,28 @@ use Rombt\ThemeCore\ThemeIR\Domains\Assets\ValueObjects\ResolvedAssetDependency;
 
 final class AssetsThemeIrResolverTest extends TestCase
 {
+    public function testAssetFunctionRequirementUsesResourcePathAsItsResource(): void
+    {
+        $asset = new ComponentAsset(
+            id: 'theme',
+            name: 'Theme',
+            type: ComponentAssetType::Style,
+            resource: new AssetResource('assets/custom/theme'),
+            destPath: 'assets/theme.css',
+            function: new AssetFunctionDefinition(true, 30),
+        );
+
+        $ir = $this->resolver()->resolve($this->components([$asset]));
+        $resolved = $ir->assets()->find('theme');
+
+        self::assertNotNull($resolved);
+        self::assertNotNull($resolved->function());
+        self::assertSame(
+            'assets/custom/theme',
+            $resolved->function()->resource()->value(),
+        );
+    }
+
     public function testResolvesDependenciesToExistingAssetsAndPreservesOrder(): void
     {
         $ir = $this->resolver()->resolve($this->components([

@@ -16,6 +16,7 @@ use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionRequirement;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionsInterface;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\Resources\AssetResourcePathResolver;
 
 final readonly class ClassicFunctionsContentRenderer implements FunctionsContentRendererInterface
 {
@@ -221,14 +222,12 @@ final readonly class ClassicFunctionsContentRenderer implements FunctionsContent
 
     private function assetResourcePath(string $resourceId): string
     {
-        return
-            rtrim($this->resourcePackage, '/\\')
-            . DIRECTORY_SEPARATOR
-            . $resourceId
-            . DIRECTORY_SEPARATOR
-            . 'classic'
-            . DIRECTORY_SEPARATOR
-            . 'function.classic.php';
+        return (new AssetResourcePathResolver())->resolve(
+            $this->resourcePackage,
+            $resourceId,
+            'classic',
+            'function.classic.php',
+        );
     }
 
     private function normalizeResourceContent(string $content): string

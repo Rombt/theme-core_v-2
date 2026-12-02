@@ -13,6 +13,7 @@ use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionsInterface;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\Resources\AssetResourcePathResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource;
 
 final readonly class BlockFunctionsContentRenderer implements FunctionsContentRendererInterface
@@ -234,14 +235,12 @@ final readonly class BlockFunctionsContentRenderer implements FunctionsContentRe
 
     private function assetResourcePath(string $resourceId): string
     {
-        return
-            rtrim($this->resourcePackage, '/\\')
-            . DIRECTORY_SEPARATOR
-            . $resourceId
-            . DIRECTORY_SEPARATOR
-            . 'block'
-            . DIRECTORY_SEPARATOR
-            . 'function.block.php';
+        return (new AssetResourcePathResolver())->resolve(
+            $this->resourcePackage,
+            $resourceId,
+            'block',
+            'function.block.html',
+        );
     }
 
     private function normalizeResourceContent(string $content): string

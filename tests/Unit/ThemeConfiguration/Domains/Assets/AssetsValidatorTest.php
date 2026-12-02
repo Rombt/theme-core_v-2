@@ -44,15 +44,54 @@ final class AssetsValidatorTest extends TestCase
         ]);
     }
 
-    public function testDoesNotRevalidateResourceBasePathOrDependencies(): void
+    public function testAcceptsValidResourceBasePathAndDoesNotRevalidateDependencies(): void
     {
         self::expectNotToPerformAssertions();
 
         $this->validate([
             'app' => $this->asset(
-                resource: ['path' => '', 'files' => ['app.js']],
+                resource: ['path' => 'src', 'files' => ['app.js']],
                 destPath: 'assets/js/app.js',
                 dependencies: ['dependency-resolution-owns-this-check'],
+            ),
+        ]);
+    }
+
+    public function testRejectsBlankResourceBasePath(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('resource.path must be a valid relative POSIX path');
+
+        $this->validate([
+            'app' => $this->asset(
+                resource: ['path' => '', 'files' => ['app.js']],
+                destPath: 'assets/js/app.js',
+            ),
+        ]);
+    }
+
+    public function testRejectsResourcePathTraversal(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('resource.path must be a valid relative POSIX path');
+
+        $this->validate([
+            'app' => $this->asset(
+                resource: ['path' => 'assets/../outside', 'files' => ['app.js']],
+                destPath: 'assets/js/app.js',
+            ),
+        ]);
+    }
+
+    public function testRejectsResourceFilePathTraversal(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('resource file path must be a valid relative POSIX path');
+
+        $this->validate([
+            'app' => $this->asset(
+                resource: ['path' => 'assets/app', 'files' => ['../outside.js']],
+                destPath: 'assets/js/app.js',
             ),
         ]);
     }
@@ -211,6 +250,20 @@ final class AssetsValidatorTest extends TestCase
             'bundle' => $this->asset(
                 resource: ['path' => 'src', 'files' => ['one.js', 'two.js']],
                 destPath: 'assets/js/bundle.js',
+            ),
+        ]);
+    }
+
+    public function testRequiresAssetResourcePathForEnabledFunctionRequirement(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('must use a resource.path inside assets/');
+
+        $this->validate([
+            'app' => $this->asset(
+                resource: ['path' => 'src', 'files' => ['app.js']],
+                destPath: 'assets/js/app.js',
+                function: ['enabled' => true, 'order' => 30],
             ),
         ]);
     }

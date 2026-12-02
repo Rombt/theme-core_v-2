@@ -247,6 +247,6 @@ final readonly class AssetsThemeIrResolver implements ThemeIrResolverInterface
 
     private function buildFunctionResource(ComponentAsset $asset): string
     {
-        return sprintf('assets/%s/%s', $asset->type()->value, $asset->id());
+        return $asset->resource()->path();
     }
 }

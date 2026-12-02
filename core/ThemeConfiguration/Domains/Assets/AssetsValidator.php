@@ -149,6 +149,15 @@ final readonly class AssetsValidator implements DomainValidatorInterface
                 continue;
             }
 
+            if ($function->enabled() && !str_starts_with($resourcePath, 'assets/')) {
+                throw new RuntimeException(
+                    sprintf(
+                        'Asset "%s" with an enabled Function Requirement must use a resource.path inside assets/.',
+                        $id,
+                    ),
+                );
+            }
+
             $order = $function->order();
 
             if (

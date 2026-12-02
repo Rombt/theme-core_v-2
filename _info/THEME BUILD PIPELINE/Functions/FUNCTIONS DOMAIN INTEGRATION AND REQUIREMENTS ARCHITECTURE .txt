@@ -517,3 +517,24 @@ The same resolved root is used by:
 This includes function implementations originating from the Functions,
 Assets, and other domains. No renderer may use the process working directory
 or independently choose another base directory.
+
+
+==================================================
+19. ASSET FUNCTION REQUIREMENT RESOURCE PATH
+==================================================
+
+An Asset Function Requirement uses the Asset's declared Resource.path as its
+resource directory. Its architecture-specific implementation is resolved from:
+
+    theme.resource_package
+        / Asset.resource.path
+        / architecture
+        / function filename
+
+The filename is function.classic.php for Classic and function.block.html for
+Block. Asset type and Asset ID are not used to reconstruct this path.
+
+This keeps the Functions Domain's existing responsibility unchanged: it
+aggregates semantic requirements and materializes their implementation. The
+shared AssetResourcePathResolver is used by preparation, Asset file reading,
+and Functions renderers so every Asset file is resolved by one path rule.

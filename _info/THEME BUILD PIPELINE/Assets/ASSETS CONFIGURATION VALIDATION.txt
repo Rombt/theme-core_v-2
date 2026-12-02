@@ -28,9 +28,10 @@ Validated rules
 
 Validation boundaries
 
-- Resource.path semantics belong to resource resolution and are not repeated
-  here. This validator checks the presence and structure of resource files
-  required to define output destinations.
+- resource.path and every resource.files[].path must be safe relative POSIX
+  paths. Absolute paths, Windows drive paths, backslashes, NUL bytes, empty
+  segments, . and .. segments are rejected. resource.path is the common
+  physical directory for all architecture-specific files belonging to the Asset.
 - Asset dependencies are validated and resolved by ThemeIR Resolution. This
   validator does not re-check dependency IDs, self-dependencies, cycles,
   duplicate dependencies, or dependency type compatibility.
@@ -45,3 +46,17 @@ selected architecture. `build.strict` determines whether a missing file is a
 fatal Error (default) or a Warning that excludes the whole Asset. In soft mode,
 dependent Assets are also excluded transitively. This pass does not turn file
 read errors, invalid declarations or dependency-model errors into warnings.
+
+
+Unified Asset Resource rule
+
+The Asset Resource path is the only physical source directory for the Asset.
+Declared ResourceFile paths and the optional Function Requirement implementation
+are resolved from:
+
+    theme.resource_package / resource.path / architecture / file
+
+When Function Requirement is enabled, resource.path must be inside assets/.
+The implementation filename is architecture-specific (function.classic.php or
+function.block.html) and is checked by ThemeComponentResourcePreparer. It is not
+reconstructed from Asset type or ID.

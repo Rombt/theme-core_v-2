@@ -374,7 +374,8 @@ The rule applies to all Functions resource categories:
 
 - declarations under resources/functions/{resource-id}/;
 - component function requirements under resources/components/{resource-id}/;
-- asset function requirements under resources/assets/{type}/{asset-id}/{architecture}/.
+- Asset Function Requirements under the Asset's declared
+  resources/assets/.../{architecture}/ directory, using Resource.path.
 
 For a package at D:/Projects/config_packages/lusoria and
  theme.resource_package = resources, every Functions resource lookup starts
@@ -385,3 +386,18 @@ from:
 This preserves the architectural symmetry between Functions and Templates
 and ensures that preparation and artifact materialization resolve resources
 against the same package root.
+
+
+==================================================
+15. ASSET FUNCTION RESOURCE LOCATION
+==================================================
+
+An Asset's architecture-specific Function implementation is stored beside
+its other architecture-specific Resource files. Its path is resolved from the
+same Resource.path and architecture used by Asset files:
+
+    resources / Resource.path / architecture / function filename
+
+The implementation filename is function.classic.php for Classic and
+function.block.html for Block. Asset type and Asset ID do not participate in
+physical path construction.

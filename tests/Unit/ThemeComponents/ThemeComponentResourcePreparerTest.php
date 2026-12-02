@@ -29,6 +29,7 @@ use Rombt\ThemeCore\ThemeComponents\Domains\Functions\FunctionComponent;
 use Rombt\ThemeCore\ThemeComponents\Domains\Functions\FunctionComponentCollection;
 use Rombt\ThemeCore\ThemeComponents\Domains\Functions\FunctionsComponent;
 use Rombt\ThemeCore\ThemeComponents\Preparation\ThemeComponentResourcePreparer;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\Definitions\FunctionDefinition as AssetFunctionDefinition;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponent;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentCollection;
 use RuntimeException;
@@ -102,6 +103,87 @@ final class ThemeComponentResourcePreparerTest extends TestCase
         self::assertCount(1, $entries);
         self::assertSame(DiagnosticLevel::WARNING, $entries[0]->level());
         self::assertCount(2, $entries[0]->metadata()['missing_files']);
+    }
+
+    public function testAssetFunctionImplementationUsesTheAssetResourcePath(): void
+    {
+        $assetDirectory = $this->resourceRoot
+            . DIRECTORY_SEPARATOR . 'assets'
+            . DIRECTORY_SEPARATOR . 'custom'
+            . DIRECTORY_SEPARATOR . 'theme'
+            . DIRECTORY_SEPARATOR . 'classic';
+
+        mkdir($assetDirectory, 0777, true);
+        file_put_contents($assetDirectory . DIRECTORY_SEPARATOR . 'theme.css', '/* theme */');
+        file_put_contents($assetDirectory . DIRECTORY_SEPARATOR . 'function.classic.php', '<?php');
+
+        $components = $this->assetComponents([
+            new Asset(
+                id: 'theme',
+                name: 'Theme',
+                type: AssetType::Style,
+                resource: new AssetResource(
+                    'assets/custom/theme',
+                    [new AssetResourceFile('theme.css')],
+                ),
+                destPath: 'assets/theme.css',
+                function: new AssetFunctionDefinition(true, 30),
+            ),
+        ]);
+
+        (new ThemeComponentResourcePreparer())->prepare(
+            $components,
+            $this->resourceRoot,
+            'classic',
+            false,
+            $this->diagnostics(),
+        );
+
+        $assets = $components->find(new ComponentId('assets'))->component()->assets()->all();
+        self::assertCount(1, $assets);
+        self::assertSame('theme', $assets[0]->id());
+    }
+
+    public function testMissingAssetFunctionImplementationExcludesAssetInSoftMode(): void
+    {
+        $assetDirectory = $this->resourceRoot
+            . DIRECTORY_SEPARATOR . 'assets'
+            . DIRECTORY_SEPARATOR . 'custom'
+            . DIRECTORY_SEPARATOR . 'theme'
+            . DIRECTORY_SEPARATOR . 'classic';
+
+        mkdir($assetDirectory, 0777, true);
+        file_put_contents($assetDirectory . DIRECTORY_SEPARATOR . 'theme.css', '/* theme */');
+
+        $components = $this->assetComponents([
+            new Asset(
+                id: 'theme',
+                name: 'Theme',
+                type: AssetType::Style,
+                resource: new AssetResource(
+                    'assets/custom/theme',
+                    [new AssetResourceFile('theme.css')],
+                ),
+                destPath: 'assets/theme.css',
+                function: new AssetFunctionDefinition(true, 30),
+            ),
+        ]);
+        $diagnostics = $this->diagnostics();
+
+        (new ThemeComponentResourcePreparer())->prepare(
+            $components,
+            $this->resourceRoot,
+            'classic',
+            false,
+            $diagnostics,
+        );
+
+        $assets = $components->find(new ComponentId('assets'))->component()->assets()->all();
+        self::assertCount(0, $assets);
+        self::assertStringContainsString(
+            'assets/custom/theme/classic/function.classic.php',
+            $diagnostics->report()->entries()[0]->message(),
+        );
     }
 
     public function testSoftModeMarksMissingNodeAndCompositionResourcesAsSkipped(): void

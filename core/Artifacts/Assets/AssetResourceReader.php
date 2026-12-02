@@ -11,6 +11,7 @@ use Rombt\ThemeCore\Artifacts\Assets\Contracts\AssetResourceReaderInterface;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\Asset;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\ResourceFile;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\Resources\AssetResourcePathResolver;
 
 final readonly class AssetResourceReader implements AssetResourceReaderInterface
 {
@@ -67,23 +68,11 @@ final readonly class AssetResourceReader implements AssetResourceReaderInterface
         Asset $asset,
         ResourceFile $file,
     ): string {
-        return rtrim(
+        return (new AssetResourcePathResolver())->resolve(
             $this->resourcePackage,
-            '/\\',
-        )
-            . DIRECTORY_SEPARATOR
-            . str_replace(
-                ['/', '\\'],
-                DIRECTORY_SEPARATOR,
-                trim($asset->resource()->path(), '/\\'),
-            )
-            . DIRECTORY_SEPARATOR
-            . $this->architecture
-            . DIRECTORY_SEPARATOR
-            . str_replace(
-                ['/', '\\'],
-                DIRECTORY_SEPARATOR,
-                ltrim($file->path(), '/\\'),
-            );
+            $asset->resource()->path(),
+            $this->architecture,
+            $file->path(),
+        );
     }
 }

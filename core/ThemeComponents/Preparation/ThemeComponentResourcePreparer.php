@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rombt\ThemeCore\ThemeComponents\Preparation;
 
 use RuntimeException;
+use Rombt\ThemeCore\Resources\AssetResourcePathResolver;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
@@ -61,7 +62,7 @@ final class ThemeComponentResourcePreparer
             $paths = [];
 
             foreach ($asset->resource()->files() as $file) {
-                $path = $this->join(
+                $path = (new AssetResourcePathResolver())->resolve(
                     $root,
                     $asset->resource()->path(),
                     $architecture,
@@ -74,7 +75,12 @@ final class ThemeComponentResourcePreparer
             }
 
             if ($asset->function()?->enabled()) {
-                $functionPath = $this->assetFunctionPath($root, $asset, $architecture);
+                $functionPath = (new AssetResourcePathResolver())->resolve(
+                    $root,
+                    $asset->resource()->path(),
+                    $architecture,
+                    $architecture === 'classic' ? 'function.classic.php' : 'function.block.html',
+                );
                 if (!is_file($functionPath)) {
                     $paths[] = $functionPath;
                 }
@@ -355,11 +361,6 @@ final class ThemeComponentResourcePreparer
         );
     }
 
-    private function assetFunctionPath(string $root, Asset $asset, string $architecture): string
-    {
-        $extension = $architecture === 'classic' ? 'function.classic.php' : 'function.block.html';
-        return $this->join($root, 'assets', $asset->type()->value, $asset->id(), $architecture, $extension);
-    }
 
     private function join(string ...$segments): string
     {
