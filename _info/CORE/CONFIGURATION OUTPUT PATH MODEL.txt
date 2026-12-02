@@ -560,7 +560,13 @@ Status: Architecture Specification
         - ThemeComponentResourcePreparer;
         - ClassicTemplateNodeMaterializer;
         - BlockTemplateNodeMaterializer;
-        - AssetResourceReader.
+        - AssetResourceReader;
+        - ClassicFunctionsContentRenderer;
+        - BlockFunctionsContentRenderer.
+
+    Functions Content Renderers используют тот же
+        ResourcePackagePathResolver и физический путь
+        выбранного пакета, что и остальные потребители.
 
     Ни один из этих потребителей не должен самостоятельно
         выбирать базовый каталог или использовать getcwd().

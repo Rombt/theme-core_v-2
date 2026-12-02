@@ -352,3 +352,36 @@ Functions проектируется и реализуется на основе
         Resource implementation
             ↓
         functions.php
+
+
+==================================================
+14. RESOURCE PACKAGE ROOT RESOLUTION
+==================================================
+
+Functions resources use the same physical resource root as every other
+resource domain.
+
+The configured theme.resource_package is resolved against the selected
+configuration package's physical path (ThemeConfigurationPackage::path())
+through ResourcePackagePathResolver.
+
+Both ClassicFunctionsContentRenderer and BlockFunctionsContentRenderer
+receive the selected package path and use the resolver. They must not read the
+raw relative configuration value as a filesystem root, resolve it against the
+process working directory, or use the Theme Core project root.
+
+The rule applies to all Functions resource categories:
+
+- declarations under resources/functions/{resource-id}/;
+- component function requirements under resources/components/{resource-id}/;
+- asset function requirements under resources/assets/{type}/{asset-id}/{architecture}/.
+
+For a package at D:/Projects/config_packages/lusoria and
+ theme.resource_package = resources, every Functions resource lookup starts
+from:
+
+    D:/Projects/config_packages/lusoria/resources
+
+This preserves the architectural symmetry between Functions and Templates
+and ensures that preparation and artifact materialization resolve resources
+against the same package root.

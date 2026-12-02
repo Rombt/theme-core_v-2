@@ -12,6 +12,7 @@ use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionsInterface;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource;
 
 final readonly class BlockFunctionsContentRenderer implements FunctionsContentRendererInterface
@@ -20,7 +21,10 @@ final readonly class BlockFunctionsContentRenderer implements FunctionsContentRe
 
     private DiagnosticsService $diagnostics;
 
-    public function __construct(Application $app)
+    public function __construct(
+        Application $app,
+        string $packagePath,
+    )
     {
         $context = $app->getContext();
 
@@ -28,8 +32,9 @@ final readonly class BlockFunctionsContentRenderer implements FunctionsContentRe
             ApplicationContextKeys::CONFIGURATION,
         );
 
-        $this->resourcePackage = $configuration->get(
-            'theme.resource_package',
+        $this->resourcePackage = (new ResourcePackagePathResolver())->resolve(
+            $packagePath,
+            $configuration->get('theme.resource_package'),
         );
 
         $this->diagnostics = $context->get(

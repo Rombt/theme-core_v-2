@@ -371,7 +371,7 @@ process working directory or the Theme Core project root.
 
 The configuration normalizer must preserve relative values until package
 selection has completed. Theme Components preparation, template materializers,
-and Asset readers then use the same resolved root.
+Asset readers, and Functions Content Renderers then use the same resolved root.
 
 Example:
 

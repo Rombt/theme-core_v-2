@@ -95,3 +95,12 @@ For a selected package at `D:/Projects/config_packages/lusoria` and
 
 The resolver does not require the directory to exist. Missing-file handling
 remains the responsibility of the configured strict/soft build mode.
+
+
+7. FUNCTIONS RENDERERS
+
+Functions Content Renderers are also Artifact-layer consumers of physical
+resources. They must use the same resolved resource root as Asset Resource
+Reader and Theme Components preparation. Their relative resource root is
+resolved against the selected package path through ResourcePackagePathResolver,
+not against the process working directory or Theme Core project root.

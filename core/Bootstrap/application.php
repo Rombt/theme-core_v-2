@@ -277,7 +277,7 @@ if ($architecture === 'classic') {
             'classic',
         ),
         new ClassicFunctionsArtifactGenerator(
-            new ClassicFunctionsContentRenderer($app),
+            new ClassicFunctionsContentRenderer($app, $packagePath),
             new FunctionsPathResolver(),
             $app,
         ),
@@ -300,7 +300,7 @@ if ($architecture === 'classic') {
             'block',
         ),
         new BlockFunctionsArtifactGenerator(
-            new BlockFunctionsContentRenderer($app),
+            new BlockFunctionsContentRenderer($app, $packagePath),
             new FunctionsPathResolver(),
         ),
     ];

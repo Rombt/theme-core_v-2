@@ -493,3 +493,27 @@ Status: Architectural Foundation
             ↓
         functions.php
 
+
+
+==================================================
+18. FUNCTIONS RESOURCE ROOT
+==================================================
+
+Functions declarations and external Function Requirements are materialized
+by architecture-specific Functions Content Renderers. These renderers are
+resource consumers and follow the common resource package root contract.
+
+They must resolve theme.resource_package against the selected package's
+physical path using ResourcePackagePathResolver. The raw configuration value
+is not a filesystem root when it is relative.
+
+The same resolved root is used by:
+
+- Theme Components preparation;
+- Classic and Block template materializers;
+- Asset Resource Reader;
+- Classic and Block Functions Content Renderers.
+
+This includes function implementations originating from the Functions,
+Assets, and other domains. No renderer may use the process working directory
+or independently choose another base directory.

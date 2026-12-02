@@ -15,6 +15,7 @@ use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionDeclaration;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionRequirement;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionsInterface;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
 
 final readonly class ClassicFunctionsContentRenderer implements FunctionsContentRendererInterface
 {
@@ -22,7 +23,10 @@ final readonly class ClassicFunctionsContentRenderer implements FunctionsContent
 
     private DiagnosticsService $diagnostics;
 
-    public function __construct(private Application $app)
+    public function __construct(
+        private Application $app,
+        string $packagePath,
+    )
     {
         $context = $app->getContext();
 
@@ -30,8 +34,9 @@ final readonly class ClassicFunctionsContentRenderer implements FunctionsContent
             ApplicationContextKeys::CONFIGURATION,
         );
 
-        $this->resourcePackage = $configuration->get(
-            'theme.resource_package',
+        $this->resourcePackage = (new ResourcePackagePathResolver())->resolve(
+            $packagePath,
+            $configuration->get('theme.resource_package'),
         );
 
         $this->diagnostics = $context->get(
