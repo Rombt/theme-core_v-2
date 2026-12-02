@@ -6,13 +6,16 @@ namespace Rombt\ThemeCore\Artifacts\Styles;
 
 use InvalidArgumentException;
 use Rombt\ThemeCore\Artifacts\Styles\Contracts\StyleCssContentRendererInterface;
+use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 
 final readonly class StyleCssContentRenderer implements
     StyleCssContentRendererInterface
 {
-    public function render(ThemeConfigurationPackage $package): string
-    {
+    public function render(
+        ThemeConfigurationPackage $package,
+        ThemeArchitecture $architecture,
+    ): string {
         $configuration = $package->configuration();
 
         $themeName = $configuration['name'] ?? null;
@@ -22,6 +25,8 @@ final readonly class StyleCssContentRenderer implements
                 'Theme package field [name] is required to generate style.css.',
             );
         }
+
+        $themeName = trim($themeName) . ' ' . ucfirst($architecture->value);
 
         $headers = [
             'Theme Name' => $themeName,

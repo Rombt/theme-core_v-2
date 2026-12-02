@@ -15,6 +15,7 @@ use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Contracts\StageInterface;
 use Rombt\ThemeCore\Runtime\Result\StageResult;
 use Rombt\ThemeCore\Runtime\Session\SessionKeys;
+use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
 
 final class WriteThemeArtifactsStage implements StageInterface
 {
@@ -27,12 +28,12 @@ final class WriteThemeArtifactsStage implements StageInterface
         ExecutionContext $context,
         Application $app,
     ): StageResult {
-        $logger = $app->getContext()->get(ApplicationContextKeys::LOGGER);
-
         try {
-            $buildPath = (string) $this->configuration->get('paths.output');
+            $app->getContext()->get(ApplicationContextKeys::LOGGER);
 
-            if ($buildPath === '') {
+            $outputPath = $this->configuration->get('paths.output');
+
+            if (!is_string($outputPath) || $outputPath === '') {
                 throw new RuntimeException(
                     'Build path is not configured.',
                 );
@@ -40,28 +41,22 @@ final class WriteThemeArtifactsStage implements StageInterface
 
             $session = $context->session();
             $package = $session->package();
-            $themeName = $package->package()->configuration()['name'];
-            $artifacts = $session->artifacts();
+            $architecture = ThemeArchitecture::fromPackage($package)->value;
 
-            $classicArtifacts = new ArtifactCollection();
-            $blockArtifacts = new ArtifactCollection();
+            $themeArtifacts = new ArtifactCollection();
 
-            foreach ($artifacts as $artifact) {
-                $architecture = $artifact->metadata()['architecture'] ?? null;
+            foreach ($session->artifacts() as $artifact) {
+                $artifactArchitecture = $artifact->metadata()['architecture'] ?? null;
 
-                if ($architecture === 'classic') {
-                    $classicArtifacts->add($artifact);
+                if (
+                    $artifactArchitecture === 'shared'
+                    || $artifactArchitecture === $architecture
+                ) {
+                    $themeArtifacts->add($artifact);
                     continue;
                 }
 
-                if ($architecture === 'block') {
-                    $blockArtifacts->add($artifact);
-                    continue;
-                }
-
-                if ($architecture === 'shared') {
-                    $classicArtifacts->add($artifact);
-                    $blockArtifacts->add($artifact);
+                if (in_array($artifactArchitecture, ['classic', 'block'], true)) {
                     continue;
                 }
 
@@ -73,53 +68,24 @@ final class WriteThemeArtifactsStage implements StageInterface
                 );
             }
 
-            $buildRoot = rtrim($buildPath, '/\\');
-
-            $classicThemePath = sprintf(
-                '%s/%s/%s',
-                $buildRoot,
-                'classic',
-                $themeName,
+            $themeDirectory = sprintf(
+                '%s-%s',
+                $package->id()->value(),
+                $architecture,
             );
 
-            $blockThemePath = sprintf(
-                '%s/%s/%s',
-                $buildRoot,
-                'block',
-                $themeName,
-            );
+            $themePath = rtrim($outputPath, '/\\')
+                . DIRECTORY_SEPARATOR
+                . $themeDirectory;
 
-            /** @var list<string> $themeBuildPaths */
-            $themeBuildPaths = [];
-
-            if ($classicArtifacts->count() > 0) {
-                $classicWriter = new FileArtifactWriter(
-                    $classicThemePath,
-                );
-
-                $classicWriter->write($classicArtifacts);
-
-                $themeBuildPaths[] = $classicThemePath;
-            }
-
-            if ($blockArtifacts->count() > 0) {
-                $blockWriter = new FileArtifactWriter(
-                    $blockThemePath,
-                );
-
-                $blockWriter->write($blockArtifacts);
-
-                $themeBuildPaths[] = $blockThemePath;
-            }
+            (new FileArtifactWriter($themePath))->write($themeArtifacts);
 
             $session->setResource(
                 SessionKeys::THEME_BUILD_PATHS,
-                $themeBuildPaths,
+                [$themePath],
             );
 
-            return new StageResult(
-                success: true,
-            );
+            return new StageResult(success: true);
         } catch (Throwable $e) {
             return new StageResult(
                 success: false,
