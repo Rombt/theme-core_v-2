@@ -39,6 +39,7 @@ return [
         'packages_path' => 'F:/projects/',               // рабочий ПК
         // 'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
         'package' => 'lusoria',
+        // 'package' => 'tc2-test',
         'resource_package' => 'resources',
     ],
 
