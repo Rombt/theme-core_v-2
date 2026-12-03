@@ -56,6 +56,8 @@ use Rombt\ThemeCore\ThemeConfiguration\Domains\DesignSystems\DesignSystemsConfig
 use Rombt\ThemeCore\ThemeConfiguration\Domains\DesignSystems\DesignSystemsValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\AssetsConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\AssetsValidator;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources\StaticResourcesConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources\StaticResourcesValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
@@ -74,6 +76,7 @@ use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
 use Rombt\ThemeCore\ThemeComponents\Preparation\ThemeComponentResourcePreparer;
 use Rombt\ThemeCore\ThemeComponents\Domains\Assets\AssetsComponentBuilder;
+use Rombt\ThemeCore\ThemeComponents\Domains\StaticResources\StaticResourcesComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\Templates\TemplatesComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\DesignSystems\DesignSystemsComponentBuilder;
@@ -83,6 +86,7 @@ use Rombt\ThemeCore\ThemeIR\ThemeIRResolverRegistry;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplatesThemeIRResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\DesignSystems\DesignSystemsThemeIRResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\AssetsThemeIRResolver;
+use Rombt\ThemeCore\ThemeIR\Domains\StaticResources\StaticResourcesThemeIrResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Integrations\IntegrationsThemeIRResolver;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\ConventionResourceResolver;
@@ -116,6 +120,8 @@ use Rombt\ThemeCore\Artifacts\Assets\AssetArtifactGenerator;
 use Rombt\ThemeCore\Artifacts\Assets\AssetContentRenderer;
 use Rombt\ThemeCore\Artifacts\Assets\AssetPathResolver;
 use Rombt\ThemeCore\Artifacts\Assets\AssetResourceReader;
+use Rombt\ThemeCore\Artifacts\StaticResources\StaticResourceReader;
+use Rombt\ThemeCore\Artifacts\StaticResources\StaticResourceArtifactGenerator;
 use Rombt\ThemeCore\Runtime\Stages\FormatThemeStage;
 use Rombt\ThemeCore\Runtime\Process\ExternalProcessRunner;
 use Rombt\ThemeCore\Runtime\Formatters\HtmlBeautifyThemeFormatter;
@@ -209,6 +215,11 @@ $packageProvider = new SelectedPackageProvider(
                     id: new DomainId('assets'),
                     domainClass: AssetsConfiguration::class,
                     validator: new AssetsValidator(),
+                ),
+                'static_resources' => new DomainRegistration(
+                    id: new DomainId('static_resources'),
+                    domainClass: StaticResourcesConfiguration::class,
+                    validator: new StaticResourcesValidator(),
                 ),
                 'integrations' => new DomainRegistration(
                     id: new DomainId('integrations'),
@@ -319,6 +330,7 @@ $pipeline = new Pipeline(
                             new CompositionCollectionBuilder(),
                         ),
                         new AssetsComponentBuilder(),
+                        new StaticResourcesComponentBuilder(),
                         new DesignSystemsComponentBuilder(),
                         new IntegrationsComponentBuilder(),
                         new FunctionsComponentBuilder(),
@@ -338,6 +350,7 @@ $pipeline = new Pipeline(
 
                         new DesignSystemsThemeIRResolver(),
                         new AssetsThemeIRResolver($diagnostics),
+                        new StaticResourcesThemeIrResolver(),
                         new IntegrationsThemeIRResolver(),
                     ),
                     finalResolvers: array(
@@ -358,6 +371,11 @@ $pipeline = new Pipeline(
                                 new StyleCssContentRenderer(),
                                 new StyleCssPathResolver(),
                                 $app,
+                            ),
+                        ],
+                        [
+                            new StaticResourceArtifactGenerator(
+                                new StaticResourceReader($app, $packagePath),
                             ),
                         ],
                         $architectureGenerators,

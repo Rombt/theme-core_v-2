@@ -34,16 +34,14 @@ final class WriteThemeArtifactsStage implements StageInterface
             $outputPath = $this->configuration->get('paths.output');
 
             if (!is_string($outputPath) || $outputPath === '') {
-                throw new RuntimeException(
-                    'Build path is not configured.',
-                );
+                throw new RuntimeException('Build path is not configured.');
             }
 
             $session = $context->session();
             $package = $session->package();
             $architecture = ThemeArchitecture::fromPackage($package)->value;
-
             $themeArtifacts = new ArtifactCollection();
+            $destinations = [];
 
             foreach ($session->artifacts() as $artifact) {
                 $artifactArchitecture = $artifact->metadata()['architecture'] ?? null;
@@ -52,6 +50,18 @@ final class WriteThemeArtifactsStage implements StageInterface
                     $artifactArchitecture === 'shared'
                     || $artifactArchitecture === $architecture
                 ) {
+                    $destinationKey = strtolower(str_replace(chr(92), '/', $artifact->destination()));
+
+                    if (isset($destinations[$destinationKey])) {
+                        throw new RuntimeException(sprintf(
+                            'Artifact destination collision at "%s" between "%s" and "%s".',
+                            $artifact->destination(),
+                            $destinations[$destinationKey],
+                            $artifact->id()->value(),
+                        ));
+                    }
+
+                    $destinations[$destinationKey] = $artifact->id()->value();
                     $themeArtifacts->add($artifact);
                     continue;
                 }
@@ -60,12 +70,10 @@ final class WriteThemeArtifactsStage implements StageInterface
                     continue;
                 }
 
-                throw new RuntimeException(
-                    sprintf(
-                        'Artifact "%s" does not define a supported architecture.',
-                        $artifact->id()->value(),
-                    ),
-                );
+                throw new RuntimeException(sprintf(
+                    'Artifact "%s" does not define a supported architecture.',
+                    $artifact->id()->value(),
+                ));
             }
 
             $themeDirectory = sprintf(

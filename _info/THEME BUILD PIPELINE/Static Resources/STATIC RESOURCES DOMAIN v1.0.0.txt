@@ -1,0 +1,60 @@
+STATIC RESOURCES DOMAIN
+Version: 1.0.0
+Status: Implemented contract
+
+PURPOSE
+Static Resources copies arbitrary files from a configuration package resource directory
+to the generated WordPress theme. The file contents are preserved byte-for-byte.
+This domain is independent of the Classic and Block architectures and is not part of
+WordPress asset registration.
+
+CONFIGURATION
+Declare the domain in the package manifest using the existing domains map:
+
+    'domains' => [
+        'static_resources' => 'config/static_resources.php',
+    ],
+
+The domain file returns:
+
+    return [
+        'helpers' => [
+            'resource' => 'static/helpers',
+            'files' => [
+                [
+                    'source' => 'helpers.php',
+                    'destination' => 'inc/helpers.php',
+                ],
+            ],
+        ],
+    ];
+
+PATH RULES
+- resource is relative to the configured theme resource package.
+- source is relative to resource.
+- destination is relative to the generated theme root.
+- Paths use POSIX separators (/), must be non-empty, and cannot be absolute or
+  contain "." or ".." path segments.
+- Source files must exist, be readable, and resolve inside their declared resource
+  directory, including after symlink resolution.
+- Destination paths must be unique across this domain (case-insensitive comparison
+  to keep behavior deterministic on Windows).
+- Arbitrary file extensions are supported; no content transformation is performed.
+
+BUILD PIPELINE
+Configuration Domain -> Theme Component -> ThemeIR -> StaticResourceArtifactGenerator
+-> shared FILE artifacts -> existing artifact writer.
+
+Static resource artifacts are tagged with architecture "shared", so the existing
+writer includes them in both Classic and Block theme builds without duplicating
+architecture-specific registration. They are not sent to Asset Registration.
+
+EXAMPLE: FUNCTIONS HELPER
+Keep the implementation at resources/static/helpers/helpers.php and make the
+Functions Domain resource a small loader:
+
+    <?php
+    require_once get_theme_file_path('inc/helpers.php');
+
+This keeps functions.php focused on loading helpers while the implementation is
+copied as an ordinary theme file.
