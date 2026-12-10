@@ -143,7 +143,7 @@ PHP);
                 public function __construct(private readonly string $path) {}
                 public function id(): PackageId { return new PackageId('missing-architecture-package'); }
                 public function path(): string { return dirname($this->path); }
-                public function configuration(): array { return ['build' => ['architectures' => ['classic']], 'domains' => []]; }
+                public function configuration(): array { return ['build' => [], 'domains' => []]; }
             };
 
             $this->expectException(RuntimeException::class);
