@@ -46,6 +46,12 @@ use Rombt\ThemeCore\ThemeConfiguration\Domains\Functions\FunctionsValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
+use Rombt\ThemeCore\Artifacts\StaticResources\StaticResourceArtifactGenerator;
+use Rombt\ThemeCore\Artifacts\StaticResources\StaticResourceReader;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources\StaticResourcesConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources\StaticResourcesValidator;
+use Rombt\ThemeCore\ThemeComponents\Domains\StaticResources\StaticResourcesComponentBuilder;
+use Rombt\ThemeCore\ThemeIR\Domains\StaticResources\StaticResourcesThemeIrResolver;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Queries\QueriesConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Queries\QueriesValidator;
@@ -204,6 +210,11 @@ final class FullLifecycleTest extends TestCase
                         domainClass: FunctionsConfiguration::class,
                         validator: new FunctionsValidator(),
                     ),
+                    'static_resources' => new DomainRegistration(
+                        id: new DomainId('static_resources'),
+                        domainClass: StaticResourcesConfiguration::class,
+                        validator: new StaticResourcesValidator(),
+                    ),
                 ]),
             ),
         );
@@ -293,6 +304,7 @@ final class FullLifecycleTest extends TestCase
                                 new DesignSystemsComponentBuilder(),
                                 new IntegrationsComponentBuilder(),
                                 new FunctionsComponentBuilder(),
+                                new StaticResourcesComponentBuilder(),
                             )
                         ),
                     ),
@@ -311,6 +323,7 @@ final class FullLifecycleTest extends TestCase
                                     $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS),
                                 ),
                                 new IntegrationsThemeIRResolver(),
+                                new StaticResourcesThemeIrResolver(),
                             ),
                             finalResolvers: array(
                                 new FunctionsThemeIrResolver(
@@ -330,6 +343,12 @@ final class FullLifecycleTest extends TestCase
                                         new StyleCssContentRenderer(),
                                         new StyleCssPathResolver(),
                                         $app,
+                                    ),
+                                    new StaticResourceArtifactGenerator(
+                                        new StaticResourceReader(
+                                            $app,
+                                            $packageProvider->provide()->path(),
+                                        ),
                                     ),
                                 ],
                                 $architectureGenerators,
