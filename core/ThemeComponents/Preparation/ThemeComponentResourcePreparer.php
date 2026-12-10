@@ -131,7 +131,11 @@ final class ThemeComponentResourcePreparer
             $causes = $dependencyCauses[$assetId] ?? [];
             $details = [];
             if ($paths !== []) {
-                $details[] = 'missing files: ' . implode(', ', $paths);
+                $displayPaths = array_map(
+                    static fn (string $path): string => str_replace('\\\\', '/', $path),
+                    $paths,
+                );
+                $details[] = 'missing files: ' . implode(', ', $displayPaths);
             }
             if ($causes !== []) {
                 $details[] = 'depends on excluded asset(s): ' . implode(', ', $causes);
