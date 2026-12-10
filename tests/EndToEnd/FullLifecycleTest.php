@@ -263,7 +263,10 @@ final class FullLifecycleTest extends TestCase
                     'classic',
                 ),
                 new ClassicFunctionsArtifactGenerator(
-                    new ClassicFunctionsContentRenderer($app),
+                    new ClassicFunctionsContentRenderer(
+                        $app,
+                        $packageProvider->provide()->path(),
+                    ),
                     new FunctionsPathResolver(),
                     $app,
                 ),
@@ -290,7 +293,10 @@ final class FullLifecycleTest extends TestCase
                     'block',
                 ),
                 new BlockFunctionsArtifactGenerator(
-                    new BlockFunctionsContentRenderer($app),
+                    new BlockFunctionsContentRenderer(
+                        $app,
+                        $packageProvider->provide()->path(),
+                    ),
                     new FunctionsPathResolver(),
                 ),
             ];
