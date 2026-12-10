@@ -81,6 +81,7 @@ use Rombt\ThemeCore\Runtime\Stages\BuildThemeIRStage;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
+use Rombt\ThemeCore\ThemeComponents\Preparation\ThemeComponentResourcePreparer;
 use Rombt\ThemeCore\ThemeComponents\Domains\Assets\AssetsComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\Templates\TemplatesComponentBuilder;
@@ -322,6 +323,7 @@ final class FullLifecycleTest extends TestCase
                             )
                         ),
                     ),
+                    new ThemeComponentResourcePreparer(),
                 ),
 
                 new BuildThemeIRStage(
