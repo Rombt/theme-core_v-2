@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Artifacts\\Templates;
+namespace Rombt\ThemeCore\Artifacts\Templates;
 
 use InvalidArgumentException;
-use Rombt\\ThemeCore\\Resources\\ComponentResourcePathResolver;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 
 final class ClassicTemplatePathResolver
 {
@@ -47,7 +47,7 @@ final class ClassicTemplatePathResolver
     {
         if (
             preg_match(
-                '~\\\\Apage-templates/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\\\.php\\\\z~',
+                '~\\Apage-templates/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.php\\z~',
                 $destination,
             ) !== 1
         ) {
