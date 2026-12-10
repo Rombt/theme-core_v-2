@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\ThemeConfiguration;
+namespace Tests\\Unit\\ThemeConfiguration;
 
-use PHPUnit\Framework\TestCase;
+use PHPUnit\\Framework\\TestCase;
 use RuntimeException;
-use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageLoaderInterface;
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageSelectorInterface;
-use Rombt\ThemeCore\ThemeConfiguration\PackageId;
-use Rombt\ThemeCore\ThemeConfiguration\SelectedPackage;
-use Rombt\ThemeCore\ThemeConfiguration\SelectedPackageProvider;
-use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
-use Rombt\ThemeCore\ThemeConfiguration\ThemePackageRegistration;
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
+use Rombt\\ThemeCore\\Configuration\\Contracts\\ConfigurationInterface;
+use Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\PackageLoaderInterface;
+use Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\PackageSelectorInterface;
+use Rombt\\ThemeCore\\ThemeConfiguration\\PackageId;
+use Rombt\\ThemeCore\\ThemeConfiguration\\SelectedPackage;
+use Rombt\\ThemeCore\\ThemeConfiguration\\SelectedPackageProvider;
+use Rombt\\ThemeCore\\ThemeConfiguration\\ThemeArchitecture;
+use Rombt\\ThemeCore\\ThemeConfiguration\\ThemePackageRegistration;
+use Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\ThemePackageInterface;
 
 final class SelectedPackageProviderTest extends TestCase
 {
@@ -78,7 +78,7 @@ final class SelectedPackageProviderTest extends TestCase
         return new SelectedPackageProvider(
             $configuration,
             $selector,
-            $this->createMock(PackageLoaderInterface::class),
+            $this->createStub(PackageLoaderInterface::class),
         );
     }
 }
