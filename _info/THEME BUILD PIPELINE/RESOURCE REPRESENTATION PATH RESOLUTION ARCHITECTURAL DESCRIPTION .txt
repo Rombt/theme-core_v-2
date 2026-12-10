@@ -457,7 +457,16 @@ inside the generated Classic theme and must be below page-templates/ with
 a .php extension.
 
 The Composition ID, Resource ID, WordPress template display name, and
-generated destination are independent values. The generator must not infer
+generated destination are independent values. The destination is validated
+by the Classic template path resolver and must be a relative POSIX PHP path
+below page-templates/. Nested subdirectories are allowed; traversal,
+absolute paths, backslashes, other top-level directories, and non-PHP
+extensions are rejected.
+
+Every theme package must also declare exactly one supported architecture
+(classic or block) in package.php under build.architectures. A missing,
+empty, multi-value, or unsupported declaration is rejected before domains
+are loaded. The generator must not infer
 the destination or display name from either identifier.
 
 Page Template metadata is carried through ThemeComponents and ThemeIR.
