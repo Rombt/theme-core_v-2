@@ -132,7 +132,7 @@ final class ThemeComponentResourcePreparer
             $details = [];
             if ($paths !== []) {
                 $displayPaths = array_map(
-                    static fn (string $path): string => str_replace('\\\\', '/', $path),
+                    static fn (string $path): string => str_replace('\\', '/', $path),
                     $paths,
                 );
                 $details[] = 'missing files: ' . implode(', ', $displayPaths);
