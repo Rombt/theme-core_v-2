@@ -228,6 +228,7 @@ final class FullLifecycleTest extends TestCase
             $classicNodeMaterializer = new ClassicTemplateNodeMaterializer(
                 $classicTemplatePathResolver,
                 $app,
+                $packageProvider->provide()->path(),
             );
 
             $architectureGenerators = [
