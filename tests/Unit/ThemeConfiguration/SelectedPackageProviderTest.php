@@ -47,7 +47,7 @@ final class SelectedPackageProviderTest extends TestCase
         $provider = $this->provider(['gutenberg']);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('declares unsupported architecture "gutenberg"');
+        $this->expectExceptionMessage('declares an unsupported architecture "gutenberg"');
 
         $provider->architecture();
     }
