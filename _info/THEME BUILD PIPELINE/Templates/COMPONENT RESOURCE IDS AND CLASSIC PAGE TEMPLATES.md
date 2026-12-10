@@ -82,3 +82,22 @@ Block Artifact Generation rejects this Classic-specific metadata.
 
 A separate Page Templates Domain is not introduced: this capability is
 expressed as metadata on an existing Template Composition.
+
+## 3. Package Architecture Declaration
+
+Every theme package must declare exactly one supported architecture in
+`package.php`, either `classic` or `block`. The declaration may be placed
+under `build.architectures`:
+
+```php
+return [
+    'build' => [
+        'architectures' => ['classic'],
+    ],
+    // domains ...
+];
+```
+
+A missing declaration, an empty list, or multiple architectures is rejected
+before configuration domains are loaded. An unknown value is reported as an
+unsupported architecture.
