@@ -30,7 +30,7 @@ enum ThemeArchitecture: string
         $architecture = $architectures[0];
         if (!is_string($architecture) || self::tryFrom($architecture) === null) {
             throw new RuntimeException(sprintf(
-                'Theme package "%s" declares unsupported architecture "%s". Supported architectures: classic, block.',
+                'Theme package "%s" declares an unsupported architecture "%s". Supported architectures: classic, block.',
                 $package->id()->value(),
                 is_scalar($architecture) ? (string) $architecture : get_debug_type($architecture),
             ));
