@@ -55,6 +55,14 @@ final readonly class CompositionCollectionBuilder
                 );
             }
 
+            $pageTemplate = $definition['page_template'] ?? null;
+
+            if ($pageTemplate !== null && !is_array($pageTemplate)) {
+                throw new RuntimeException(
+                    sprintf('Composition "%s" page_template must be an array.', $id),
+                );
+            }
+
             $collection->add(
                 new Composition(
                     id: $id,
@@ -65,6 +73,8 @@ final readonly class CompositionCollectionBuilder
                     rendering: $rendering !== null
                         ? Rendering::from($rendering)
                         : null,
+                    pageTemplateName: $pageTemplate['name'] ?? null,
+                    pageTemplateFile: $pageTemplate['file'] ?? null,
                 ),
             );
         }

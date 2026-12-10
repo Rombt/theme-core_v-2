@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes;
 use Rombt\ThemeCore\ThemeConfiguration\ConfigurationDomain;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\DomainValidatorInterface;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\Definitions\FunctionDefinition;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use RuntimeException;
 
 final readonly class NodesValidator implements DomainValidatorInterface
@@ -49,6 +50,10 @@ final readonly class NodesValidator implements DomainValidatorInterface
             }
 
             $ids[$id] = true;
+
+            if ($node->resource() !== null) {
+                ComponentResourcePathResolver::validateResourceId($node->resource());
+            }
 
             $function = $node->functionDefinition();
 

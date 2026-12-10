@@ -6,6 +6,7 @@ namespace Rombt\ThemeCore\ThemeComponents\Preparation;
 
 use RuntimeException;
 use Rombt\ThemeCore\Resources\AssetResourcePathResolver;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
@@ -179,11 +180,10 @@ final class ThemeComponentResourcePreparer
                 continue;
             }
 
-            $path = $this->join(
+            $path = (new ComponentResourcePathResolver())->representation(
                 $root,
-                'components',
                 $resource,
-                $architecture === 'classic' ? 'classic.php' : 'block.html',
+                $architecture,
             );
 
             if (!is_file($path)) {
@@ -220,11 +220,10 @@ final class ThemeComponentResourcePreparer
                 continue;
             }
 
-            $resourcePath = $this->join(
+            $resourcePath = (new ComponentResourcePathResolver())->representation(
                 $root,
-                'components',
                 $resource,
-                $architecture === 'classic' ? 'classic.php' : 'block.html',
+                $architecture,
             );
 
             if (!is_file($resourcePath)) {
@@ -243,11 +242,10 @@ final class ThemeComponentResourcePreparer
 
             $function = $node->function();
             if ($function?->enabled()) {
-                $functionPath = $this->join(
+                $functionPath = (new ComponentResourcePathResolver())->functionImplementation(
                     $root,
-                    'components',
                     $resource,
-                    $architecture === 'classic' ? 'function.classic.php' : 'function.block.html',
+                    $architecture,
                 );
 
                 if (!is_file($functionPath)) {

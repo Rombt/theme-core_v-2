@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\Artifacts\Templates;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use Rombt\ThemeCore\Artifacts\Templates\Contracts\TemplateNodeMaterializerInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
@@ -240,7 +241,6 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
 
         $path = $this->resourcePath(
             $resource->value(),
-            'block.html',
         );
 
         if (!is_file($path)) {
@@ -286,18 +286,12 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
 
     private function resourcePath(
         string $resourceId,
-        string $filename,
     ): string {
-        return rtrim(
+        return (new ComponentResourcePathResolver())->representation(
             $this->resourcePackage,
-            '/\\',
-        )
-            . DIRECTORY_SEPARATOR
-            . 'components'
-            . DIRECTORY_SEPARATOR
-            . $resourceId
-            . DIRECTORY_SEPARATOR
-            . $filename;
+            $resourceId,
+            'block',
+        );
     }
 
     private function isTemplatePartReference(

@@ -383,3 +383,87 @@ Example:
 
     resolved resource root:
         D:/Projects/config_packages/lusoria/resources
+
+
+==================================================
+17. NESTED COMPONENT RESOURCE IDENTIFIERS
+==================================================
+
+The component Resource ID is a slash-separated relative identifier. It may
+contain one or more path segments. A single-segment identifier remains valid
+for backward compatibility.
+
+Examples:
+
+    header
+    page/full-width
+    page/with-sidebar
+    navigation/primary
+
+Canonical representation paths:
+
+    resources/components/{resource-id}/classic.php
+    resources/components/{resource-id}/block.html
+
+For example:
+
+    Resource ID:
+        page/full-width
+
+    Classic:
+        resources/components/page/full-width/classic.php
+
+    Block:
+        resources/components/page/full-width/block.html
+
+The same Resource ID is used by Nodes and Compositions. Resource ID is not
+a filesystem path supplied by a package: it is a validated logical identifier
+that the shared ComponentResourcePathResolver converts to a physical path.
+
+Allowed segments start with an ASCII letter or digit and may then contain
+letters, digits, dots, underscores, and hyphens. Empty segments, dot segments,
+absolute paths, backslashes, and path traversal are rejected. Existing
+symlinks below the configured resource root must not resolve outside it.
+
+The configured resource root remains the directory containing components/,
+assets/, and functions/. Asset Resource paths and standalone Functions
+resource conventions remain separate and are not redefined by this rule.
+
+The old flat form remains valid:
+
+    Resource ID: header
+    Path: resources/components/header/classic.php
+
+==================================================
+18. CLASSIC WORDPRESS PAGE TEMPLATES
+==================================================
+
+A Composition whose type and rendering are both "template" may optionally
+declare WordPress Page Template metadata:
+
+    'page-full-width' => [
+        'type' => 'template',
+        'rendering' => 'template',
+        'resource' => 'page/full-width',
+        'page_template' => [
+            'name' => 'Full Width',
+            'file' => 'page-templates/full-width.php',
+        ],
+    ],
+
+The page_template.name value is written to the WordPress Template Name
+header. The page_template.file value is the explicit relative destination
+inside the generated Classic theme and must be below page-templates/ with
+a .php extension.
+
+The Composition ID, Resource ID, WordPress template display name, and
+generated destination are independent values. The generator must not infer
+the destination or display name from either identifier.
+
+Page Template metadata is carried through ThemeComponents and ThemeIR.
+ClassicTemplateArtifactGenerator uses it to write the PHP header and
+destination. Block generation rejects this Classic WordPress-specific
+metadata. Compositions without page_template retain their existing output.
+
+No separate Page Templates Domain is required for this feature: Page Template
+metadata belongs to the Template Composition declaration.

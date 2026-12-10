@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\Artifacts\Templates;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use Rombt\ThemeCore\Artifacts\Templates\Contracts\TemplateNodeMaterializerInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
@@ -348,7 +349,6 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
 
         $path = $this->resourcePath(
             $resource->value(),
-            'classic.php',
         );
 
         if (!is_file($path)) {
@@ -396,18 +396,12 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
 
     private function resourcePath(
         string $resourceId,
-        string $filename,
     ): string {
-        return rtrim(
+        return (new ComponentResourcePathResolver())->representation(
             $this->resourcePackage,
-            '/\\',
-        )
-            . DIRECTORY_SEPARATOR
-            . 'components'
-            . DIRECTORY_SEPARATOR
-            . $resourceId
-            . DIRECTORY_SEPARATOR
-            . $filename;
+            $resourceId,
+            'classic',
+        );
     }
 
     private function removeUnresolvedSlots(

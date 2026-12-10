@@ -77,6 +77,8 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
                     $composition->id(),
                 ),
                 tree: $treeBuilder->build($composition),
+                pageTemplateName: $composition->pageTemplateName(),
+                pageTemplateFile: $composition->pageTemplateFile(),
             );
         }
 

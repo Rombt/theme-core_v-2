@@ -65,6 +65,13 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
             foreach ($concept->templates() as $template) {
                 $identity = $template->identity()->value();
 
+                $content = $this->renderer->render($template);
+                $pageTemplateName = $template->pageTemplateName();
+
+                if ($pageTemplateName !== null) {
+                    $content = $this->pageTemplateHeader($pageTemplateName) . $content;
+                }
+
                 $artifacts->add(
                     new Artifact(
                         id: new ArtifactId(
@@ -76,12 +83,14 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                         type: ArtifactType::FILE,
                         destination: $this->pathResolver->templateDestination(
                             $identity,
+                            $template->pageTemplateFile(),
                         ),
-                        content: $this->renderer->render($template),
+                        content: $content,
                         metadata: [
                             'architecture' => 'classic',
                             'template' => $identity,
                             'role' => 'template',
+                            'page_template' => $pageTemplateName,
                         ],
                     ),
                 );
@@ -94,6 +103,11 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                 );
             }
         }
+    }
+
+    private function pageTemplateHeader(string $name): string
+    {
+        return "<?php\n/*\nTemplate Name: " . $name . "\n*/\n?>\n";
     }
 
     /**

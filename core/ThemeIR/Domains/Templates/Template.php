@@ -11,6 +11,8 @@ final readonly class Template
     public function __construct(
         private TemplateIdentity $identity,
         private TemplateTree $tree,
+        private ?string $pageTemplateName = null,
+        private ?string $pageTemplateFile = null,
     ) {
     }
 
@@ -22,5 +24,15 @@ final readonly class Template
     public function tree(): TemplateTree
     {
         return $this->tree;
+    }
+
+    public function pageTemplateName(): ?string
+    {
+        return $this->pageTemplateName;
+    }
+
+    public function pageTemplateFile(): ?string
+    {
+        return $this->pageTemplateFile;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rombt\ThemeCore\Artifacts\Templates;
 
 use InvalidArgumentException;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 
 final class BlockTemplatePathResolver
 {
@@ -36,6 +37,7 @@ final class BlockTemplatePathResolver
         string $value,
     ): string {
         $value = trim($value);
+        ComponentResourcePathResolver::validateResourceId($value);
 
         if ($value === '') {
             throw new InvalidArgumentException(

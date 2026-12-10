@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rombt\ThemeCore\Artifacts\Templates;
 
 use InvalidArgumentException;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 
 final class ClassicTemplatePathResolver
 {
@@ -41,6 +42,8 @@ final class ClassicTemplatePathResolver
         string $type,
         string $resourceId,
     ): string {
+        ComponentResourcePathResolver::validateResourceId($resourceId);
+
         return sprintf(
             '%s/%s',
             $this->directory($type),
@@ -52,6 +55,8 @@ final class ClassicTemplatePathResolver
         string $type,
         string $resourceId,
     ): string {
+        ComponentResourcePathResolver::validateResourceId($resourceId);
+
         return sprintf(
             '%s/%s',
             $this->slugDirectory($type),

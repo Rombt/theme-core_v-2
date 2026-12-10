@@ -45,6 +45,12 @@ final readonly class BlockTemplateArtifactGenerator implements ArtifactGenerator
             }
 
             foreach ($concept->templates() as $template) {
+                if ($template->pageTemplateFile() !== null) {
+                    throw new \LogicException(
+                        'WordPress Page Templates are supported only by the Classic architecture.',
+                    );
+                }
+
                 $this->generateTemplateArtifact(
                     $template,
                     $artifacts,

@@ -11,12 +11,13 @@ final class Composition
     private CompositionNodeCollection $defaultChildren;
     private bool $resourceSkipped = false;
 
-
     public function __construct(
         private readonly string $id,
         private readonly CompositionType $type,
         private ?string $resource,
         private readonly ?Rendering $rendering,
+        private readonly ?string $pageTemplateName = null,
+        private readonly ?string $pageTemplateFile = null,
     ) {
         $this->defaultChildren = new CompositionNodeCollection();
     }
@@ -45,6 +46,16 @@ final class Composition
     public function rendering(): ?Rendering
     {
         return $this->rendering;
+    }
+
+    public function pageTemplateName(): ?string
+    {
+        return $this->pageTemplateName;
+    }
+
+    public function pageTemplateFile(): ?string
+    {
+        return $this->pageTemplateFile;
     }
 
     public function defaultChildren(): CompositionNodeCollection
