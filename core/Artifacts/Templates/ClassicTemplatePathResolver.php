@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rombt\ThemeCore\Artifacts\Templates;
+namespace Rombt\\ThemeCore\\Artifacts\\Templates;
 
 use InvalidArgumentException;
-use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
+use Rombt\\ThemeCore\\Resources\\ComponentResourcePathResolver;
 
 final class ClassicTemplatePathResolver
 {
@@ -33,9 +33,30 @@ final class ClassicTemplatePathResolver
 
     public function templateDestination(
         string $identity,
+        ?string $pageTemplateDestination = null,
     ): string {
+        if ($pageTemplateDestination !== null) {
+            return $this->pageTemplateDestination($pageTemplateDestination);
+        }
+
         return self::SPECIAL_DESTINATIONS[$identity]
             ?? sprintf('%s.php', $identity);
+    }
+
+    public function pageTemplateDestination(string $destination): string
+    {
+        if (
+            preg_match(
+                '~\\\\Apage-templates/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\\\.php\\\\z~',
+                $destination,
+            ) !== 1
+        ) {
+            throw new InvalidArgumentException(
+                'Classic Page Template destination must be a relative PHP path below page-templates/.',
+            );
+        }
+
+        return $destination;
     }
 
     public function templatePartDestination(
