@@ -129,7 +129,7 @@ final class WriteThemeArtifactsStageTest extends TestCase
             $application,
         );
 
-        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage());
+        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Theme artifact writing stage failed.');
 
         $themePath = $this->outputPath
             . DIRECTORY_SEPARATOR
