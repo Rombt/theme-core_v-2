@@ -253,7 +253,11 @@ final class FullLifecycleTest extends TestCase
                     $app,
                 ),
                 new AssetArtifactGenerator(
-                    new AssetResourceReader($app, 'classic'),
+                    new AssetResourceReader(
+                        $app,
+                        'classic',
+                        $packageProvider->provide()->path(),
+                    ),
                     new AssetContentRenderer(),
                     new AssetPathResolver(),
                     'classic',
@@ -276,7 +280,11 @@ final class FullLifecycleTest extends TestCase
                     new BlockTemplatePathResolver(),
                 ),
                 new AssetArtifactGenerator(
-                    new AssetResourceReader($app, 'block'),
+                    new AssetResourceReader(
+                        $app,
+                        'block',
+                        $packageProvider->provide()->path(),
+                    ),
                     new AssetContentRenderer(),
                     new AssetPathResolver(),
                     'block',
