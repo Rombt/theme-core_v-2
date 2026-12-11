@@ -89,16 +89,23 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             return new TemplateMaterializationResult('');
         }
 
-        $children = $this->materializeChildren(
-            $node,
-            $templateIdentity,
-        );
-
-        $content = $this->materializeSlots(
+        $content = TemplateSlotMaterializer::materialize(
             $content,
-            $children,
+            $node->children(),
+            fn (TemplateNode $child): TemplateMaterializationResult => $this->materialize(
+                $child,
+                $templateIdentity,
+            ),
+            function (DiagnosticLevel $level, string $message, array $metadata): void {
+                $this->diagnose(
+                    $level,
+                    $message,
+                    $metadata,
+                );
+            },
             $templateIdentity,
             $node,
+            'classic',
         );
 
         return new TemplateMaterializationResult($content);
@@ -170,120 +177,26 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             return new TemplateMaterializationResult('');
         }
 
-        $children = $this->materializeChildren(
-            $node,
-            $templateIdentity,
-        );
-
-        $content = $this->materializeSlots(
+        $content = TemplateSlotMaterializer::materialize(
             $content,
-            $children,
+            $node->children(),
+            fn (TemplateNode $child): TemplateMaterializationResult => $this->materialize(
+                $child,
+                $templateIdentity,
+            ),
+            function (DiagnosticLevel $level, string $message, array $metadata): void {
+                $this->diagnose(
+                    $level,
+                    $message,
+                    $metadata,
+                );
+            },
             $templateIdentity,
             $node,
+            'classic',
         );
 
         return new TemplateMaterializationResult($content);
-    }
-
-    /**
-     * @return array<int, array{
-     *     node: TemplateNode,
-     *     result: TemplateMaterializationResult
-     * }>
-     */
-    private function materializeChildren(
-        TemplateNode $node,
-        TemplateIdentity $templateIdentity,
-    ): array {
-        $children = [];
-
-        foreach ($node->children() as $child) {
-            $result = $this->materialize(
-                $child,
-                $templateIdentity,
-            );
-
-            $children[] = [
-                'node' => $child,
-                'result' => $result,
-            ];
-        }
-
-        return $children;
-    }
-
-/**
- * @param array<int, array{
- *     node: TemplateNode,
- *     result: TemplateMaterializationResult
- * }> $children
- */
-    private function materializeSlots(
-        string $content,
-        array $children,
-        TemplateIdentity $templateIdentity,
-        TemplateNode $parent,
-    ): string {
-        foreach ($children as $childData) {
-            /** @var TemplateNode $child */
-            $child = $childData['node'];
-
-            /** @var TemplateMaterializationResult $result */
-            $result = $childData['result'];
-
-            $slot = $child->slot();
-
-            if ($slot === null) {
-                $this->diagnose(
-                    DiagnosticLevel::ERROR,
-                    'Template child cannot be materialized because no slot is assigned.',
-                    [
-                    'template' => TemplateDiagnosticData::templateIdentity($templateIdentity),
-                    'parent' => TemplateDiagnosticData::node($parent),
-                    'child' => TemplateDiagnosticData::node($child),
-                    'slot' => null,
-                    'architecture' => 'classic',
-                    ],
-                );
-
-                continue;
-            }
-
-            $placeholder = '@slot_' . $slot;
-
-            if (!str_contains($content, $placeholder)) {
-                $this->diagnose(
-                    DiagnosticLevel::ERROR,
-                    sprintf(
-                        'Template child references missing slot "%s".',
-                        $placeholder,
-                    ),
-                    [
-                    'template' => TemplateDiagnosticData::templateIdentity($templateIdentity),
-                    'parent' => TemplateDiagnosticData::node($parent),
-                    'child' => TemplateDiagnosticData::node($child),
-                    'slot' => $slot,
-                    'architecture' => 'classic',
-                    ],
-                );
-
-                continue;
-            }
-
-            $content = preg_replace_callback(
-                '/@slot_' . preg_quote((string) $slot, '/') . '(?!\d)/',
-                static fn (): string => $result->content(),
-                $content,
-            ) ?? $content;
-        }
-
-        $this->diagnoseUnusedSlots(
-            $content,
-            $templateIdentity,
-            $parent,
-        );
-
-        return $this->removeUnresolvedSlots($content);
     }
 
     private function materializeTemplatePartReference(
@@ -404,15 +317,6 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         );
     }
 
-    private function removeUnresolvedSlots(
-        string $content,
-    ): string {
-        return preg_replace(
-            '/@slot_\d+/',
-            '',
-            $content,
-        ) ?? $content;
-    }
 
     private function materializationError(
         TemplateNode $node,
@@ -434,37 +338,6 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         return new TemplateMaterializationResult('');
     }
 
-    private function diagnoseUnusedSlots(
-        string $content,
-        TemplateIdentity $templateIdentity,
-        TemplateNode $parent,
-    ): void {
-        if (
-            preg_match_all(
-                '/@slot_(\d+)/',
-                $content,
-                $matches,
-            ) === false
-        ) {
-            return;
-        }
-
-        foreach ($matches[1] as $slot) {
-            $this->diagnose(
-                DiagnosticLevel::ERROR,
-                sprintf(
-                    'Template resource contains unused slot "@slot_%s".',
-                    $slot,
-                ),
-                [
-                    'template' => TemplateDiagnosticData::templateIdentity($templateIdentity),
-                    'parent' => TemplateDiagnosticData::node($parent),
-                    'slot' => (int) $slot,
-                    'architecture' => 'classic',
-                ],
-            );
-        }
-    }
 
     /**
      * @param array<string, mixed> $metadata

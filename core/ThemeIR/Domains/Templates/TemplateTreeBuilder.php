@@ -112,9 +112,10 @@ final readonly class TemplateTreeBuilder
             );
         }
 
-        $children = $compositionNode->overrides()->isEmpty()
-            ? $composition->defaultChildren()
-            : $compositionNode->overrides();
+        $children = $this->mergeChildrenBySlot(
+            $composition->defaultChildren(),
+            $compositionNode->overrides(),
+        );
 
         return new TemplateNode(
             id: $compositionNode->id(),
@@ -132,6 +133,86 @@ final readonly class TemplateTreeBuilder
             children: $this->buildNodes($children),
             resourceSkipped: $composition->resourceSkipped(),
         );
+    }
+
+    /**
+     * Replaces default child groups with override groups for matching slots.
+     *
+     * Groups retain the position of their first occurrence in the defaults.
+     * Override-only slots are appended in their declaration order.
+     */
+    private function mergeChildrenBySlot(
+        CompositionNodeCollection $defaults,
+        CompositionNodeCollection $overrides,
+    ): CompositionNodeCollection {
+        if ($overrides->isEmpty()) {
+            return $defaults;
+        }
+
+        $overrideGroups = $this->groupChildrenBySlot($overrides);
+        $merged = [];
+        $replacedSlots = [];
+
+        foreach ($defaults as $defaultChild) {
+            $slot = $defaultChild->slot();
+
+            if ($slot === null) {
+                $merged[] = $defaultChild;
+
+                continue;
+            }
+
+            $key = 'slot:' . $slot;
+
+            if (!isset($overrideGroups[$key])) {
+                $merged[] = $defaultChild;
+
+                continue;
+            }
+
+            if (isset($replacedSlots[$key])) {
+                continue;
+            }
+
+            $merged = [
+                ...$merged,
+                ...$overrideGroups[$key],
+            ];
+            $replacedSlots[$key] = true;
+        }
+
+        foreach ($overrideGroups as $key => $overrideGroup) {
+            if (isset($replacedSlots[$key])) {
+                continue;
+            }
+
+            $merged = [
+                ...$merged,
+                ...$overrideGroup,
+            ];
+        }
+
+        return new CompositionNodeCollection($merged);
+    }
+
+    /**
+     * @return array<string, list<CompositionNode>>
+     */
+    private function groupChildrenBySlot(
+        CompositionNodeCollection $children,
+    ): array {
+        $groups = [];
+        $unassignedIndex = 0;
+
+        foreach ($children as $child) {
+            $key = $child->slot() === null
+                ? 'unassigned:' . $unassignedIndex++
+                : 'slot:' . $child->slot();
+
+            $groups[$key][] = $child;
+        }
+
+        return $groups;
     }
 
     private function buildComposition(

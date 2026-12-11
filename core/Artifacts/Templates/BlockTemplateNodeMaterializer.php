@@ -81,31 +81,6 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
         );
     }
 
-    /**
-     * @return array<int, array{
-     *     node: TemplateNode,
-     *     result: TemplateMaterializationResult
-     * }>
-     */
-    private function materializeChildren(
-        TemplateNode $node,
-        TemplateIdentity $templateIdentity,
-    ): array {
-        $children = [];
-
-        foreach ($node->children() as $child) {
-            $children[] = [
-                'node' => $child,
-                'result' => $this->materialize(
-                    $child,
-                    $templateIdentity,
-                ),
-            ];
-        }
-
-        return $children;
-    }
-
     private function materializeResourceNode(
         TemplateNode $node,
         TemplateIdentity $templateIdentity,
@@ -119,17 +94,24 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
             return new TemplateMaterializationResult('');
         }
 
-        $children = $this->materializeChildren(
-            $node,
-            $templateIdentity,
-        );
-
         return new TemplateMaterializationResult(
-            $this->materializeSlots(
+            TemplateSlotMaterializer::materialize(
                 $content,
-                $children,
+                $node->children(),
+                fn (TemplateNode $child): TemplateMaterializationResult => $this->materialize(
+                    $child,
+                    $templateIdentity,
+                ),
+                function (DiagnosticLevel $level, string $message, array $metadata): void {
+                    $this->diagnose(
+                        $level,
+                        $message,
+                        $metadata,
+                    );
+                },
                 $templateIdentity,
                 $node,
+                'block',
             ),
         );
     }
@@ -158,75 +140,6 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
         }
 
         return new TemplateMaterializationResult($content);
-    }
-
-    /**
-     * @param array<int, array{
-     *     node: TemplateNode,
-     *     result: TemplateMaterializationResult
-     * }> $children
-     */
-    private function materializeSlots(
-        string $content,
-        array $children,
-        TemplateIdentity $templateIdentity,
-        TemplateNode $parent,
-    ): string {
-        foreach ($children as $childData) {
-            /** @var TemplateNode $child */
-            $child = $childData['node'];
-
-            /** @var TemplateMaterializationResult $result */
-            $result = $childData['result'];
-
-            $slot = $child->slot();
-
-            if ($slot === null) {
-                $this->diagnose(
-                    DiagnosticLevel::ERROR,
-                    'Template child cannot be materialized because no slot is assigned.',
-                    [
-                        'template' => TemplateDiagnosticData::templateIdentity($templateIdentity),
-                        'parent' => TemplateDiagnosticData::node($parent),
-                        'child' => TemplateDiagnosticData::node($child),
-                        'slot' => null,
-                    ],
-                );
-
-                continue;
-            }
-
-            $placeholder = sprintf(
-                '@slot_%d',
-                $slot,
-            );
-
-            if (!str_contains($content, $placeholder)) {
-                $this->diagnose(
-                    DiagnosticLevel::ERROR,
-                    sprintf(
-                        'Template child references missing slot "%s".',
-                        $placeholder,
-                    ),
-                    [
-                        'template' => TemplateDiagnosticData::templateIdentity($templateIdentity),
-                        'parent' => TemplateDiagnosticData::node($parent),
-                        'child' => TemplateDiagnosticData::node($child),
-                        'slot' => $slot,
-                    ],
-                );
-
-                continue;
-            }
-
-            $content = preg_replace_callback(
-                '/@slot_' . preg_quote((string) $slot, '/') . '(?!\d)/',
-                static fn (): string => $result->content(),
-                $content,
-            ) ?? $content;
-        }
-
-        return $this->removeUnresolvedSlots($content);
     }
 
     private function readResource(
@@ -338,15 +251,6 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
         );
     }
 
-    private function removeUnresolvedSlots(
-        string $content,
-    ): string {
-        return preg_replace(
-            '/@slot_\d+/',
-            '',
-            $content,
-        ) ?? $content;
-    }
 
     /**
      * @param array<string, mixed> $metadata
