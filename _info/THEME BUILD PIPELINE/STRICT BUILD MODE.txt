@@ -5,9 +5,10 @@ Status: Implementation Decision
 1. PURPOSE
 
 The build mode controls how Theme Core handles unavailable file-backed
-resources while preparing Theme Components. The setting applies uniformly
-to Assets, Composition and Node template resources, and standalone Function
-resources.
+resources during Theme Components preparation and unused template slots
+during Template Node materialization. The setting applies uniformly to
+Assets, Composition and Node template resources, standalone Function
+resources, and unused Resource slot placeholders.
 
 2. PACKAGE CONFIGURATION
 
@@ -93,4 +94,33 @@ A build containing an Error remains `failed`.
 Theme Components preparation owns file availability checks and exclusion.
 Theme IR resolvers receive only the prepared component collection.
 Artifact generators remain responsible for reading and transforming the
-resources they receive. They do not implement a second soft-mode policy.
+resources they receive. Template Node materializers also apply the shared
+`build.strict` setting to unused slot placeholders; this does not introduce
+a general soft-mode policy for other materialization errors.
+
+
+8. TEMPLATE SLOT VALIDATION
+
+The same package-owned `build.strict` setting also controls diagnostics for
+unused placeholders during Template Node materialization.
+
+An unused placeholder is a Resource marker `@slot_N` for which no child is
+assigned to slot N.
+
+- When `build.strict` is true, each unused slot produces an ERROR diagnostic.
+  The placeholder is still removed from the materialized content. The
+  materialization pipeline continues, while the build result is failed because
+  an ERROR was recorded.
+- When `build.strict` is false, unused placeholders are removed without a
+  diagnostic.
+
+The following slot violations remain ERROR diagnostics in both modes:
+
+- A child requires slot placement but has no slot assignment.
+- A child is assigned to a slot that is not declared in its immediate
+  parent's Resource.
+- The same `@slot_N` marker is declared more than once in one Resource.
+
+Multiple children assigned to the same slot remain supported and are
+materialized in their declaration order. The strict setting does not change
+slot grouping, placement, or ordering.

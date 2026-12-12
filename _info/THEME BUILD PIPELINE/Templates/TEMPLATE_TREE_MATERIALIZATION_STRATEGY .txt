@@ -1,3 +1,13 @@
+SUPERSEDED
+
+Этот документ версии v1.0.0 сохранён только для истории.
+Единственный актуальный нормативный контракт materialization:
+`TEMPLATE_TREE_MATERIALIZATION_STRATEGY_1 .txt` (v1.1.0).
+
+Не использовать положения этого документа как действующую спецификацию.
+
+---
+
 theme-core v-2
 TEMPLATE NODE AND TREE MATERIALIZATION STRATEGY
 ARCHITECTURAL DESCRIPTION

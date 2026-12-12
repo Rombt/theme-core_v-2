@@ -535,9 +535,12 @@ slot 2 → none
 slot 3 → none
 
 
-то незаполненные placeholders не являются ошибкой.
+обработка незаполненных placeholders определяется package-owned настройкой `build.strict`:
 
-Они материализуются как пустое содержимое.
+* `build.strict = true` — каждый незаполненный placeholder создаёт диагностическую ошибку `ERROR`;
+* `build.strict = false` — незаполненный placeholder удаляется без диагностики.
+
+В обоих режимах placeholder удаляется и материализуется как пустое содержимое.
 
 То есть:
 
@@ -599,8 +602,9 @@ diagnostics:
 5. проверить существование соответствующих placeholders;
 6. сгруппировать children по slot;
 7. вставить children в @slot_N;
-8. удалить незаполненные placeholders;
-9. получить materialized content.
+8. обработать незаполненные placeholders согласно `build.strict`;
+9. удалить незаполненные placeholders;
+10. получить materialized content.
 
 
 Полученный результат передаётся дальше в соответствии с `rendering`.
@@ -1285,9 +1289,10 @@ single → single.php
 
 14. Порядок children внутри одного slot сохраняется.
 
-15. Незаполненный slot не является ошибкой.
+15. Обработка незаполненного slot определяется `build.strict` из package.php:
+    при `true` это `ERROR`, при `false` диагностики нет.
 
-16. Незаполненный placeholder удаляется при materialization.
+16. Незаполненный placeholder удаляется при materialization в обоих режимах.
 
 17. Ошибка одного child не останавливает обработку остальных children.
 

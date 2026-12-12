@@ -135,7 +135,7 @@ final class TemplateSlotMaterializerTest extends TestCase
         self::assertSame('block', $diagnostics[0]['metadata']['architecture']);
     }
 
-    public function testDiagnosesAndRemovesUnusedResourceSlots(): void
+    public function testStrictModeDiagnosesAndRemovesUnusedResourceSlots(): void
     {
         $diagnostics = [];
 
@@ -154,6 +154,50 @@ final class TemplateSlotMaterializerTest extends TestCase
         self::assertSame('<main></main>', $result);
         self::assertCount(1, $diagnostics);
         self::assertStringContainsString('unused slot', $diagnostics[0]['message']);
+    }
+
+    public function testSoftModeRemovesUnusedResourceSlotsWithoutDiagnostics(): void
+    {
+        $diagnostics = [];
+
+        $result = TemplateSlotMaterializer::materialize(
+            '<main>@slot_2</main>',
+            [],
+            static fn (TemplateNode $child): TemplateMaterializationResult => new TemplateMaterializationResult($child->id()),
+            static function (DiagnosticLevel $level, string $message, array $metadata) use (&$diagnostics): void {
+                $diagnostics[] = compact('level', 'message', 'metadata');
+            },
+            new TemplateIdentity('unit-template'),
+            $this->parent(),
+            'classic',
+            false,
+        );
+
+        self::assertSame('<main></main>', $result);
+        self::assertSame([], $diagnostics);
+    }
+
+    public function testSoftModeStillDiagnosesChildrenWithoutAssignedSlots(): void
+    {
+        $diagnostics = [];
+
+        $result = TemplateSlotMaterializer::materialize(
+            '@slot_1',
+            [$this->child('unassigned', null)],
+            static fn (TemplateNode $child): TemplateMaterializationResult => new TemplateMaterializationResult($child->id()),
+            static function (DiagnosticLevel $level, string $message, array $metadata) use (&$diagnostics): void {
+                $diagnostics[] = compact('level', 'message', 'metadata');
+            },
+            new TemplateIdentity('unit-template'),
+            $this->parent(),
+            'classic',
+            false,
+        );
+
+        self::assertSame('', $result);
+        self::assertCount(1, $diagnostics);
+        self::assertSame(DiagnosticLevel::ERROR, $diagnostics[0]['level']);
+        self::assertSame('unassigned', $diagnostics[0]['metadata']['child']['id']);
     }
 
     public function testDiagnosesChildrenWithoutAssignedSlots(): void

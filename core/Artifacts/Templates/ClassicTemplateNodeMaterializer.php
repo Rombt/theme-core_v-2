@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\Artifacts\Templates;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\ThemeConfiguration\BuildStrictModeResolver;
 use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use Rombt\ThemeCore\Artifacts\Templates\Contracts\TemplateNodeMaterializerInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
@@ -21,6 +22,8 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
     private string $resourcePackage;
 
     private DiagnosticsService $diagnostics;
+
+    private bool $strict;
     private LoggerInterface $logger;
 
     public function __construct(
@@ -33,6 +36,8 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         $configuration = $context->get(
             ApplicationContextKeys::CONFIGURATION,
         );
+
+        $this->strict = (new BuildStrictModeResolver())->resolve($packagePath);
 
         $this->resourcePackage = (new ResourcePackagePathResolver())->resolve(
             $packagePath,
@@ -106,6 +111,7 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             $templateIdentity,
             $node,
             'classic',
+            $this->strict,
         );
 
         return new TemplateMaterializationResult($content);

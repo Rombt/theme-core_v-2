@@ -23,6 +23,7 @@ final class TemplateSlotMaterializer
         TemplateIdentity $templateIdentity,
         TemplateNode $parent,
         string $architecture,
+        bool $strict = true,
     ): string {
         /** @var array<int, list<TemplateNode>> $groups */
         $groups = [];
@@ -129,7 +130,7 @@ final class TemplateSlotMaterializer
         }
 
         foreach ($markerCounts as $slot => $markerCount) {
-            if (isset($groups[$slot])) {
+            if (!$strict || isset($groups[$slot])) {
                 continue;
             }
 
