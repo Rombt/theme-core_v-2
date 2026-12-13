@@ -58,3 +58,12 @@ Functions Domain resource a small loader:
 
 This keeps functions.php focused on loading helpers while the implementation is
 copied as an ordinary theme file.
+
+
+THEME.JSON AND DESIGN TOKEN BOUNDARY
+
+When a configuration package declares WordPress theme.json as a static resource, this domain copies the file byte-for-byte to the generated theme root. It does not parse, validate, normalize, merge, or transform the JSON contents.
+
+Theme Core v2 does not compile SCSS/Sass and does not generate preprocessor variables from theme.json. Build-time tokens required by a frontend build tool are prepared by that tool from the same source configuration. WordPress reads theme.json at runtime and exposes the CSS custom properties supported by WordPress.
+
+Therefore, the generated Sass values and WordPress runtime CSS custom properties are phase-specific derived representations, not competing sources of truth. The source configuration remains owned by the configuration package. Static Resources is only the artifact-copy boundary.
