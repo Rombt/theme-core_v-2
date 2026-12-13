@@ -67,3 +67,21 @@ When a configuration package declares WordPress theme.json as a static resource,
 Theme Core v2 does not compile SCSS/Sass and does not generate preprocessor variables from theme.json. Build-time tokens required by a frontend build tool are prepared by that tool from the same source configuration. WordPress reads theme.json at runtime and exposes the CSS custom properties supported by WordPress.
 
 Therefore, the generated Sass values and WordPress runtime CSS custom properties are phase-specific derived representations, not competing sources of truth. The source configuration remains owned by the configuration package. Static Resources is only the artifact-copy boundary.
+
+THEME.JSON RESOURCE EXAMPLE
+
+A configuration package may declare its root WordPress configuration as an ordinary static resource:
+
+    'theme-config' => [
+        'resource' => 'static',
+        'files' => [
+            [
+                'source' => 'theme.json',
+                'destination' => 'theme.json',
+            ],
+        ],
+    ],
+
+The package manifest must register the domain through `static_resources`. The source remains owned by the configuration package; the destination is relative to the generated theme root. Theme Core v2 copies the bytes unchanged. Validation and artifact writing remain within the Static Resources build domain; no theme.json-specific parsing or token fallback belongs here.
+
+The generated theme must contain the same JSON bytes at its root. WordPress consumes that file at runtime; build-time Sass and Smart Grid representations are prepared separately by Temforge from the package's configured source path.
