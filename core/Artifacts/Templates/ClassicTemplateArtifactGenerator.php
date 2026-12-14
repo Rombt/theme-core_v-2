@@ -84,6 +84,7 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                         destination: $this->pathResolver->templateDestination(
                             $identity,
                             $template->pageTemplateFile(),
+                            $template->tree()->roots()[0]->rendering()->value,
                         ),
                         content: $content,
                         metadata: [
@@ -150,9 +151,14 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
             return;
         }
 
+        $rendering = $node->rendering()->value;
         $type = $node->type()->value();
 
-        if (!$this->isSupportedType($type)) {
+        if (
+            !in_array($rendering, ['search-form', 'comments'], true)
+            && $node->destination() === null
+            && !$this->isSupportedType($type)
+        ) {
             $this->diagnoseUnknownType(
                 $node,
                 $templateIdentity,
@@ -163,20 +169,25 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
         }
 
         $resourceId = $resource->value();
+        $destination = in_array($rendering, ['search-form', 'comments'], true)
+            ? $this->pathResolver->specialRenderingDestination($rendering)
+            : $this->pathResolver->templatePartDestinationFromConfiguration(
+                $type,
+                $resourceId,
+                $node->destination(),
+            );
 
         $artifacts->add(
             new Artifact(
                 id: new ArtifactId(
                     sprintf(
-                        'template-part:classic:%s',
-                        $resourceId,
+                        'template-part:classic:%s:%s',
+                        $templateIdentity->value(),
+                        str_replace('/', ':', $destination),
                     ),
                 ),
                 type: ArtifactType::FILE,
-                destination: $this->pathResolver->templatePartDestination(
-                    $type,
-                    $resourceId,
-                ),
+                destination: $destination,
                 content: $this->nodeMaterializer
                     ->materializeTemplatePart(
                         $node,
@@ -187,7 +198,9 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                     'architecture' => 'classic',
                     'template' => $templateIdentity->value(),
                     'resource' => $resourceId,
-                    'role' => 'template-part',
+                    'role' => in_array($rendering, ['search-form', 'comments'], true)
+                        ? $rendering
+                        : 'template-part',
                 ],
             ),
         );
@@ -196,8 +209,11 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
     private function isGeneratedTemplatePart(
         TemplateNode $node,
     ): bool {
-        return $node->rendering()->value === 'template-part'
-            && $node->resource() !== null;
+        return in_array(
+            $node->rendering()->value,
+            ['template-part', 'search-form', 'comments'],
+            true,
+        ) && $node->resource() !== null;
     }
 
     private function isSupportedType(

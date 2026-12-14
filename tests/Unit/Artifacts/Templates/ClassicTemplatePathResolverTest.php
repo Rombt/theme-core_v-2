@@ -16,6 +16,10 @@ final class ClassicTemplatePathResolverTest extends TestCase
 
         self::assertSame('index.php', $resolver->templateDestination('index'));
         self::assertSame('header.php', $resolver->templateDestination('header'));
+        self::assertSame('header.php', $resolver->templateDestination('site-header', null, 'header'));
+        self::assertSame('footer.php', $resolver->templateDestination('site-footer', null, 'footer'));
+        self::assertSame('sidebar.php', $resolver->templateDestination('primary-sidebar', null, 'sidebar'));
+        self::assertSame('custom-header.php', $resolver->templateDestination('custom-header', null, 'template'));
     }
 
     public function testUsesExplicitPageTemplateDestination(): void
@@ -38,9 +42,59 @@ final class ClassicTemplatePathResolverTest extends TestCase
         );
 
         self::assertSame(
-            'layout/page/hero',
+            'template-parts/layout/page/hero',
             $resolver->templatePartSlug('layout', 'page/hero'),
         );
+    }
+
+    public function testUsesExplicitTemplatePartDestinationForFileAndSlug(): void
+    {
+        $resolver = new ClassicTemplatePathResolver();
+
+        self::assertSame(
+            'template-parts/layout/tlx-row.php',
+            $resolver->templatePartDestinationFromConfiguration(
+                'layout',
+                'sections/tlx-row',
+                'template-parts/layout/tlx-row.php',
+            ),
+        );
+
+        self::assertSame(
+            'template-parts/layout/tlx-row',
+            $resolver->templatePartSlugFromDestination(
+                'template-parts/layout/tlx-row.php',
+            ),
+        );
+    }
+
+    public function testRejectsUnsafeTemplatePartDestinations(): void
+    {
+        $resolver = new ClassicTemplatePathResolver();
+
+        foreach ([
+            '../outside.php',
+            'template-parts/../../outside.php',
+            '/template-parts/row.php',
+            'template-parts\\row.php',
+            'template-parts/row.html',
+            'template-parts//row.php',
+        ] as $destination) {
+            try {
+                $resolver->validateTemplatePartDestination($destination);
+                self::fail(sprintf('Expected destination "%s" to be rejected.', $destination));
+            } catch (InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+    public function testResolvesWordPressSpecialRenderingDestinations(): void
+    {
+        $resolver = new ClassicTemplatePathResolver();
+
+        self::assertSame('searchform.php', $resolver->specialRenderingDestination('search-form'));
+        self::assertSame('comments.php', $resolver->specialRenderingDestination('comments'));
     }
 
     public function testRejectsUnsafePageTemplateDestinations(): void

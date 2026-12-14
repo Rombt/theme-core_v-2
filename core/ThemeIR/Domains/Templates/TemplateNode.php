@@ -24,6 +24,7 @@ final readonly class TemplateNode
         private ?int $slot,
         private array $children = [],
         private bool $resourceSkipped = false,
+        private ?string $destination = null,
     ) {
     }
 
@@ -70,6 +71,11 @@ final readonly class TemplateNode
     public function resourceSkipped(): bool
     {
         return $this->resourceSkipped;
+    }
+
+    public function destination(): ?string
+    {
+        return $this->destination;
     }
 
     /**

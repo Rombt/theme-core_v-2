@@ -593,6 +593,13 @@ Status: Architectural Foundation
         searchform.php
         get_search_form()
 
+    Если дочерний элемент search-form
+        содержит Resource, Classic Artifact Generation
+        материализует его в searchform.php.
+
+    В родительском Artifact
+        выводится get_search_form().
+
 
 ==================================================
 18. TEMPLATE PART RENDERING
@@ -614,6 +621,19 @@ Status: Architectural Foundation
     Template Part не должен без необходимости
         инлайниться в родительский Artifact.
 
+    Для Classic Composition может объявить
+        необязательный destination:
+
+        - путь задаётся относительно корня результирующей темы;
+        - путь должен быть относительным POSIX PHP-путём;
+        - абсолютные пути и traversal-сегменты запрещены;
+        - файл создаётся по destination;
+        - get_template_part() получает тот же путь без расширения .php;
+        - если destination отсутствует, путь определяется по type и resource.
+
+    Destination не меняет WordPress semantics
+        и не применяется к Block architecture.
+
     Это позволяет использовать
         стандартную WordPress модель
         подключения template parts.
@@ -629,6 +649,13 @@ Status: Architectural Foundation
         материализация в comments.php
         и использование стандартной WordPress
         comments template semantics.
+
+    Если дочерний элемент comments
+        содержит Resource, Classic Artifact Generation
+        материализует его в comments.php.
+
+    В родительском Artifact
+        выводится comments_template().
 
 
 ==================================================
@@ -651,8 +678,9 @@ Status: Architectural Foundation
         search-form → searchform.php / get_search_form()
 
         template-part → отдельный template part / get_template_part()
+                      / optional destination
 
-        comments → comments.php
+        comments → comments.php / comments_template()
 
     Таким образом, компилятор
         не должен без необходимости

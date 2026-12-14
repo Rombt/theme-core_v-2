@@ -152,6 +152,16 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
                     '<?php get_sidebar(); ?>',
                 );
 
+            case 'search-form':
+                return new TemplateMaterializationResult(
+                    '<?php get_search_form(); ?>',
+                );
+
+            case 'comments':
+                return new TemplateMaterializationResult(
+                    '<?php comments_template(); ?>',
+                );
+
             case 'template-part':
                 return $this->materializeTemplatePartReference(
                     $node,
@@ -222,10 +232,14 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         $type = $node->type()->value();
 
         try {
-            $slug = $this->pathResolver->templatePartSlug(
-                $type,
-                $resource->value(),
-            );
+            $slug = $node->destination() !== null
+                ? $this->pathResolver->templatePartSlugFromDestination(
+                    $node->destination(),
+                )
+                : $this->pathResolver->templatePartSlug(
+                    $type,
+                    $resource->value(),
+                );
         } catch (\InvalidArgumentException $exception) {
             return $this->materializationError(
                 $node,

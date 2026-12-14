@@ -35,6 +35,61 @@ final class CompositionsValidatorTest extends TestCase
         self::assertTrue(true);
     }
 
+    public function testAcceptsTemplatePartDestination(): void
+    {
+        $domain = new ConfigurationDomain(
+            new DomainId('compositions'),
+            new CompositionsConfiguration([
+                'tlx-row' => [
+                    'type' => 'layout',
+                    'rendering' => 'template-part',
+                    'resource' => 'sections/tlx-row',
+                    'destination' => 'template-parts/layout/tlx-row.php',
+                ],
+            ]),
+        );
+
+        (new CompositionsValidator())->validate($domain);
+
+        self::assertTrue(true);
+    }
+
+    public function testRejectsTraversalInTemplatePartDestination(): void
+    {
+        $domain = new ConfigurationDomain(
+            new DomainId('compositions'),
+            new CompositionsConfiguration([
+                'tlx-row' => [
+                    'type' => 'layout',
+                    'rendering' => 'template-part',
+                    'resource' => 'sections/tlx-row',
+                    'destination' => 'template-parts/../../outside.php',
+                ],
+            ]),
+        );
+
+        $this->expectException(RuntimeException::class);
+        (new CompositionsValidator())->validate($domain);
+    }
+
+    public function testRejectsDestinationForNonTemplatePartRendering(): void
+    {
+        $domain = new ConfigurationDomain(
+            new DomainId('compositions'),
+            new CompositionsConfiguration([
+                'header' => [
+                    'type' => 'layout',
+                    'rendering' => 'header',
+                    'resource' => 'header',
+                    'destination' => 'custom/header.php',
+                ],
+            ]),
+        );
+
+        $this->expectException(RuntimeException::class);
+        (new CompositionsValidator())->validate($domain);
+    }
+
     public function testRejectsTraversalInPageTemplateDestination(): void
     {
         $domain = new ConfigurationDomain(

@@ -40,6 +40,38 @@ final readonly class CompositionsValidator implements DomainValidatorInterface
                 ComponentResourcePathResolver::validateResourceId($resource);
             }
 
+            if (array_key_exists('destination', $definition)) {
+                $destination = $definition['destination'];
+
+                if (($definition['rendering'] ?? null) !== 'template-part') {
+                    throw new RuntimeException(
+                        sprintf('Composition "%s" can declare destination only when rendering is "template-part".', $id),
+                    );
+                }
+
+                if (
+                    !is_string($destination)
+                    || preg_match(
+                        '/\\A(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.php\\z/',
+                        $destination,
+                    ) !== 1
+                ) {
+                    throw new RuntimeException(
+                        sprintf('Composition "%s" destination must be a relative PHP path inside the generated theme.', $id),
+                    );
+                }
+
+                $destinationKey = strtolower($destination);
+
+                if (isset($destinations[$destinationKey])) {
+                    throw new RuntimeException(
+                        sprintf('Composition destination "%s" conflicts with the destination declared by "%s" on this filesystem.', $destination, $destinations[$destinationKey]),
+                    );
+                }
+
+                $destinations[$destinationKey] = (string) $id;
+            }
+
             if (!array_key_exists('page_template', $definition)) {
                 continue;
             }

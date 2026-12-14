@@ -378,6 +378,7 @@ return [
 - **resource** — ID ресурса композиции.
 - **children** — дочерние элементы по умолчанию.
 - **page_template** — метаданные пользовательского Page Template WordPress; см. раздел 9.
+- **destination** — необязательный относительный PHP-путь для Composition с **rendering = template-part**; доступен для Classic.
 
 В коллекцию самостоятельных корневых шаблонов попадают только Composition с `rendering` **template**, **header**, **footer** или **sidebar**. Композиции с `inline` и `template-part` не становятся отдельными корневыми шаблонами: они материализуются в контексте родительской Composition. Поэтому `inline` не должен создавать самостоятельный файл.
 
@@ -434,16 +435,37 @@ comments
 | **footer** | Для дочернего элемента выводит **get_footer()**; отдельная корневая Composition с ID footer создаёт footer.php | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
 | **sidebar** | Для дочернего элемента выводит **get_sidebar()**; корневая Composition с ID sidebar создаёт sidebar.php | Для элемента с Resource создаёт template-part ссылку |
 | **template-part** | Для дочернего элемента создаёт вызов **get_template_part()** и отдельный PHP template part | Создаёт блоковую template-part ссылку и отдельный HTML-файл |
-| **search-form** | Значение Enum есть, но специальный обработчик отсутствует; дочерняя materialization завершится ошибкой unsupported rendering | Отдельной специальной семантики нет; при наличии Resource обрабатывается как обычный resource-backed элемент |
-| **comments** | Значение Enum есть, но специальный обработчик отсутствует; дочерняя materialization завершится ошибкой unsupported rendering | Отдельной специальной семантики нет; при наличии Resource обрабатывается как обычный resource-backed элемент |
+| **search-form** | При наличии Resource создаёт **searchform.php**; родитель использует **get_search_form()** | Отдельной специальной семантики нет |
+| **comments** | При наличии Resource создаёт **comments.php**; родитель использует **comments_template()** | Отдельной специальной семантики нет |
 
 Практические рекомендации:
 
 - Для корневой Composition, представляющей PHP/HTML template, используйте **template**.
 - Для обычного Node, содержимое которого должно вставляться в Resource родителя, используйте **inline**.
 - Для стандартных частей Classic Theme используйте **header**, **footer** и **sidebar** в соответствии с их WordPress-семантикой.
-- Для отдельной переиспользуемой части шаблона используйте **template-part**.
-- Не используйте **search-form** и **comments**, ожидая автоматического вызова WordPress-функций: в текущих materializer такой обработчик не реализован.
+- Для отдельной переиспользуемой части Classic-шаблона используйте **template-part**.
+- Для Classic-поиска используйте **search-form**: при наличии Resource дочерний элемент генерирует **searchform.php**, а родитель получает вызов **get_search_form()**.
+- Для комментариев используйте **comments**: при наличии Resource дочерний элемент генерирует **comments.php**, а родитель получает вызов **comments_template()**.
+
+### 8.1. destination для Classic template-part
+
+Поле **destination** можно указать в определении Composition с **rendering = template-part**:
+
+~~~php
+    'tlx-row' => [
+        'type' => 'layout',
+        'rendering' => 'template-part',
+        'resource' => 'sections/tlx-row',
+        'destination' => 'template-parts/layout/tlx-row.php',
+    ],
+~~~
+
+- Путь задаётся относительно корня результирующей темы.
+- Допускаются только относительные POSIX-пути с расширением **.php**; абсолютные пути, обратные слеши и traversal-сегменты запрещены.
+- Файл создаётся по указанному пути.
+- Для подключения используется тот же путь без расширения **.php**: **get_template_part('template-parts/layout/tlx-row')**.
+- Если **destination** не указан, путь по-прежнему определяется по **type** и **resource**.
+- Значение поддерживается Classic-архитектурой; Block-поведение не изменяется.
 
 Указывайте Rendering явно у Nodes и Compositions, участвующих в TemplateTree. Хотя некоторые промежуточные классы допускают null, TemplateNode требует непустой Rendering.
 
@@ -698,7 +720,7 @@ Soft mode не превращает ошибки чтения существую
 
 - шаблоны создаются как PHP-файлы в корне темы;
 - стандартные идентификаторы **header**, **footer**, **sidebar** направляются в **header.php**, **footer.php**, **sidebar.php**;
-- **template-part** создаёт PHP-файлы в **template-parts/** по типу Composition/Node;
+- **template-part** создаёт PHP-файлы в **template-parts/** по типу Composition/Node либо по пользовательскому **destination** Composition;
 - Page Templates создаются под **page-templates/**;
 - Assets копируются по указанным destination;
 - функции объединяются в **functions.php**;
@@ -762,7 +784,7 @@ Starter package **tc2-conf-package** в Temforge демонстрирует эт
 
 Следующие моменты важно учитывать при проектировании пакета:
 
-- **search-form** и **comments** входят в Rendering Enum, но не имеют законченной специальной materialization-семантики.
+- Произвольный **destination** для **template-part** поддерживается только в Classic-архитектуре. Для Block используется прежняя модель **parts/<slug>.html**.
 - **templates** как отдельный конфигурационный домен не является текущим источником генерируемых шаблонов: TemplatesThemeIrResolver строит Templates IR из Compositions.
 - **entities**, **queries**, **workflows** загружаются, но их валидаторы являются заглушками и обработчики не подключены в текущем build pipeline.
 - Валидаторы **design-systems** и **integrations** также являются заглушками. Наличие их компонентов/resolver не означает завершённый пользовательский контракт.

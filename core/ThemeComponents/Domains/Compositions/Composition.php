@@ -18,6 +18,7 @@ final class Composition
         private readonly ?Rendering $rendering,
         private readonly ?string $pageTemplateName = null,
         private readonly ?string $pageTemplateFile = null,
+        private readonly ?string $destination = null,
     ) {
         $this->defaultChildren = new CompositionNodeCollection();
     }
@@ -56,6 +57,11 @@ final class Composition
     public function pageTemplateFile(): ?string
     {
         return $this->pageTemplateFile;
+    }
+
+    public function destination(): ?string
+    {
+        return $this->destination;
     }
 
     public function defaultChildren(): CompositionNodeCollection

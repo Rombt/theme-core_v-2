@@ -34,9 +34,15 @@ final class ClassicTemplatePathResolver
     public function templateDestination(
         string $identity,
         ?string $pageTemplateDestination = null,
+        ?string $rendering = null,
     ): string {
         if ($pageTemplateDestination !== null) {
             return $this->pageTemplateDestination($pageTemplateDestination);
+        }
+
+        if ($rendering !== null) {
+            return self::SPECIAL_DESTINATIONS[$rendering]
+                ?? sprintf('%s.php', $identity);
         }
 
         return self::SPECIAL_DESTINATIONS[$identity]
@@ -76,13 +82,55 @@ final class ClassicTemplatePathResolver
         string $type,
         string $resourceId,
     ): string {
-        ComponentResourcePathResolver::validateResourceId($resourceId);
-
-        return sprintf(
-            '%s/%s',
-            $this->slugDirectory($type),
-            $this->filenameWithoutExtension($resourceId),
+        return $this->templatePartSlugFromDestination(
+            $this->templatePartDestination($type, $resourceId),
         );
+    }
+
+    public function templatePartDestinationFromConfiguration(
+        string $type,
+        string $resourceId,
+        ?string $destination,
+    ): string {
+        return $destination !== null
+            ? $this->validateTemplatePartDestination($destination)
+            : $this->templatePartDestination($type, $resourceId);
+    }
+
+    public function templatePartSlugFromDestination(
+        string $destination,
+    ): string {
+        $destination = $this->validateTemplatePartDestination($destination);
+
+        return substr($destination, 0, -4);
+    }
+
+    public function validateTemplatePartDestination(
+        string $destination,
+    ): string {
+        if (
+            preg_match(
+                '~\\A(?:[a-zA-Z0-9][a-zA-Z0-9._-]*/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\\.php\\z~',
+                $destination,
+            ) !== 1
+        ) {
+            throw new InvalidArgumentException(
+                'Classic template-part destination must be a relative PHP path inside the generated theme.',
+            );
+        }
+
+        return $destination;
+    }
+
+    public function specialRenderingDestination(string $rendering): string
+    {
+        return match ($rendering) {
+            'search-form' => 'searchform.php',
+            'comments' => 'comments.php',
+            default => throw new InvalidArgumentException(
+                sprintf('Rendering "%s" does not have a special Classic destination.', $rendering),
+            ),
+        };
     }
 
     public function directory(string $type): string
@@ -97,15 +145,6 @@ final class ClassicTemplatePathResolver
         }
 
         return self::TYPE_DIRECTORIES[$type];
-    }
-
-    private function slugDirectory(string $type): string
-    {
-        return str_replace(
-            'template-parts/',
-            '',
-            $this->directory($type),
-        );
     }
 
     private function filename(string $resourceId): string

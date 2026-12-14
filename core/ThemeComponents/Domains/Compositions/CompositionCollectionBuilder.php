@@ -55,6 +55,14 @@ final readonly class CompositionCollectionBuilder
                 );
             }
 
+            $destination = $definition['destination'] ?? null;
+
+            if ($destination !== null && !is_string($destination)) {
+                throw new RuntimeException(
+                    sprintf('Composition "%s" destination must be a string or null.', $id),
+                );
+            }
+
             $pageTemplate = $definition['page_template'] ?? null;
 
             if ($pageTemplate !== null && !is_array($pageTemplate)) {
@@ -75,6 +83,7 @@ final readonly class CompositionCollectionBuilder
                         : null,
                     pageTemplateName: $pageTemplate['name'] ?? null,
                     pageTemplateFile: $pageTemplate['file'] ?? null,
+                    destination: $destination,
                 ),
             );
         }

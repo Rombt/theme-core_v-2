@@ -132,6 +132,7 @@ final readonly class TemplateTreeBuilder
             slot: $compositionNode->slot(),
             children: $this->buildNodes($children),
             resourceSkipped: $composition->resourceSkipped(),
+            destination: $composition->destination(),
         );
     }
 
@@ -235,6 +236,7 @@ final readonly class TemplateTreeBuilder
                 $composition->defaultChildren(),
             ),
             resourceSkipped: $composition->resourceSkipped(),
+            destination: $composition->destination(),
         );
     }
 }
