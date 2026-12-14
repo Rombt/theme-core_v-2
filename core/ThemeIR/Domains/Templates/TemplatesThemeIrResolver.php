@@ -9,6 +9,7 @@ use Rombt\ThemeCore\ThemeComponents\ComponentId;
 use Rombt\ThemeCore\ThemeComponents\Contracts\ThemeComponentInterface;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponent;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
+use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentCollection;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\NodeFunctionDefinitionCollection;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\Template;
@@ -72,6 +73,10 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
         $templates = [];
 
         foreach ($compositionsComponent->compositions() as $composition) {
+            if (!$this->isRootTemplateRendering($composition->rendering())) {
+                continue;
+            }
+
             $templates[] = new Template(
                 identity: new TemplateIdentity(
                     $composition->id(),
@@ -85,6 +90,20 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
         return new Templates(
             id: new IrId('templates'),
             templates: new TemplateCollection($templates),
+        );
+    }
+
+    private function isRootTemplateRendering(?Rendering $rendering): bool
+    {
+        return in_array(
+            $rendering,
+            [
+                Rendering::Template,
+                Rendering::Header,
+                Rendering::Footer,
+                Rendering::Sidebar,
+            ],
+            true,
         );
     }
 
