@@ -16,8 +16,8 @@ return [
 
         'output' => [
 
-            // 'absolute' => 'F:\web\local.wp\wp-content\themes',   // работа
-            'absolute' => 'D:\web\multisite\wp-content\themes',   // дом
+            'absolute' => 'F:\web\local.wp\wp-content\themes',   // работа
+            // 'absolute' => 'D:\web\multisite\wp-content\themes',   // дом
 
             // 'relative' => 'build/themes',
             // 'base' => 'wordpress',
@@ -36,8 +36,8 @@ return [
         // // 'resource_package' => 'config\themes\tc2-test\resources',
 
 
-        // 'packages_path' => 'F:/projects/',               // рабочий ПК
-        'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
+        'packages_path' => 'F:/projects/',               // рабочий ПК
+        // 'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
         'package' => 'lusoria',
         // 'package' => 'tc2-test',
         'resource_package' => 'resources',
