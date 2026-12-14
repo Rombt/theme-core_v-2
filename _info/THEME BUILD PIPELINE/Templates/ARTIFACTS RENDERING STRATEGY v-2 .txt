@@ -432,9 +432,15 @@ Status: Architecture Specification
         footer;
         sidebar.
 
-    Rendering inline и template-part не создают самостоятельный
-    root Template Artifact. Они могут встречаться как root nodes
-    соответствующего TemplateTree и обрабатываются в контексте этого дерева.
+    Rendering inline не создаёт самостоятельный Artifact.
+
+    Composition с Rendering template-part не становится root Template Artifact,
+    но сохраняется в Theme IR как самостоятельное определение Template Part.
+    Такое определение материализуется один раз независимо от того,
+    используется ли оно в TemplateTree и сколько раз оно там встречается.
+
+    Узел TemplateTree, ссылающийся на это Composition, формирует только
+    ссылку на уже определённый Template Part. Для Classic это get_template_part().
 
     Header, Footer и Sidebar создают стандартные файлы WordPress
     независимо от ID Composition:
@@ -756,6 +762,10 @@ Status: Architecture Specification
     Для Composition с rendering = template-part в Classic
     допускается необязательное поле destination.
 
+    Node с rendering = template-part использует стандартное определение
+    destination по type и resource; пользовательский destination
+    для Node этой спецификацией не предусматривается.
+
     destination задаётся относительно корня результирующей темы,
     является относительным POSIX PHP-путём с расширением .php
     и не допускает абсолютные пути, обратные слеши и traversal.
@@ -767,3 +777,60 @@ Status: Architecture Specification
     определение пути по type и resource.
 
     Это правило является Classic-specific и не меняет Block.
+
+
+
+==================================================
+29. CLASSIC TEMPLATE-PART DEFINITION LIFECYCLE
+==================================================
+
+    Classic template-part является артефактом определения Node или Composition,
+    а не артефактом каждого вхождения Node или Composition в TemplateTree.
+
+    На этапе Theme IR Resolution каждое объявление Node или Composition
+    с Rendering template-part сохраняется как отдельное определение
+    Template Part вместе с уже разрешёнными children.
+
+    На этапе Classic Artifact Generation:
+
+        каждое определение Node или Composition с rendering template-part
+            ↓
+        materialize Resource + children + slots
+            ↓
+        создать один файл по destination
+
+
+    TemplateTree не отвечает за создание этого файла.
+
+    Каждое вхождение такого Node или Composition в TemplateTree:
+
+        TemplateNode reference
+            ↓
+        get_template_part('<destination-without-.php>')
+
+
+    Повторное использование Node или Composition в нескольких шаблонах,
+    несколько раз в одном шаблоне или отсутствие использования
+    не меняет количество создаваемых файлов.
+
+    Следовательно:
+
+        количество template-part файлов
+            =
+        количество валидных определений Node и Composition
+        с Rendering template-part
+
+    а:
+
+        количество get_template_part() вызовов
+            =
+        количество соответствующих вхождений в TemplateTree.
+
+    Два разных определения Node/Composition не могут иметь одинаковый
+    destination: это конфликт самостоятельных Artifact destinations.
+
+    Повторные ссылки на одно и то же определение Composition
+    не являются конфликтом и не должны повторно добавлять Artifact.
+
+    Это правило относится к Classic. Block materialization
+    сохраняет собственную семантику и не изменяется.

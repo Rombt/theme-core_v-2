@@ -11,9 +11,13 @@ use Rombt\ThemeCore\ThemeIR\FunctionDefinition;
 
 final readonly class Templates extends ThemeConcept implements TemplatesInterface
 {
+    /**
+     * @param list<TemplateNode> $templatePartDefinitions
+     */
     public function __construct(
         IrId $id,
         private TemplateCollection $templates,
+        private array $templatePartDefinitions = [],
     ) {
         parent::__construct($id);
     }
@@ -21,6 +25,18 @@ final readonly class Templates extends ThemeConcept implements TemplatesInterfac
     public function templates(): TemplateCollection
     {
         return $this->templates;
+    }
+
+    /**
+     * Returns declared Node and Composition template-part definitions.
+     *
+     * These definitions are independent of their occurrences in TemplateTree.
+     *
+     * @return list<TemplateNode>
+     */
+    public function templatePartDefinitions(): array
+    {
+        return $this->templatePartDefinitions;
     }
 
     /**
@@ -36,6 +52,11 @@ final readonly class Templates extends ThemeConcept implements TemplatesInterfac
                 $components,
             );
         }
+
+        $this->collectFunctionComponents(
+            $this->templatePartDefinitions,
+            $components,
+        );
 
         return $components;
     }

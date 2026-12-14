@@ -62,6 +62,15 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                 continue;
             }
 
+            // A template-part file belongs to its Node or Composition definition,
+            // not to each occurrence of that definition in a TemplateTree.
+            foreach ($concept->templatePartDefinitions() as $definition) {
+                $this->generateTemplatePartDefinitionArtifact(
+                    $definition,
+                    $artifacts,
+                );
+            }
+
             foreach ($concept->templates() as $template) {
                 $identity = $template->identity()->value();
 
@@ -96,7 +105,7 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                     ),
                 );
 
-                $this->generateTemplatePartArtifacts(
+                $this->generateSpecialRenderingArtifacts(
                     $template->tree()->roots(),
                     $template->identity(),
                     $artifacts,
@@ -111,10 +120,84 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
         return "<?php\n/*\nTemplate Name: " . $name . "\n*/\n?>\n";
     }
 
+    private function generateTemplatePartDefinitionArtifact(
+        TemplateNode $definition,
+        ArtifactCollectionInterface $artifacts,
+    ): void {
+        $resource = $definition->resource();
+
+        if ($resource === null) {
+            return;
+        }
+
+        $definitionId = $definition->compositionId()
+            ?? $definition->nodeId()
+            ?? $definition->id();
+        $definitionType = $definition->compositionId() !== null
+            ? 'composition'
+            : 'node';
+        $identity = new TemplateIdentity($definitionId);
+        $type = $definition->type()->value();
+
+        if (
+            $definition->destination() === null
+            && !$this->isSupportedType($type)
+        ) {
+            $this->diagnoseUnknownType(
+                $definition,
+                $identity,
+                $type,
+            );
+
+            return;
+        }
+
+        $resourceId = $resource->value();
+        $destination = $this->pathResolver->templatePartDestinationFromConfiguration(
+            $type,
+            $resourceId,
+            $definition->destination(),
+        );
+
+        $artifacts->add(
+            new Artifact(
+                id: new ArtifactId(
+                    sprintf(
+                        'template-part:classic:%s:%s:%s',
+                        $definitionType,
+                        $definitionId,
+                        str_replace('/', ':', $destination),
+                    ),
+                ),
+                type: ArtifactType::FILE,
+                destination: $destination,
+                content: $this->nodeMaterializer
+                    ->materializeTemplatePart(
+                        $definition,
+                        $identity,
+                    )
+                    ->content(),
+                metadata: [
+                    'architecture' => 'classic',
+                    'definition_id' => $definitionId,
+                    'definition_type' => $definition->compositionId() !== null
+                        ? 'composition'
+                        : 'node',
+                    'resource' => $resourceId,
+                    'role' => 'template-part',
+                ],
+            ),
+        );
+    }
+
     /**
-     * @param array<TemplateNode> $nodes
+     * search-form and comments remain occurrence-aware special renderings:
+     * their WordPress calls are emitted in the containing Template, while
+     * their optional special files are generated from the encountered node.
+     *
+     * @param list<TemplateNode> $nodes
      */
-    private function generateTemplatePartArtifacts(
+    private function generateSpecialRenderingArtifacts(
         array $nodes,
         TemplateIdentity $templateIdentity,
         ArtifactCollectionInterface $artifacts,
@@ -123,16 +206,16 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
         foreach ($nodes as $node) {
             if (
                 !$isRoot
-                && $this->isGeneratedTemplatePart($node)
+                && $this->isGeneratedSpecialRendering($node)
             ) {
-                $this->generateTemplatePartArtifact(
+                $this->generateSpecialRenderingArtifact(
                     $node,
                     $templateIdentity,
                     $artifacts,
                 );
             }
 
-            $this->generateTemplatePartArtifacts(
+            $this->generateSpecialRenderingArtifacts(
                 $node->children(),
                 $templateIdentity,
                 $artifacts,
@@ -140,7 +223,7 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
         }
     }
 
-    private function generateTemplatePartArtifact(
+    private function generateSpecialRenderingArtifact(
         TemplateNode $node,
         TemplateIdentity $templateIdentity,
         ArtifactCollectionInterface $artifacts,
@@ -152,30 +235,8 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
         }
 
         $rendering = $node->rendering()->value;
-        $type = $node->type()->value();
-
-        if (
-            !in_array($rendering, ['search-form', 'comments'], true)
-            && $node->destination() === null
-            && !$this->isSupportedType($type)
-        ) {
-            $this->diagnoseUnknownType(
-                $node,
-                $templateIdentity,
-                $type,
-            );
-
-            return;
-        }
-
+        $destination = $this->pathResolver->specialRenderingDestination($rendering);
         $resourceId = $resource->value();
-        $destination = in_array($rendering, ['search-form', 'comments'], true)
-            ? $this->pathResolver->specialRenderingDestination($rendering)
-            : $this->pathResolver->templatePartDestinationFromConfiguration(
-                $type,
-                $resourceId,
-                $node->destination(),
-            );
 
         $artifacts->add(
             new Artifact(
@@ -198,20 +259,18 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                     'architecture' => 'classic',
                     'template' => $templateIdentity->value(),
                     'resource' => $resourceId,
-                    'role' => in_array($rendering, ['search-form', 'comments'], true)
-                        ? $rendering
-                        : 'template-part',
+                    'role' => $rendering,
                 ],
             ),
         );
     }
 
-    private function isGeneratedTemplatePart(
+    private function isGeneratedSpecialRendering(
         TemplateNode $node,
     ): bool {
         return in_array(
             $node->rendering()->value,
-            ['template-part', 'search-form', 'comments'],
+            ['search-form', 'comments'],
             true,
         ) && $node->resource() !== null;
     }
@@ -236,11 +295,11 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
 
     private function diagnoseUnknownType(
         TemplateNode $node,
-        TemplateIdentity $templateIdentity,
+        TemplateIdentity $identity,
         string $type,
     ): void {
         $metadata = [
-            'template' => $templateIdentity,
+            'definition' => $identity,
             'node' => $node,
             'resource' => $node->resource()?->value(),
             'type' => $type,

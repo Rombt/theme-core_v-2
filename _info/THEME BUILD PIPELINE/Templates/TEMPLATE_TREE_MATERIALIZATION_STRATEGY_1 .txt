@@ -692,11 +692,14 @@ rendering = TemplatePart
 Общая семантика:
 
 
-TemplatePart node
+Composition definition with rendering = template-part
     ↓
-materialized content
+one materialized result
     ↓
-separate Artifact
+one separate Artifact
+
+TemplateTree occurrences are references to this definition;
+they do not create additional files.
 
 
 Родитель не должен автоматически инлайнить содержимое Template Part.
@@ -705,7 +708,9 @@ separate Artifact
 
 Для Classic WordPress конкретный механизм, например `get_template_part(...)`, является уже **Classic-specific Artifact Generation policy**, а не общей materialization semantics.
 
-Для Classic Composition с `rendering = template-part` может задаваться необязательный `destination`. Он определяет относительный POSIX PHP-путь Artifact; вызов `get_template_part()` использует тот же путь без `.php`. При отсутствии destination сохраняется стандартный путь по `type` и `resource`. Это правило не распространяется на Block.
+Для Classic Composition с `rendering = template-part` может задаваться необязательный `destination`. Node с этим Rendering использует стандартный путь по `type` и `resource`. Он определяет относительный POSIX PHP-путь Artifact; вызов `get_template_part()` использует тот же путь без `.php`. При отсутствии destination сохраняется стандартный путь по `type` и `resource`. Это правило не распространяется на Block.
+
+Каждый такой Node или Composition сохраняется в ThemeIR как самостоятельное определение Template Part и материализуется ровно один раз при генерации Classic Artifacts — независимо от наличия ссылок на него в TemplateTree. Узлы TemplateTree, ссылающиеся на это определение, генерируют только вызовы `get_template_part()`.
 
 ---
 
@@ -1488,3 +1493,34 @@ Artifact Generator определяет:
 - Root node внутри TemplateTree не обязательно является самостоятельным root Template Artifact.
 - `search-form` и `comments` могут не иметь Resource: тогда специальный файл не создаётся, но вызов WordPress в родительском Artifact сохраняется.
 - Полный актуальный контракт Rendering и Artifact generation задаёт `ARTIFACTS RENDERING STRATEGY v-2 .txt`; этот документ дополняет его подробностями materialization.
+
+
+
+## 41. CLASSIC TEMPLATE-PART DEFINITION VS TREE REFERENCE
+
+В Classic необходимо различать два объекта:
+
+1. **Node или Composition definition** с `rendering = template-part` — декларация самостоятельного файла.
+2. **TemplateNode occurrence** этого Node или Composition внутри TemplateTree — место подключения файла.
+
+Theme IR должен сохранять все определения template-part из Nodes и Compositions, а не только те,
+которые встретились при построении корневых TemplateTree.
+
+Artifact Generator обрабатывает каждое определение один раз:
+- читает его Resource;
+- материализует его children и slots;
+- создаёт один Artifact по вычисленному destination.
+
+При обработке TemplateTree материализатор не создаёт файл повторно.
+Он формирует ссылку на определение:
+- destination с расширением `.php` преобразуется в путь без расширения;
+- Classic renderer генерирует `get_template_part()`;
+- повторные ссылки создают повторные вызовы, но не повторные файлы.
+
+Невостребованное определение также создаёт файл: его существование определяется объявлением Node или Composition,
+а не количеством ссылок на него.
+
+Если разные определения указывают один destination, это остаётся ошибкой конфликта Artifact destinations.
+Повторное использование одного определения не является конфликтом.
+
+Block rendering этим изменением не затрагивается.

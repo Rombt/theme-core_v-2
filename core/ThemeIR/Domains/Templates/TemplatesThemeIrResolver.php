@@ -9,14 +9,10 @@ use Rombt\ThemeCore\ThemeComponents\ComponentId;
 use Rombt\ThemeCore\ThemeComponents\Contracts\ThemeComponentInterface;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponent;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateNodeType;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
 use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentCollection;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\NodeFunctionDefinitionCollection;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\Template;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateCollection;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTreeBuilder;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\Templates;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateIdentity;
 use Rombt\ThemeCore\ThemeIR\Contracts\ThemeIrResolverInterface;
 use Rombt\ThemeCore\ThemeIR\FunctionDefinition;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource;
@@ -32,7 +28,6 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
 
     public function resolve(ThemeComponentCollection $components): Templates
     {
-
         $compositionsComponent = $this->getComponent(
             $components,
             'compositions',
@@ -49,7 +44,6 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
 
         foreach ($nodesComponent->nodes() as $node) {
             $function = $node->function();
-
 
             if ($function === null) {
                 continue;
@@ -71,8 +65,17 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
         );
 
         $templates = [];
+        $templatePartDefinitions = [];
 
         foreach ($compositionsComponent->compositions() as $composition) {
+            if ($composition->rendering() === Rendering::TemplatePart) {
+                $templatePartDefinitions[] = $treeBuilder
+                    ->build($composition)
+                    ->roots()[0];
+
+                continue;
+            }
+
             if (!$this->isRootTemplateRendering($composition->rendering())) {
                 continue;
             }
@@ -87,9 +90,30 @@ final readonly class TemplatesThemeIrResolver implements ThemeIrResolverInterfac
             );
         }
 
+        foreach ($nodesComponent->nodes() as $node) {
+            if ($node->rendering() !== Rendering::TemplatePart) {
+                continue;
+            }
+
+            $templatePartDefinitions[] = new TemplateNode(
+                id: $node->id(),
+                nodeId: $node->id(),
+                compositionId: null,
+                type: new TemplateNodeType($node->type()->name()),
+                resource: $node->resource() !== null
+                    ? new TemplateResource($node->resource())
+                    : null,
+                function: $functionDefinitions[$node->id()] ?? null,
+                rendering: Rendering::TemplatePart,
+                slot: null,
+                resourceSkipped: $node->resourceSkipped(),
+            );
+        }
+
         return new Templates(
             id: new IrId('templates'),
             templates: new TemplateCollection($templates),
+            templatePartDefinitions: $templatePartDefinitions,
         );
     }
 

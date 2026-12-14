@@ -380,7 +380,7 @@ return [
 - **page_template** — метаданные пользовательского Page Template WordPress; см. раздел 9.
 - **destination** — необязательный относительный PHP-путь для Composition с **rendering = template-part**; доступен для Classic.
 
-В коллекцию самостоятельных корневых Template Artifacts попадают только Composition с `rendering` **template**, **header**, **footer** или **sidebar**. Отбор выполняется по Rendering, а не по ID Composition. Поэтому любая самостоятельная Composition с `rendering = header`, `footer` или `sidebar` формирует соответственно стандартный файл **header.php**, **footer.php** или **sidebar.php**, независимо от её ID. Composition с `inline` или `template-part` не становится самостоятельным корневым Template Artifact: эти значения описывают материализацию узла в контексте дерева. При этом root node дерева и самостоятельный root Template Artifact — разные понятия: root node может быть корнем TemplateTree, не становясь отдельным Template Artifact.
+В коллекцию самостоятельных корневых Template Artifacts попадают только Composition с `rendering` **template**, **header**, **footer** или **sidebar**. Отбор выполняется по Rendering, а не по ID Composition. Поэтому любая самостоятельная Composition с `rendering = header`, `footer` или `sidebar` формирует соответственно стандартный файл **header.php**, **footer.php** или **sidebar.php**, независимо от её ID. Composition с `inline` не становится самостоятельным корневым Template Artifact. Composition с `template-part` также не становится root Template Artifact, но объявляет самостоятельное переиспользуемое определение Template Part. В Classic оно материализуется один раз по своему определению — независимо от количества включений в TemplateTree. Узлы TemplateTree, ссылающиеся на него, формируют только вызовы подключения. При этом root node дерева и самостоятельный root Template Artifact — разные понятия: root node может быть корнем TemplateTree, не становясь отдельным Template Artifact.
 
 Каждый child должен содержать:
 
@@ -434,7 +434,7 @@ comments
 | **header** | Для дочернего элемента выводит **get_header()**; самостоятельная Composition с Rendering **header** создаёт **header.php** независимо от ID | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
 | **footer** | Для дочернего элемента выводит **get_footer()**; самостоятельная Composition с Rendering **footer** создаёт **footer.php** независимо от ID | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
 | **sidebar** | Для дочернего элемента выводит **get_sidebar()**; самостоятельная Composition с Rendering **sidebar** создаёт **sidebar.php** независимо от ID | Для элемента с Resource создаёт template-part ссылку |
-| **template-part** | Для дочернего элемента создаёт вызов **get_template_part()** и отдельный PHP template part | Создаёт блоковую template-part ссылку и отдельный HTML-файл |
+| **template-part** | Определение Node или Composition создаёт один PHP template part; каждое вхождение в TemplateTree создаёт вызов **get_template_part()** | Создаёт блоковую template-part ссылку и отдельный HTML-файл |
 | **search-form** | При наличии Resource создаёт **searchform.php**; родитель использует **get_search_form()** | Отдельной специальной семантики нет |
 | **comments** | При наличии Resource создаёт **comments.php**; родитель использует **comments_template()** | Отдельной специальной семантики нет |
 
@@ -443,7 +443,7 @@ comments
 - Для корневой Composition, представляющей PHP/HTML template, используйте **template**.
 - Для обычного Node, содержимое которого должно вставляться в Resource родителя, используйте **inline**.
 - Для стандартных частей Classic Theme используйте **header**, **footer** и **sidebar** в соответствии с их WordPress-семантикой.
-- Для отдельной переиспользуемой части Classic-шаблона используйте **template-part**.
+- Для отдельной переиспользуемой части Classic-шаблона используйте **template-part**. Файл создаётся один раз при обработке определения Node или Composition, даже если часть нигде не используется. Каждое включение в TemplateTree добавляет только вызов **get_template_part()**; повторное использование не создаёт копий файла.
 - Для Classic-поиска используйте **search-form**: при наличии Resource дочерний элемент генерирует **searchform.php**; без Resource специальный файл не создаётся, но родительский вызов **get_search_form()** сохраняется, чтобы WordPress мог использовать fallback.
 - Для комментариев используйте **comments**: при наличии Resource дочерний элемент генерирует **comments.php**; без Resource специальный файл не создаётся, но родительский вызов **comments_template()** сохраняется, чтобы WordPress мог использовать fallback.
 
@@ -462,9 +462,10 @@ comments
 
 - Путь задаётся относительно корня результирующей темы.
 - Допускаются только относительные POSIX-пути с расширением **.php**; абсолютные пути, обратные слеши и traversal-сегменты запрещены.
-- Файл создаётся по указанному пути.
-- Для подключения используется тот же путь без расширения **.php**: **get_template_part('template-parts/layout/tlx-row')**.
-- Если **destination** не указан, путь по-прежнему определяется по **type** и **resource**.
+- Файл создаётся один раз при обработке определения Composition, независимо от числа его включений в TemplateTree.
+- Каждое включение Composition в TemplateTree формирует вызов по тому же пути без расширения **.php**: **get_template_part('template-parts/layout/tlx-row')**. Повторные включения не создают повторных файлов.
+- Если **destination** не указан, путь определяется по **type** и **resource**.
+- Для Node с **rendering = template-part** пользовательский **destination** не предусмотрен: используется путь по **type** и **resource**.
 - Значение поддерживается Classic-архитектурой; Block-поведение не изменяется.
 
 Указывайте Rendering явно у Nodes и Compositions, участвующих в TemplateTree. Хотя некоторые промежуточные классы допускают null, TemplateNode требует непустой Rendering.
@@ -720,7 +721,7 @@ Soft mode не превращает ошибки чтения существую
 
 - шаблоны создаются как PHP-файлы в корне темы;
 - стандартные идентификаторы **header**, **footer**, **sidebar** направляются в **header.php**, **footer.php**, **sidebar.php**;
-- **template-part** создаёт PHP-файлы в **template-parts/** по типу Composition/Node либо по пользовательскому **destination** Composition;
+- каждое определение Node или Composition с **template-part** создаёт один PHP-файл в **template-parts/** по типу и Resource; для Composition путь можно переопределить через **destination**; включения в TemplateTree создают только вызовы **get_template_part()**;
 - Page Templates создаются под **page-templates/**;
 - Assets копируются по указанным destination;
 - функции объединяются в **functions.php**;

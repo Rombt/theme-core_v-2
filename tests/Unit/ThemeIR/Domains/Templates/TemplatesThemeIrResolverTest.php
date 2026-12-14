@@ -9,7 +9,9 @@ use Rombt\ThemeCore\ThemeComponents\ComponentId;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\Composition;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionCollection;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionType;
+use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\Node;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodeCollection;
+use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodeType;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponent;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponent;
@@ -28,6 +30,7 @@ final class TemplatesThemeIrResolverTest extends TestCase
             $this->composition('sidebar', Rendering::Sidebar),
             $this->composition('inline-layout', Rendering::Inline),
             $this->composition('reusable-part', Rendering::TemplatePart),
+            $this->composition('unused-part', Rendering::TemplatePart),
         ]);
 
         $components = new ThemeComponentCollection([
@@ -37,7 +40,15 @@ final class TemplatesThemeIrResolverTest extends TestCase
             ),
             new ThemeComponent(
                 new ComponentId('nodes'),
-                new NodesComponent(new NodeCollection()),
+                new NodesComponent(new NodeCollection([
+                    new Node(
+                        id: 'standalone-part-node',
+                        type: new NodeType('layout'),
+                        resource: 'sections/standalone-part-node',
+                        name: 'Standalone Part Node',
+                        rendering: Rendering::TemplatePart,
+                    ),
+                ])),
             ),
         ]);
 
@@ -48,6 +59,15 @@ final class TemplatesThemeIrResolverTest extends TestCase
             array_map(
                 static fn ($template): string => $template->identity()->value(),
                 $templates->templates()->all(),
+            ),
+        );
+
+        self::assertSame(
+            ['reusable-part', 'unused-part', 'standalone-part-node'],
+            array_map(
+                static fn ($definition): string => $definition->compositionId()
+                    ?? $definition->nodeId(),
+                $templates->templatePartDefinitions(),
             ),
         );
     }
