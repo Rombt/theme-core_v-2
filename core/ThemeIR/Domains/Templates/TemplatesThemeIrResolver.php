@@ -9,6 +9,7 @@ use Rombt\ThemeCore\ThemeComponents\ComponentId;
 use Rombt\ThemeCore\ThemeComponents\Contracts\ThemeComponentInterface;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponent;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateIdentity;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateNodeType;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
 use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
