@@ -56,3 +56,8 @@ temforge create --name "My Theme" --template tc2-conf-package --destination C:\w
 ```
 
 `create` copies the package template; it does not run npm installation or either build stage. Do not place the new package inside an already configured Temforge project before running `create`.
+
+
+## Theme Core v2 reference
+
+For the complete application configuration, package domains, Nodes, Compositions, Rendering values, resource conventions, Assets, Functions, build modes, and current implementation limits, see the repository-wide [Theme Core v2 Usage Guide](../../../_info/USAGE-GUIDE.md).

@@ -1,441 +1,262 @@
-theme-core v-2
+theme-core v2
 PROJECT STRUCTURE
-ARCHITECTURAL DESCRIPTION
-(v1.0.0)
+CURRENT REPOSITORY LAYOUT
+(v2.0.0)
 
 ==================================================
 1. PURPOSE
 ==================================================
 
-Project Structure определяет:
+Этот документ описывает фактическую организацию репозитория
+Theme Core v2 и назначение его основных каталогов.
 
-- физическую организацию проекта
-- разделение архитектурных слоёв
-- boundaries между subsystem categories
-- правила размещения source files
-- runtime storage organization
-- build infrastructure layout
+Для практического использования приложения, настройки
+конфигурационных пакетов и примеров конфигурации см.:
 
-Структура проекта НЕ является
-доменной архитектурой приложения.
+    _info/USAGE-GUIDE.md
 
-Структура проекта является
-organizational foundation layer.
+Usage Guide описывает реализованное поведение и должен
+сверяться с исходным кодом и тестами при каждом существенном
+изменении пользовательского контракта.
 
 ==================================================
 2. ROOT STRUCTURE
 ==================================================
 
-tc-1/
-│
-├── composer.json
-├── composer.lock
-├── vendor/
-│
-├── core/
-│   ├── Application/
-    │    └── Application.php
-│   ├── Contracts/
-│   ├── Support/
-│   ├── Infrastructure/
-│   ├── Exceptions/
-│   └── Bootstrap/
-│        ├── Kernel.php
-│        ├── Bootstrappers/
-│        │   └── BootstrapperInterface.php
-│        └── Exceptions/
-│
-├── config/
-│
-├── storage/
-│   ├── logs/
-│   ├── cache/
-│   └── tmp/
-│
-├── bin/
-│
-├── tests/
-│
-├── build/
-│
-└── utils/
-
-
-
-==================================================
-3. ROOT FILES
-==================================================
-
---------------------------------------------------
-3.1 composer.json
---------------------------------------------------
-
-Главный Composer manifest.
-
-Содержит:
-
-- package metadata
-- dependencies
-- autoload rules
-- scripts
-- development tooling configuration
-
---------------------------------------------------
-3.2 composer.lock
---------------------------------------------------
-
-Dependency lock file.
-
-Фиксирует exact versions
-всех установленных packages.
-
-Обеспечивает deterministic installs.
-
---------------------------------------------------
-3.3 test.php
---------------------------------------------------
-
-Temporary bootstrap validation file.
-
-Используется на раннем этапе
-разработки для проверки:
-
-- autoload
-- bootstrap
-- namespace resolution
-- runtime initialization
-
-В production architecture
-обычно удаляется.
+theme-core_v-2/
+|
++-- _info/
+|   +-- USAGE-GUIDE.md
+|   +-- CORE/
+|   +-- THEME BUILD PIPELINE/
+|   +-- THEME ARCHITECTURES/
+|   +-- THEME DEVELOPMENT/
+|   +-- DATA ARCHITECTURE MODEL/
+|   +-- ...
+|
++-- bin/
+|   +-- console.php
+|
++-- config/
+|   +-- theme-core.config.php
+|   +-- themes/
+|       +-- tc2-test/
+|       +-- theme_blog_v_0/
+|       +-- theme_blog_v_1/
+|
++-- core/
+|   +-- Application/
+|   +-- Artifacts/
+|   +-- Bootstrap/
+|   +-- Composition/
+|   +-- Configuration/
+|   +-- Contracts/
+|   +-- Infrastructure/
+|   +-- Resources/
+|   +-- Runtime/
+|   +-- ThemeComponents/
+|   +-- ThemeConfiguration/
+|   +-- ThemeIR/
+|   +-- WordPress/
+|
++-- temforge/
+|   +-- templates/
+|       +-- tc2-conf-package/
+|
++-- tests/
+|   +-- Integration/
+|   +-- Support/
+|   +-- Unit/
+|
++-- build/
++-- public/
++-- storage/
++-- utils/
++-- composer.json
++-- composer.lock
++-- phpunit.xml
++-- phpstan.neon
++-- deptrac.yaml
++-- .phpcs.xml
++-- package.json
++-- package-lock.json
 
 ==================================================
-4. VENDOR DIRECTORY
+3. MAIN DIRECTORIES
 ==================================================
 
 --------------------------------------------------
-4.1 vendor/
+3.1 _info/
 --------------------------------------------------
 
-Composer-managed dependencies.
+Проектная документация: архитектурные описания, контракты,
+модели данных, исследования, дорожные карты и руководства.
 
-Содержит:
+Основной документ для пользователей Theme Core v2:
 
-- third-party libraries
-- Composer autoloader
-- generated autoload metadata
+    _info/USAGE-GUIDE.md
 
-НЕ является частью
-application source code.
-
-НЕ редактируется вручную.
-
-==================================================
-5. CORE DIRECTORY
-==================================================
+Он описывает конфигурацию приложения, конфигурационные
+пакеты, Nodes, Compositions, Rendering, Resources, Assets,
+Functions, Static Resources, запуск и ограничения реализации.
 
 --------------------------------------------------
-5.1 PURPOSE
+3.2 bin/
 --------------------------------------------------
 
-core/ является главным
-source code root directory.
+Исполняемые entry points приложения.
 
-Содержит весь application code.
+Текущий запуск сборки:
 
-==================================================
-6. CORE/APPLICATION
-==================================================
+    php bin/console.php
 
 --------------------------------------------------
-6.1 PURPOSE
+3.3 config/
 --------------------------------------------------
 
-Application orchestration layer.
+Конфигурация приложения и локальные примеры Theme
+Configuration Packages.
 
-Отвечает за:
+    config/theme-core.config.php
+        Application Configuration.
 
-- application lifecycle
-- orchestration
-- boot process
-- execution coordination
-- high-level workflow management
+    config/themes/
+        Примеры конфигурационных пакетов и их Resources.
 
-==================================================
-7. CORE/CONTRACTS
-==================================================
+В реальном проекте пакеты могут располагаться вне репозитория;
+их каталог задаётся через theme.packages_path.
 
 --------------------------------------------------
-7.1 PURPOSE
+3.4 core/
 --------------------------------------------------
 
-Contracts layer.
+Основной исходный код приложения.
 
-Содержит:
+    Application/
+        Application context и управление состоянием приложения.
 
-- interfaces
-- abstract contracts
-- behavioral definitions
+    Artifacts/
+        Генерация конечных файлов WordPress Theme.
 
-НЕ содержит implementations.
+    Bootstrap/
+        Инициализация приложения.
 
-Используется для:
+    Composition/
+        Сборка и регистрация сервисов.
 
-- decoupling
-- dependency inversion
-- architectural boundaries
+    Configuration/
+        Загрузка, нормализация и проверка Application Configuration.
 
-==================================================
-8. CORE/SUPPORT
-==================================================
+    Contracts/
+        Общие интерфейсы и контракты.
 
---------------------------------------------------
-8.1 PURPOSE
---------------------------------------------------
+    Infrastructure/
+        Диагностика и логирование, а также инфраструктурные реализации.
 
-Support utilities layer.
+    Resources/
+        Разрешение путей к ресурсам.
 
-Содержит:
+    Runtime/
+        Build Session, Pipeline, стадии и результат сборки.
 
-- helper utilities
-- low-level reusable tools
-- stateless helper logic
-- generic utility abstractions
+    ThemeComponents/
+        Построение рабочих компонентов темы.
 
-НЕ содержит domain orchestration.
+    ThemeConfiguration/
+        Обнаружение, загрузка и проверка конфигурационных пакетов
+        и их доменов.
 
-==================================================
-9. CORE/INFRASTRUCTURE
-==================================================
+    ThemeIR/
+        Построение промежуточного представления темы.
 
---------------------------------------------------
-9.1 PURPOSE
---------------------------------------------------
-
-Infrastructure implementation layer.
-
-Содержит:
-
-- filesystem implementations
-- logging implementations
-- cache implementations
-- serialization implementations
-- external integrations
-
-Infrastructure реализует
-contracts higher layers.
-
-==================================================
-10. CORE/EXCEPTIONS
-==================================================
+    WordPress/
+        WordPress-специфичные модели и интеграции.
 
 --------------------------------------------------
-10.1 PURPOSE
+3.5 temforge/
 --------------------------------------------------
 
-Application exception hierarchy.
+Шаблоны и интеграционные материалы Temforge.
 
-Содержит:
+    temforge/templates/tc2-conf-package/
+        Starter для создания конфигурационного пакета Theme Core v2.
 
-- base exceptions
-- infrastructure exceptions
-- runtime exceptions
-- domain-independent exception types
-
-Используется для:
-
-- unified error handling
-- predictable failure model
-- structured exception architecture
-
-==================================================
-11. CORE/BOOTSTRAP
-==================================================
+Temforge отвечает за подготовку frontend-ресурсов. Theme Core
+потребляет готовые CSS/JS и другие объявленные файлы.
 
 --------------------------------------------------
-11.1 PURPOSE
+3.6 tests/
 --------------------------------------------------
 
-Bootstrap initialization layer.
+Автоматические тесты приложения:
 
-Отвечает за:
+    Unit/
+        Проверки отдельных классов и правил.
 
-- environment initialization
-- path initialization
-- runtime initialization
-- early boot procedures
+    Integration/
+        Проверки взаимодействия нескольких компонентов.
 
-Bootstrap выполняется
-до запуска application lifecycle.
-
-==================================================
-12. CONFIG DIRECTORY
-==================================================
+    Support/
+        Тестовые builders, fakes и вспомогательные средства.
 
 --------------------------------------------------
-12.1 PURPOSE
+3.7 build/, public/, storage/, utils/
 --------------------------------------------------
 
-Configuration storage directory.
+    build/
+        Рабочая область результатов сборки.
 
-Содержит:
+    public/
+        Публичные файлы проекта, если они используются.
 
-- application configuration
-- environment-independent settings
-- system configuration files
-- build configuration
+    storage/
+        Runtime-данные, журналы и временные файлы.
 
-Configuration НЕ содержит runtime state.
-
-==================================================
-13. STORAGE DIRECTORY
-==================================================
-
---------------------------------------------------
-13.1 PURPOSE
---------------------------------------------------
-
-Runtime-generated data storage.
-
-Содержит:
-
-- logs
-- cache
-- temporary files
-- generated transient artifacts
-
-Storage НЕ содержит source code.
+    utils/
+        Вспомогательные скрипты разработки и обслуживания.
 
 ==================================================
-14. STORAGE/LOGS
+4. PROJECT MANIFESTS AND QA
 ==================================================
 
---------------------------------------------------
-14.1 PURPOSE
---------------------------------------------------
+    composer.json / composer.lock
+        PHP dependencies, autoload и Composer scripts.
 
-Structured log storage.
+    phpunit.xml
+        Конфигурация PHPUnit.
 
-Содержит:
+    phpstan.neon
+        Конфигурация статического анализа PHPStan.
 
-- runtime logs
-- build logs
-- debug logs
-- exception logs
+    deptrac.yaml
+        Проверка архитектурных зависимостей.
 
-==================================================
-15. STORAGE/CACHE
-==================================================
+    .phpcs.xml
+        Правила PHP_CodeSniffer.
 
---------------------------------------------------
-15.1 PURPOSE
---------------------------------------------------
-
-Cache storage.
-
-Содержит:
-
-- temporary cache artifacts
-- compiled cache
-- transient generated data
-
-Cache должен быть
-safe-to-delete.
+    package.json / package-lock.json
+        Node-based инструменты форматирования и разработки.
 
 ==================================================
-16. STORAGE/TMP
+5. DOCUMENTATION OWNERSHIP
 ==================================================
 
---------------------------------------------------
-16.1 PURPOSE
---------------------------------------------------
+    _info/USAGE-GUIDE.md
+        Практическая инструкция по фактически реализованным
+        возможностям Theme Core v2.
 
-Temporary runtime workspace.
+    _info/CORE/
+        Архитектура ядра и организация исходного кода.
 
-Используется для:
+    _info/THEME BUILD PIPELINE/
+        Архитектура сборки и материализации артефактов.
 
-- transient processing
-- temporary artifacts
-- intermediate build state
+    _info/THEME ARCHITECTURES/
+        Модели целевых WordPress-архитектур.
 
-==================================================
-17. BIN DIRECTORY
-==================================================
+    _info/THEME DEVELOPMENT/
+        Исследования и методология разработки тем.
 
---------------------------------------------------
-17.1 PURPOSE
---------------------------------------------------
-
-Executable scripts directory.
-
-Содержит:
-
-- CLI entrypoints
-- utility executables
-- development scripts
-- build scripts
-
-==================================================
-18. TESTS DIRECTORY
-==================================================
-
---------------------------------------------------
-18.1 PURPOSE
---------------------------------------------------
-
-Automated testing directory.
-
-Содержит:
-
-- unit tests
-- integration tests
-- architecture tests
-- fixture data
-
-==================================================
-19. BUILD DIRECTORY
-==================================================
-
---------------------------------------------------
-19.1 PURPOSE
---------------------------------------------------
-
-Build artifact workspace.
-
-Используется для:
-
-- generated themes
-- compiled artifacts
-- distributable packages
-- export builds
-
-==================================================
-20. ARCHITECTURAL PRINCIPLES
-==================================================
-
-Project Structure строится
-на следующих принципах:
-
-- separation of concerns
-- deterministic organization
-- layer isolation
-- infrastructure separation
-- source/runtime separation
-- scalable growth model
-
-==================================================
-21. DESIGN PHILOSOPHY
-==================================================
-
-Структура проекта intentionally
-минимальна на раннем этапе.
-
-Architecture-first development
-НЕ означает premature complexity.
-
-Текущая структура представляет:
-
-- minimal scalable foundation
-- controlled growth architecture
-- extensible organizational model
-
-без избыточной ранней декомпозиции.
+Usage Guide не заменяет архитектурные спецификации:
+он объединяет пользовательские сценарии и параметры,
+доступные в текущей реализации.
