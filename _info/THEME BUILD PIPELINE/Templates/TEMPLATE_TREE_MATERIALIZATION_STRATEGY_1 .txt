@@ -6,7 +6,7 @@
 
 **v1.1.0**
 
-**Status:** Architectural Foundation
+**Status:** Supplementary materialization reference; rendering and Artifact-generation contracts are governed by `ARTIFACTS RENDERING STRATEGY v-2 .txt`.
 
 ---
 
@@ -134,9 +134,9 @@ Template: index
 
 На стадии Artifacts действует следующий инвариант:
 
-> Каждый `TemplateNode`, предназначенный для materialization, должен иметь соответствующий `Resource`.
+> Каждый обычный Resource-based `TemplateNode`, предназначенный для materialization, должен иметь соответствующий `Resource`.
 
-Если `Resource` отсутствует, это является нарушением контракта ThemeIR и диагностической ошибкой.
+Исключение: Classic Rendering `search-form` и `comments` допускают отсутствие Resource. В этом случае специальный PHP-файл не создаётся, но родительский Artifact всё равно получает вызов `get_search_form()` или `comments_template()` соответственно. Подробный контракт Rendering определён в `ARTIFACTS RENDERING STRATEGY v-2 .txt`.
 
 Artifacts не должен пытаться самостоятельно искать другой Resource или восстанавливать Composition.
 
@@ -257,7 +257,7 @@ Resource не определяет:
 
 # 8. MISSING RESOURCE
 
-Если `TemplateNode` не содержит `Resource`:
+Если обычный Resource-based `TemplateNode` не содержит `Resource`:
 
 
 TemplateNode
@@ -637,10 +637,15 @@ materializeNode(root)
 
 
 Inline
+Template
 TemplatePart
 Header
 Footer
 Sidebar
+SearchForm
+Comments
+
+Полный контракт Rendering определён в `ARTIFACTS RENDERING STRATEGY v-2 .txt`.
 
 
 ---
@@ -661,6 +666,8 @@ materialized content
 
 
 Самостоятельный Artifact для Inline node не создаётся.
+
+`Template` используется для самостоятельного WordPress template. Правила выбора корневых Template Artifacts определяются Rendering и описаны в `ARTIFACTS RENDERING STRATEGY v-2 .txt`.
 
 Пример:
 
@@ -698,6 +705,8 @@ separate Artifact
 
 Для Classic WordPress конкретный механизм, например `get_template_part(...)`, является уже **Classic-specific Artifact Generation policy**, а не общей materialization semantics.
 
+Для Classic Composition с `rendering = template-part` может задаваться необязательный `destination`. Он определяет относительный POSIX PHP-путь Artifact; вызов `get_template_part()` использует тот же путь без `.php`. При отсутствии destination сохраняется стандартный путь по `type` и `resource`. Это правило не распространяется на Block.
+
 ---
 
 # 22. HEADER
@@ -714,6 +723,8 @@ rendering = Header
 Header
     ↓
 header.php
+
+Имя Composition не обязано быть `header`: стандартный файл определяется Rendering.
 
 
 При использовании Header внутри другого Template родительский Artifact должен использовать соответствующий WordPress mechanism для подключения Header.
@@ -745,6 +756,8 @@ Footer
     ↓
 footer.php
 
+Имя Composition не обязано быть `footer`: стандартный файл определяется Rendering.
+
 
 Использование Footer родительским Artifact выполняется через соответствующий WordPress mechanism.
 
@@ -772,6 +785,8 @@ rendering = Sidebar
 Sidebar
     ↓
 sidebar.php
+
+Имя Composition не обязано быть `sidebar`: стандартный файл определяется Rendering.
 
 
 Использование Sidebar родительским Artifact выполняется через WordPress-specific mechanism.
@@ -1271,11 +1286,11 @@ single → single.php
 
 5. Materialization выполняется рекурсивно снизу вверх.
 
-6. Resource является обязательным для materialization node.
+6. Resource обязателен для обычной Resource-based materialization.
 
-7. Отсутствие Resource является нарушением ThemeIR invariant.
+7. Для Classic `search-form` и `comments` отсутствие Resource допустимо: специальный файл не создаётся, но WordPress-вызов в родительском Artifact сохраняется.
 
-8. Отсутствие Resource → `ERROR` + skip node.
+8. Отсутствие Resource у обычного Resource-based node → `ERROR` + skip node.
 
 9. Descendants node без Resource не продвигаются в parent.
 
@@ -1308,11 +1323,13 @@ single → single.php
 
 23. TemplatePart создаёт самостоятельную Artifact boundary.
 
-24. Header создаёт самостоятельную Artifact boundary.
+24. Header создаёт самостоятельную Artifact boundary и стандартный `header.php` независимо от ID Composition.
 
-25. Footer создаёт самостоятельную Artifact boundary.
+25. Footer создаёт самостоятельную Artifact boundary и стандартный `footer.php` независимо от ID Composition.
 
-26. Sidebar создаёт самостоятельную Artifact boundary.
+26. Sidebar создаёт самостоятельную Artifact boundary и стандартный `sidebar.php` независимо от ID Composition.
+
+27. SearchForm и Comments используют стандартные WordPress-вызовы; Resource нужен только для создания `searchform.php` и `comments.php`.
 
 27. Конкретные WordPress mechanisms (`get_header()`, `get_footer()`, `get_sidebar()`, `get_template_part()`) относятся к соответствующему Artifact Generator.
 
@@ -1386,7 +1403,7 @@ single → single.php
 
 Materialization рекурсивно собирает содержимое узлов снизу вверх.
 
-Если Resource отсутствует:
+Если у обычного Resource-based node Resource отсутствует:
 
 
 ERROR
@@ -1394,6 +1411,8 @@ ERROR
 node skipped
 +
 processing continues
+
+Для Classic `search-form` и `comments` отсутствие Resource не блокирует WordPress-вызов родителя; соответствующий специальный файл при этом не создаётся.
 
 
 Если для child отсутствует обязательный slot или отсутствует соответствующий `@slot_N` в Resource parent:
@@ -1461,3 +1480,11 @@ Artifact Generator определяет:
     В КАКОЙ WordPress Artifact
     материализованный результат
     должен попасть.
+
+
+## 40. CURRENT CLASSIC RENDERING NOTES
+
+- Самостоятельные root Template Artifacts формируются только из Composition с Rendering `template`, `header`, `footer` или `sidebar`.
+- Root node внутри TemplateTree не обязательно является самостоятельным root Template Artifact.
+- `search-form` и `comments` могут не иметь Resource: тогда специальный файл не создаётся, но вызов WordPress в родительском Artifact сохраняется.
+- Полный актуальный контракт Rendering и Artifact generation задаёт `ARTIFACTS RENDERING STRATEGY v-2 .txt`; этот документ дополняет его подробностями materialization.

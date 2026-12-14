@@ -494,7 +494,41 @@ Status: Architectural Foundation
 
 
 ==================================================
-13. TEMPLATE RENDERING
+13. ROOT TEMPLATE SELECTION
+==================================================
+
+    Самостоятельные корневые Template Artifacts
+        формируются только из Composition,
+        имеющих одно из следующих значений Rendering:
+
+        template
+        header
+        footer
+        sidebar
+
+    Отбор выполняется по Rendering,
+        а не по ID Composition.
+
+    Поэтому Composition с rendering = header,
+    footer или sidebar создаёт соответственно:
+
+        header.php
+        footer.php
+        sidebar.php
+
+    независимо от собственного ID.
+
+    Root node внутри TemplateTree
+        не обязательно является самостоятельным Template Artifact.
+
+    Значения inline и template-part
+        не создают самостоятельные корневые Templates.
+        Они определяют материализацию узла
+        внутри дерева соответствующего Template.
+
+
+==================================================
+14. TEMPLATE RENDERING
 ==================================================
 
     rendering = template
@@ -522,7 +556,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-14. HEADER RENDERING
+15. HEADER RENDERING
 ==================================================
 
 
@@ -541,7 +575,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-15. FOOTER RENDERING
+16. FOOTER RENDERING
 ==================================================
 
 
@@ -559,7 +593,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-16. SIDEBAR RENDERING
+17. SIDEBAR RENDERING
 ==================================================
 
 
@@ -578,7 +612,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-17. SEARCH FORM RENDERING
+18. SEARCH FORM RENDERING
 ==================================================
 
 
@@ -602,7 +636,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-18. TEMPLATE PART RENDERING
+19. TEMPLATE PART RENDERING
 ==================================================
 
 
@@ -640,7 +674,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-19. COMMENTS RENDERING
+20. COMMENTS RENDERING
 ==================================================
 
     rendering = comments
@@ -659,7 +693,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-20. WORDPRESS MATERIALIZATION
+21. WORDPRESS MATERIALIZATION
 ==================================================
 
     Rendering должен учитывать
@@ -689,7 +723,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-21. ARTIFACT GENERATION
+22. ARTIFACT GENERATION
 ==================================================
 
     Решение о способе материализации
@@ -720,7 +754,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-22. RESOLUTION BOUNDARY
+23. RESOLUTION BOUNDARY
 ==================================================
 
     Resolution не должен содержать
@@ -740,7 +774,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-23. ARTIFACT GENERATION BOUNDARY
+24. ARTIFACT GENERATION BOUNDARY
 ==================================================
 
     Artifact Generation отвечает за:
@@ -756,7 +790,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-24. ENVATO / WORDPRESS REQUIREMENT
+25. ENVATO / WORDPRESS REQUIREMENT
 ==================================================
 
 
@@ -785,7 +819,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-25. CURRENT ARCHITECTURAL MODEL
+26. CURRENT ARCHITECTURAL MODEL
 ==================================================
 
     Текущая модель:
@@ -817,7 +851,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-26. ARCHITECTURAL BOUNDARIES
+27. ARCHITECTURAL BOUNDARIES
 ==================================================
 
     Node отвечает только за:
@@ -843,7 +877,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-27. NON-GOALS
+28. NON-GOALS
 ==================================================
 
 
@@ -868,7 +902,7 @@ Status: Architectural Foundation
 
 
 ==================================================
-28. CURRENT DECISIONS
+29. CURRENT DECISIONS
 ==================================================
 
     Зафиксированы следующие решения:

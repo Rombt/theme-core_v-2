@@ -380,7 +380,7 @@ return [
 - **page_template** — метаданные пользовательского Page Template WordPress; см. раздел 9.
 - **destination** — необязательный относительный PHP-путь для Composition с **rendering = template-part**; доступен для Classic.
 
-В коллекцию самостоятельных корневых шаблонов попадают только Composition с `rendering` **template**, **header**, **footer** или **sidebar**. Композиции с `inline` и `template-part` не становятся отдельными корневыми шаблонами: они материализуются в контексте родительской Composition. Поэтому `inline` не должен создавать самостоятельный файл.
+В коллекцию самостоятельных корневых Template Artifacts попадают только Composition с `rendering` **template**, **header**, **footer** или **sidebar**. Отбор выполняется по Rendering, а не по ID Composition. Поэтому любая самостоятельная Composition с `rendering = header`, `footer` или `sidebar` формирует соответственно стандартный файл **header.php**, **footer.php** или **sidebar.php**, независимо от её ID. Composition с `inline` или `template-part` не становится самостоятельным корневым Template Artifact: эти значения описывают материализацию узла в контексте дерева. При этом root node дерева и самостоятельный root Template Artifact — разные понятия: root node может быть корнем TemplateTree, не становясь отдельным Template Artifact.
 
 Каждый child должен содержать:
 
@@ -431,9 +431,9 @@ comments
 |---|---|---|
 | **inline** | Вставляет содержимое Resource непосредственно в родительский шаблон | Resource-backed содержимое вставляется в шаблон |
 | **template** | Используется для корневой Composition, формирующей PHP template | Resource корневого шаблона материализуется в HTML template |
-| **header** | Для дочернего элемента выводит вызов **get_header()**; отдельная корневая Composition с ID header создаёт header.php | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
-| **footer** | Для дочернего элемента выводит **get_footer()**; отдельная корневая Composition с ID footer создаёт footer.php | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
-| **sidebar** | Для дочернего элемента выводит **get_sidebar()**; корневая Composition с ID sidebar создаёт sidebar.php | Для элемента с Resource создаёт template-part ссылку |
+| **header** | Для дочернего элемента выводит **get_header()**; самостоятельная Composition с Rendering **header** создаёт **header.php** независимо от ID | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
+| **footer** | Для дочернего элемента выводит **get_footer()**; самостоятельная Composition с Rendering **footer** создаёт **footer.php** независимо от ID | Для элемента с Resource создаёт template-part ссылку и отдельный файл части темы |
+| **sidebar** | Для дочернего элемента выводит **get_sidebar()**; самостоятельная Composition с Rendering **sidebar** создаёт **sidebar.php** независимо от ID | Для элемента с Resource создаёт template-part ссылку |
 | **template-part** | Для дочернего элемента создаёт вызов **get_template_part()** и отдельный PHP template part | Создаёт блоковую template-part ссылку и отдельный HTML-файл |
 | **search-form** | При наличии Resource создаёт **searchform.php**; родитель использует **get_search_form()** | Отдельной специальной семантики нет |
 | **comments** | При наличии Resource создаёт **comments.php**; родитель использует **comments_template()** | Отдельной специальной семантики нет |
@@ -444,8 +444,8 @@ comments
 - Для обычного Node, содержимое которого должно вставляться в Resource родителя, используйте **inline**.
 - Для стандартных частей Classic Theme используйте **header**, **footer** и **sidebar** в соответствии с их WordPress-семантикой.
 - Для отдельной переиспользуемой части Classic-шаблона используйте **template-part**.
-- Для Classic-поиска используйте **search-form**: при наличии Resource дочерний элемент генерирует **searchform.php**, а родитель получает вызов **get_search_form()**.
-- Для комментариев используйте **comments**: при наличии Resource дочерний элемент генерирует **comments.php**, а родитель получает вызов **comments_template()**.
+- Для Classic-поиска используйте **search-form**: при наличии Resource дочерний элемент генерирует **searchform.php**; без Resource специальный файл не создаётся, но родительский вызов **get_search_form()** сохраняется, чтобы WordPress мог использовать fallback.
+- Для комментариев используйте **comments**: при наличии Resource дочерний элемент генерирует **comments.php**; без Resource специальный файл не создаётся, но родительский вызов **comments_template()** сохраняется, чтобы WordPress мог использовать fallback.
 
 ### 8.1. destination для Classic template-part
 

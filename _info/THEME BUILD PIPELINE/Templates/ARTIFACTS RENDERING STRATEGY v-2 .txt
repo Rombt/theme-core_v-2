@@ -177,9 +177,16 @@ Status: Architecture Specification
 8. RESOURCE AVAILABILITY
 ==================================================
 
-    Для корректной materialization Node или Composition необходим доступный Resource.
+    Для обычной Resource-based materialization Node или Composition
+        необходим доступный Resource.
 
-    Если:
+    Исключение составляют специальные WordPress Rendering
+        search-form и comments в Classic architecture:
+        их вызов в родительском Artifact генерируется и без Resource.
+        Соответствующий специальный файл (searchform.php или comments.php)
+        создаётся только при наличии Resource.
+
+    Если Resource необходим для выбранного Rendering, но
         Resource отсутствует;
         архитектурная реализация Resource отсутствует;
         файл Resource не существует;
@@ -414,6 +421,26 @@ Status: Architecture Specification
     После materialization корневые Node объединяются в порядке, определённом TemplateTree.
 
     Artifacts не должен менять порядок корневых Node.
+
+    Root node — это позиция узла внутри конкретного TemplateTree.
+    Она сама по себе не означает создание отдельного Template Artifact.
+
+    Коллекция самостоятельных root Templates формируется на уровне
+    Theme IR из Composition с Rendering:
+        template;
+        header;
+        footer;
+        sidebar.
+
+    Rendering inline и template-part не создают самостоятельный
+    root Template Artifact. Они могут встречаться как root nodes
+    соответствующего TemplateTree и обрабатываются в контексте этого дерева.
+
+    Header, Footer и Sidebar создают стандартные файлы WordPress
+    независимо от ID Composition:
+        header.php;
+        footer.php;
+        sidebar.php.
 
 
 ==================================================
@@ -697,3 +724,46 @@ Status: Architecture Specification
 
     Именно это является основной ответственностью
         Artifacts stage.
+
+
+==================================================
+27. CLASSIC WORDPRESS RENDERING DETAILS
+==================================================
+
+    В Classic architecture специальные WordPress Rendering
+    используют стандартные механизмы WordPress:
+
+        header        → header.php / get_header()
+        footer        → footer.php / get_footer()
+        sidebar       → sidebar.php / get_sidebar()
+        search-form   → searchform.php / get_search_form()
+        template-part → отдельный PHP template part / get_template_part()
+        comments      → comments.php / comments_template()
+
+    Header, Footer и Sidebar формируют стандартные файлы
+    по значению Rendering, а не по ID Composition.
+
+    Для search-form и comments родительский вызов WordPress
+    генерируется даже при отсутствии Resource. В таком случае
+    Theme Core не создаёт searchform.php или comments.php;
+    WordPress использует собственный fallback.
+
+
+==================================================
+28. CLASSIC TEMPLATE-PART DESTINATION
+==================================================
+
+    Для Composition с rendering = template-part в Classic
+    допускается необязательное поле destination.
+
+    destination задаётся относительно корня результирующей темы,
+    является относительным POSIX PHP-путём с расширением .php
+    и не допускает абсолютные пути, обратные слеши и traversal.
+
+    Вызов get_template_part() использует тот же путь
+    без расширения .php.
+
+    Если destination не задан, сохраняется стандартное
+    определение пути по type и resource.
+
+    Это правило является Classic-specific и не меняет Block.
