@@ -23,7 +23,7 @@
   в этой папке или позднее перенести в отдельный архив, но не возвращать
   в нормативный контур без пересмотра.
 
-## Состав (63 файлов)
+## Состав (67 файлов)
 
 
 ### Working Draft / Research Specification (2)
@@ -116,9 +116,16 @@
 
 - `_info/требует пересмотра    Architectural Glossary v2.0.0 .txt`
 
+### Preliminary / unconfirmed research notes and superseded sketch (4)
+
+- `_info/WP Theme Ontology/v 1.0.0/WP Theme Ontology v0.1 .txt`
+- `_info/WP Theme Ontology/Предварительная стадия исследования антологии предментной области .txt`
+- `_info/WP Theme Ontology/v 1.0.0/Fundamental Architectural Hypotheses .txt`
+- `_info/КОНТЕКСТЫ .txt`
+
 ## Итоговая проверка
 
 - До переноса: 176 файлов в `_info/`.
-- Перенесено в `_info/TO_DELETE/`: 63 файлов.
+- Перенесено в `_info/TO_DELETE/`: 67 файлов.
 - Каждый файл сохранён без изменения содержимого; в Git это должно отображаться как rename/move, если Git распознает совпадение blob.
 - Активные документы проверены на ссылки по именам перенесённых файлов; ссылок, требующих исправления, не обнаружено. Упоминания общих имён конфигурационных каналов (например, `entities.php`, `queries.php`, `workflows.php`) не являются ссылками на архивные файлы.
