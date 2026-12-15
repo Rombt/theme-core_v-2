@@ -1,6 +1,13 @@
 THEME CORE V2
 THEME ARCHITECTURE SELECTION
 
+Scope clarification:
+The `classic` and `block` identifiers select the rendering architecture
+supported by the current WordPress target profile. They are not CMS target
+identifiers and do not define the complete multi-platform target model.
+The CMS target, rendering architecture, renderer, and output artifacts
+remain separate architectural dimensions.
+
 1. PACKAGE CAPABILITIES AND BUILD ARCHITECTURE
 
 Each configuration package declares its build architecture inside the `build`
