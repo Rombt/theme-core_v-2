@@ -1,6 +1,11 @@
 STATIC RESOURCES DOMAIN
 Version: 1.0.0
-Status: Implemented contract
+Status: Implemented contract — current WordPress target profile
+
+SCOPE
+This contract describes copying static resources into a generated WordPress
+Theme. It is evidence of the current implementation, not a universal CMS
+resource lifecycle or media-ingestion contract.
 
 PURPOSE
 Static Resources copies arbitrary files from a configuration package resource directory
