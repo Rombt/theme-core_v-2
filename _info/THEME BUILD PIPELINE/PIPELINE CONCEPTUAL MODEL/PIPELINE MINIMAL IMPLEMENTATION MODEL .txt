@@ -40,7 +40,7 @@ MINIMAL PIPELINE IMPLEMENTATION MODEL
         - resolution coordination
         - render preparation
         - materialization orchestration
-        - provisioning preparation
+        - preparation of declarative Provisioning Definitions (without execution)
 
     Pipeline НЕ владеет:
         - runtime execution
