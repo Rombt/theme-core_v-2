@@ -796,3 +796,35 @@ ARCHITECTURAL SKELETON
 
     Главная architectural идея:
         implementation structure must reinforce conceptual architecture.
+
+ARCHITECTURAL CLARIFICATION — PROVISIONING MODULE
+==================================================
+ARCHITECTURAL CLARIFICATION — PROVISIONING MODULE
+==================================================
+
+    Раздел уточняет назначение /provisioning в physical skeleton.
+
+    /provisioning может содержать:
+        - Provisioning Definitions;
+        - schemas and validation;
+        - normalization of declarative setup data;
+        - contracts for platform mappings;
+        - references to materialized compiler outputs.
+
+    /provisioning не должен содержать или непосредственно
+    исполнять:
+        - CMS-specific content import;
+        - создание или изменение CMS entities;
+        - управление CMS database;
+        - runtime site lifecycle;
+        - внешние setup workflows.
+
+    Provisioning Execution находится за пределами Compiler Pipeline
+    и выполняется внешним владельцем через существующий
+    Integration Layer. Конкретный владелец и entrypoint
+    пока не определены.
+
+    Следовательно, наличие /provisioning в skeleton описывает
+    ownership декларативных provisioning definitions и связанных
+    контрактов, но не подтверждает наличие полноценного
+    provisioning executor в Theme Core v2.
