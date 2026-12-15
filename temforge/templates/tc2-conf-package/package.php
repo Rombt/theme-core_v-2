@@ -9,7 +9,10 @@ return [
     'version' => '1.0.0',
     'author' => '~!THEME_AUTHOR!~',
     'text_domain' => '~!PROJECT_SLUG!~',
-    'architectures' => ['classic'],
+    'build' => [
+        'target_platform' => ['id' => 'wordpress', 'version' => '*'],
+        'architectures' => ['classic'],
+    ],
     'domains' => [
         'nodes' => 'nodes.php',
         'compositions' => 'compositions.php',

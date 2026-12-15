@@ -22,6 +22,7 @@ return [
     // Build settings. strict defaults to true when omitted.
     'build' => [
         'strict' => true,
+        'target_platform' => ['id' => 'wordpress', 'version' => '*'],
         'architectures' => ['classic'],
     ],
 

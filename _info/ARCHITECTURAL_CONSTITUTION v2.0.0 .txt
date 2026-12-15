@@ -374,3 +374,29 @@ ARCHITECTURAL CLARIFICATION — PLATFORM INDEPENDENCE
     внешним Provisioning Execution. Само исполнение provisioning
     не является стадией Compiler Pipeline и не должно
     включаться в его orchestration responsibilities.
+
+
+====================================================================
+18. TARGET PLATFORM AND INTEGRATION CONTRACTS
+====================================================================
+
+    Target Platform is declared independently from Rendering Architecture.
+    A package identifies its target platform and version constraint;
+    the selected platform provider describes the platform and its
+    capabilities.
+
+    Platform Capabilities are explicit declarations. Core consumers
+    must check declared capabilities rather than infer support from
+    platform identity or rendering architecture names.
+
+    Platform providers and integrations are registered through explicit
+    registries at the application composition root. Integration Layer
+    implementations own platform-specific mappings and initialization.
+    Universal Core contracts must not import platform-specific models.
+
+    Rendering Architecture is selected within the target platform.
+    For WordPress, Classic and Block are rendering architectures and
+    their generator mapping belongs to the WordPress implementation.
+
+    The detailed implementation contract is defined in:
+    _info/INTEGRATION LAYER/TARGET PLATFORM AND INTEGRATION CONTRACTS.txt

@@ -12,6 +12,7 @@ return [
     'text_domain' => 'tc2-test',
     'build' => [
         'strict' => false,
+        'target_platform' => ['id' => 'wordpress', 'version' => '*'],
         'architectures' => ['classic'],
     ],
     'domains' => [

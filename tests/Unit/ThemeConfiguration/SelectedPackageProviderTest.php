@@ -12,7 +12,7 @@ use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageSelectorInterface;
 use Rombt\ThemeCore\ThemeConfiguration\PackageId;
 use Rombt\ThemeCore\ThemeConfiguration\SelectedPackage;
 use Rombt\ThemeCore\ThemeConfiguration\SelectedPackageProvider;
-use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
+use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\ThemeConfiguration\ThemePackageRegistration;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
 
@@ -22,14 +22,14 @@ final class SelectedPackageProviderTest extends TestCase
     {
         $provider = $this->provider(['classic']);
 
-        self::assertSame(ThemeArchitecture::Classic, $provider->architecture());
+        self::assertSame(RenderingArchitecture::Classic, $provider->architecture());
     }
 
     public function testResolvesBlockArchitectureFromPackageMetadata(): void
     {
         $provider = $this->provider(['block']);
 
-        self::assertSame(ThemeArchitecture::Block, $provider->architecture());
+        self::assertSame(RenderingArchitecture::Block, $provider->architecture());
     }
 
     public function testRejectsPackageDeclaringMultipleArchitectures(): void
@@ -37,7 +37,7 @@ final class SelectedPackageProviderTest extends TestCase
         $provider = $this->provider(['classic', 'block']);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('must declare exactly one supported architecture');
+        $this->expectExceptionMessage('must declare exactly one supported rendering architecture');
 
         $provider->architecture();
     }
@@ -47,7 +47,7 @@ final class SelectedPackageProviderTest extends TestCase
         $provider = $this->provider(['gutenberg']);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('declares an unsupported architecture "gutenberg"');
+        $this->expectExceptionMessage('declares an unsupported rendering architecture "gutenberg"');
 
         $provider->architecture();
     }

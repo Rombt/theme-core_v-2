@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\ThemeConfiguration;
 use RuntimeException;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
 
+/** @deprecated Use Rombt\ThemeCore\Platform\RenderingArchitecture. */
 enum ThemeArchitecture: string
 {
     case Classic = 'classic';

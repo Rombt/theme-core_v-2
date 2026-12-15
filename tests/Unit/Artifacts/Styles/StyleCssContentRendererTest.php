@@ -10,7 +10,7 @@ use Rombt\ThemeCore\Artifacts\Styles\StyleCssContentRenderer;
 use Rombt\ThemeCore\ThemeConfiguration\DiscoveredPackage;
 use Rombt\ThemeCore\ThemeConfiguration\DomainCollection;
 use Rombt\ThemeCore\ThemeConfiguration\PackageId;
-use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
+use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 use Rombt\ThemeCore\ThemeConfiguration\ThemePackageRegistration;
 
@@ -38,7 +38,7 @@ final class StyleCssContentRendererTest extends TestCase
                     'theme_uri' => null,
                     'text_domain' => 'lusoria',
                 ]),
-                ThemeArchitecture::Classic,
+                RenderingArchitecture::Classic,
             ),
         );
     }
@@ -49,7 +49,7 @@ final class StyleCssContentRendererTest extends TestCase
             "Theme Name: Lusoria Block\n",
             (new StyleCssContentRenderer())->render(
                 $this->package(['name' => 'Lusoria']),
-                ThemeArchitecture::Block,
+                RenderingArchitecture::Block,
             ),
         );
     }
@@ -61,7 +61,7 @@ final class StyleCssContentRendererTest extends TestCase
 
         (new StyleCssContentRenderer())->render(
             $this->package(['name' => ' ']),
-            ThemeArchitecture::Classic,
+            RenderingArchitecture::Classic,
         );
     }
 
@@ -72,7 +72,7 @@ final class StyleCssContentRendererTest extends TestCase
 
         (new StyleCssContentRenderer())->render(
             $this->package(['name' => "Lusoria\nInjected: value"]),
-            ThemeArchitecture::Classic,
+            RenderingArchitecture::Classic,
         );
     }
 

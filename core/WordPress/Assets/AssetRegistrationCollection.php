@@ -1,28 +1,14 @@
 <?php
-
 declare(strict_types=1);
-
 namespace Rombt\ThemeCore\WordPress\Assets;
-
-use IteratorAggregate;
 use ArrayIterator;
+use Rombt\ThemeCore\Artifacts\Contracts\AssetRegistrationCollectionInterface;
+use Rombt\ThemeCore\Artifacts\Contracts\AssetRegistrationInterface;
 use Traversable;
-
-final readonly class AssetRegistrationCollection implements IteratorAggregate
+final readonly class AssetRegistrationCollection implements AssetRegistrationCollectionInterface
 {
-    /**
-     * @param array<AssetRegistration> $registrations
-     */
-    public function __construct(
-        private array $registrations,
-    ) {
-    }
-
-    /**
-     * @return Traversable<AssetRegistration>
-     */
-    public function getIterator(): Traversable
-    {
-        return new ArrayIterator($this->registrations);
-    }
+    /** @param list<AssetRegistrationInterface> $registrations */
+    public function __construct(private array $registrations) {}
+    /** @return Traversable<AssetRegistrationInterface> */
+    public function getIterator(): Traversable { return new ArrayIterator($this->registrations); }
 }

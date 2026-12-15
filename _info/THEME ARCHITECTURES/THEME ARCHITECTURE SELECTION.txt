@@ -108,3 +108,30 @@ human-readable architecture label:
 All other style.css metadata remains unchanged. In particular, the architecture
 is not appended to `Text Domain`, and no new package configuration fields or
 theme identity entities are introduced.
+
+
+7. TARGET PLATFORM
+
+The target platform is independent from the rendering architecture and is
+declared in package.php under build.target_platform:
+
+    'build' => [
+        'target_platform' => [
+            'id' => 'wordpress',
+            'version' => '*',
+        ],
+        'architectures' => ['classic'],
+    ],
+
+The target platform ID identifies the platform provider. The version value
+is a provider-understood version constraint. The platform registry resolves
+the target before platform-specific generators are created.
+
+For backward compatibility, packages without build.target_platform continue
+to target WordPress with an unconstrained version. New packages should declare
+the target explicitly.
+
+The current WordPress provider advertises rendering.classic and
+rendering.block as capabilities. The WordPress artifact generator factory
+owns the mapping from these rendering architectures to WordPress-specific
+template, asset and functions generators.

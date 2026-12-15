@@ -6,7 +6,7 @@ namespace Rombt\ThemeCore\Artifacts\Styles;
 
 use InvalidArgumentException;
 use Rombt\ThemeCore\Artifacts\Styles\Contracts\StyleCssContentRendererInterface;
-use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
+use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 
 final readonly class StyleCssContentRenderer implements
@@ -14,7 +14,7 @@ final readonly class StyleCssContentRenderer implements
 {
     public function render(
         ThemeConfigurationPackage $package,
-        ThemeArchitecture $architecture,
+        RenderingArchitecture $architecture,
     ): string {
         $configuration = $package->configuration();
 

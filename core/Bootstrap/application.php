@@ -90,18 +90,7 @@ use Rombt\ThemeCore\ThemeIR\Domains\StaticResources\StaticResourcesThemeIrResolv
 use Rombt\ThemeCore\ThemeIR\Domains\Integrations\IntegrationsThemeIRResolver;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\ConventionResourceResolver;
-use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplateArtifactGenerator;
-use Rombt\ThemeCore\Artifacts\Templates\BlockTemplateArtifactGenerator;
-use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplateTreeRenderer;
-use Rombt\ThemeCore\Artifacts\Templates\BlockTemplateTreeRenderer;
-use Rombt\ThemeCore\Artifacts\Templates\FileTemplateResourceContentReader;
 use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionCollectionBuilder;
-use Rombt\ThemeCore\Artifacts\Templates\BlockTemplateNodeMaterializer;
-use Rombt\ThemeCore\Artifacts\Templates\BlockTemplateTreeMaterializer;
-use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplateNodeMaterializer;
-use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplateTreeMaterializer;
-use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplatePathResolver;
-use Rombt\ThemeCore\Artifacts\Templates\BlockTemplatePathResolver;
 use Rombt\ThemeCore\Artifacts\Styles\StyleCssArtifactGenerator;
 use Rombt\ThemeCore\Artifacts\Styles\StyleCssContentRenderer;
 use Rombt\ThemeCore\Artifacts\Styles\StyleCssPathResolver;
@@ -110,16 +99,6 @@ use Rombt\ThemeCore\ThemeConfiguration\Domains\Functions\FunctionsValidator;
 use Rombt\ThemeCore\ThemeComponents\Domains\Functions\FunctionsComponentBuilder;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionsThemeIrResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionRequirementCollector;
-use Rombt\ThemeCore\Artifacts\Functions\BlockFunctionsArtifactGenerator;
-use Rombt\ThemeCore\Artifacts\Functions\BlockFunctionsContentRenderer;
-use Rombt\ThemeCore\Artifacts\Functions\ClassicFunctionsArtifactGenerator;
-use Rombt\ThemeCore\Artifacts\Functions\ClassicFunctionsContentRenderer;
-use Rombt\ThemeCore\Artifacts\Functions\FunctionsPathResolver;
-use Rombt\ThemeCore\Artifacts\Templates\PhpParserContentNormalizer;
-use Rombt\ThemeCore\Artifacts\Assets\AssetArtifactGenerator;
-use Rombt\ThemeCore\Artifacts\Assets\AssetContentRenderer;
-use Rombt\ThemeCore\Artifacts\Assets\AssetPathResolver;
-use Rombt\ThemeCore\Artifacts\Assets\AssetResourceReader;
 use Rombt\ThemeCore\Artifacts\StaticResources\StaticResourceReader;
 use Rombt\ThemeCore\Artifacts\StaticResources\StaticResourceArtifactGenerator;
 use Rombt\ThemeCore\Runtime\Stages\FormatThemeStage;
@@ -241,81 +220,55 @@ $packageProvider = new SelectedPackageProvider(
     ),
 );
 
-$architecture = $packageProvider->architecture()->value;
-$packagePath = $compositionRuntime->packageRegistry()->get(
-    new PackageId((string) $configuration->get('theme.package')),
-)->path();
+$packageId = new PackageId((string) $configuration->get('theme.package'));
+$packageRegistration = $compositionRuntime->packageRegistry()->get($packageId);
+$targetPlatform = \Rombt\ThemeCore\Platform\TargetPlatform::fromPackage($packageRegistration);
+$platformProvider = (new \Rombt\ThemeCore\Platform\PlatformRegistry([
+    new \Rombt\ThemeCore\Platform\WordPress\WordPressPlatformProvider(),
+]))->resolve($targetPlatform);
+ 
+$loadedPackage = $packageProvider->provide();
+$integrationsDomainId = new DomainId('integrations');
+$integrationConfiguration = new \Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsConfiguration([]);
+if ($loadedPackage->domains()->has($integrationsDomainId)) {
+    $domainConfiguration = $loadedPackage->domains()->get($integrationsDomainId)->configuration();
+    if (!$domainConfiguration instanceof \Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsConfiguration) {
+        throw new RuntimeException('Integrations domain has an invalid configuration type.');
+    }
+    $integrationConfiguration = $domainConfiguration;
+}
 
-$runtimeKernel = new RuntimeKernel(
-    new BuildRunner(
-        new BuildSessionFactory(
-            new ArtifactCollectionFactory(), // todo при создании артефактов не используется удалить
-        ),
-        new ExecutionContextFactory(),
-        new ExecutionRuntime(
-            new BuildResultFactory(),
-            new PipelineExecutor(),
-        ),
-        $compositionRuntime,
-        $packageProvider,
-        $app,
-    ),
+// Concrete integrations are registered here by the application composition root.
+$registeredIntegrations = [];
+$integrationRegistry = new \Rombt\ThemeCore\Integration\IntegrationRegistry($registeredIntegrations);
+$resolvedIntegrations = $integrationRegistry->resolveConfigured($targetPlatform, $integrationConfiguration);
+$initializableIntegrations = [];
+foreach ($resolvedIntegrations as $integration) {
+    if ($integration instanceof \Rombt\ThemeCore\Integration\Contracts\InitializableIntegrationInterface) {
+        $initializableIntegrations[] = $integration;
+    }
+}
+(new \Rombt\ThemeCore\Integration\IntegrationInitializer())->initialize(
+    $initializableIntegrations,
+    new \Rombt\ThemeCore\Integration\IntegrationContext($targetPlatform, $platformProvider->descriptor()),
 );
 
-$buildRoot = $configuration->get('paths.output');
-if ($architecture === 'classic') {
-    $classicTemplatePathResolver = new ClassicTemplatePathResolver();
-    $classicNodeMaterializer = new ClassicTemplateNodeMaterializer(
-        $classicTemplatePathResolver,
-        $app,
-        $packagePath,
-    );
 
-    $architectureGenerators = [
-        new ClassicTemplateArtifactGenerator(
-            new ClassicTemplateTreeRenderer(
-                new ClassicTemplateTreeMaterializer($classicNodeMaterializer, $app),
-                new PhpParserContentNormalizer($configuration),
-            ),
-            $classicNodeMaterializer,
-            $classicTemplatePathResolver,
-            $app,
-        ),
-        new AssetArtifactGenerator(
-            new AssetResourceReader($app, 'classic', $packagePath),
-            new AssetContentRenderer(),
-            new AssetPathResolver(),
-            'classic',
-        ),
-        new ClassicFunctionsArtifactGenerator(
-            new ClassicFunctionsContentRenderer($app, $packagePath),
-            new FunctionsPathResolver(),
-            $app,
-        ),
-    ];
-} else {
-    $blockNodeMaterializer = new BlockTemplateNodeMaterializer($app, $packagePath);
-
-    $architectureGenerators = [
-        new BlockTemplateArtifactGenerator(
-            new BlockTemplateTreeRenderer(
-                new BlockTemplateTreeMaterializer($blockNodeMaterializer),
-            ),
-            $blockNodeMaterializer,
-            new BlockTemplatePathResolver(),
-        ),
-        new AssetArtifactGenerator(
-            new AssetResourceReader($app, 'block', $packagePath),
-            new AssetContentRenderer(),
-            new AssetPathResolver(),
-            'block',
-        ),
-        new BlockFunctionsArtifactGenerator(
-            new BlockFunctionsContentRenderer($app, $packagePath),
-            new FunctionsPathResolver(),
-        ),
-    ];
+$renderingArchitecture = $packageProvider->architecture();
+if (!$platformProvider->descriptor()->supports('rendering.' . $renderingArchitecture->value)) {
+    throw new RuntimeException(sprintf(
+        'Target platform "%s" does not support rendering architecture "%s".',
+        $targetPlatform->id()->value(),
+        $renderingArchitecture->value,
+    ));
 }
+
+$packagePath = $packageRegistration->path();
+
+$architectureGenerators = $platformProvider->artifactGeneratorFactory()->create(
+    $renderingArchitecture,
+    new \Rombt\ThemeCore\Platform\PlatformBuildContext($app, $packagePath, $configuration),
+);
 
 $pipeline = new Pipeline(
     array(

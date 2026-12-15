@@ -12,7 +12,7 @@ use Rombt\ThemeCore\Artifacts\ArtifactType;
 use Rombt\ThemeCore\Artifacts\Contracts\ArtifactCollectionInterface;
 use Rombt\ThemeCore\Artifacts\Contracts\ArtifactGeneratorInterface;
 use Rombt\ThemeCore\Artifacts\Styles\Contracts\StyleCssContentRendererInterface;
-use Rombt\ThemeCore\ThemeConfiguration\ThemeArchitecture;
+use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 
 final readonly class StyleCssArtifactGenerator implements ArtifactGeneratorInterface
@@ -42,7 +42,7 @@ final readonly class StyleCssArtifactGenerator implements ArtifactGeneratorInter
                 destination: $this->pathResolver->destination(),
                 content: $this->renderer->render(
                     $source,
-                    ThemeArchitecture::fromPackage($source),
+                    RenderingArchitecture::fromPackage($source),
                 ),
                 metadata: [
                     'architecture' => 'shared',

@@ -1,6 +1,6 @@
 {
   "name": "rombt/theme-core",
-  "description": "Configuration-driven orchestration framework for WordPress themes",
+  "description": "CMS-independent configuration-driven architecture compiler for platform-oriented site artifacts",
   "type": "project",
   "autoload": {
     "psr-4": {

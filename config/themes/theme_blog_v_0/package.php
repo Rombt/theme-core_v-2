@@ -24,6 +24,7 @@ return [
     // Build settings.
     'build' => [
         'strict' => true,
+        'target_platform' => ['id' => 'wordpress', 'version' => '*'],
         'architectures' => ['classic'],
     ],
 

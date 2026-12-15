@@ -102,7 +102,7 @@ PHP);
             };
 
             $this->expectException(RuntimeException::class);
-            $this->expectExceptionMessage('declares an unsupported architecture "gutenberg"');
+            $this->expectExceptionMessage('declares an unsupported rendering architecture "gutenberg"');
 
             $this->loader()->load($package);
         } finally {
@@ -127,7 +127,7 @@ PHP);
             };
 
             $this->expectException(RuntimeException::class);
-            $this->expectExceptionMessage('must declare exactly one supported architecture');
+            $this->expectExceptionMessage('must declare exactly one supported rendering architecture');
             $this->loader()->load($package);
         } finally {
             unlink($packagePath);
@@ -147,7 +147,7 @@ PHP);
             };
 
             $this->expectException(RuntimeException::class);
-            $this->expectExceptionMessage('must declare exactly one supported architecture');
+            $this->expectExceptionMessage('must declare exactly one supported rendering architecture');
             $this->loader()->load($package);
         } finally {
             unlink($packagePath);

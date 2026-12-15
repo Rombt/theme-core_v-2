@@ -1,0 +1,176 @@
+THEME CORE V2
+TARGET PLATFORM AND INTEGRATION CONTRACTS
+Stage 1 — Implementation Specification
+
+Status: Implemented baseline
+Scope: Target Platform, Platform Capabilities, Integration Layer and platform artifact selection.
+
+======================================================================
+1. ARCHITECTURAL BOUNDARY
+======================================================================
+
+Theme Core is a CMS-independent architecture compiler. A target platform
+identifies the environment for which artifacts are produced. A rendering
+architecture describes how a platform-specific theme is represented.
+
+These are separate dimensions:
+
+    Target Platform
+        └── Rendering Architecture
+                └── Platform Artifact Generators
+
+The identifiers "classic" and "block" are WordPress rendering architectures,
+not target platforms.
+
+WordPress-specific implementations belong under the existing Integration
+Layer. A parallel CMS Adapter Layer is not introduced.
+
+======================================================================
+2. TARGET PLATFORM CONTRACT
+======================================================================
+
+A package declares its target in package.php:
+
+    'build' => [
+        'target_platform' => [
+            'id' => 'wordpress',
+            'version' => '*',
+        ],
+        'architectures' => ['classic'],
+    ],
+
+The target consists of:
+
+- id: stable lowercase platform identifier;
+- version: version constraint understood by the platform provider.
+
+For backward compatibility, packages without build.target_platform are
+interpreted as targeting WordPress with an unconstrained version ('*').
+New packages should declare the target explicitly.
+
+TargetPlatform is an immutable value model. PlatformId validates identity.
+PlatformRegistry resolves a target to exactly one registered provider and
+rejects unknown, duplicate or unsupported platform registrations.
+
+The initial WordPress provider supports the current baseline constraints
+'*', '6.x' and '^6.0'. This is an explicit baseline, not a general-purpose
+semantic-version constraint engine.
+
+======================================================================
+3. PLATFORM CAPABILITIES
+======================================================================
+
+PlatformDescriptor exposes platform identity, provider version and a list
+of declared PlatformCapability identifiers.
+
+Capabilities describe supported platform features, not rendering
+architectures themselves. The WordPress baseline currently declares:
+
+- rendering.classic
+- rendering.block
+- assets.registration
+- functions.php
+
+Consumers should check declared capabilities rather than infer support from
+a platform name. Capability identifiers are stable lowercase strings.
+
+======================================================================
+4. INTEGRATION CONTRACT
+======================================================================
+
+IntegrationInterface defines:
+
+- id(): stable integration identifier;
+- supports(TargetPlatform): whether the integration applies to a target.
+
+InitializableIntegrationInterface adds initialize(IntegrationContext).
+IntegrationContext carries the selected TargetPlatform and resolved
+PlatformDescriptor. IntegrationRegistry rejects duplicate or malformed
+identifiers, resolves explicitly configured integrations, skips disabled
+entries and rejects unknown or platform-incompatible configured entries.
+IntegrationInitializer invokes the optional initialization lifecycle.
+
+Integration configuration is keyed by integration ID. Each entry is an
+array and may contain:
+
+    [
+        'enabled' => true,
+        'config' => [],
+    ]
+
+The enabled field, when present, must be boolean. The config field, when
+present, must be an array. An empty integrations.php remains valid.
+
+During application bootstrap, the selected package's Integrations domain is
+resolved against the registry. Enabled initializable integrations receive an
+IntegrationContext before the build pipeline starts. Integrations are
+registered explicitly at the application composition root.
+
+======================================================================
+5. ARTIFACT GENERATION
+======================================================================
+
+Universal artifact contracts must not depend on WordPress-specific models.
+AssetRegistrationRendererInterface therefore consumes the universal
+AssetRegistrationCollectionInterface and AssetRegistrationInterface.
+The WordPress asset registration models implement these contracts;
+WordPress renderers and registration models remain in the WordPress namespace.
+
+PlatformProviderInterface exposes its PlatformDescriptor and a
+PlatformArtifactGeneratorFactoryInterface. The factory receives a
+PlatformBuildContext and RenderingArchitecture. The application bootstrap
+resolves the target platform through PlatformRegistry and delegates
+architecture-specific generator creation to the selected platform provider.
+
+WordPressArtifactGeneratorFactory owns the mapping from the WordPress
+rendering architecture to its template, asset and functions generators.
+Shared generators remain registered by the application build pipeline.
+
+======================================================================
+6. EXTENSION RULES
+======================================================================
+
+To add a target platform:
+
+1. Implement PlatformProviderInterface.
+2. Return a PlatformDescriptor with the platform's capabilities.
+3. Provide a PlatformArtifactGeneratorFactoryInterface implementation.
+4. Register the provider in the platform registry at the application
+   composition root.
+5. Implement platform-specific artifact generation and mappings behind the
+   platform boundary.
+6. Add platform contract and integration tests.
+
+To add an integration:
+
+1. Implement IntegrationInterface, or InitializableIntegrationInterface
+   when initialization is required.
+2. Give it a unique stable ID and explicit target support rules.
+3. Register it in the integrations list at the application composition root.
+4. Add its configuration under the same ID in integrations.php.
+5. Test supported and unsupported targets, configuration and lifecycle.
+
+Adding a platform must not require adding platform-specific conditions to
+universal domain models or universal artifact contracts. Registration of a
+provider is an explicit composition-root change, not a modification to
+universal platform contracts.
+
+======================================================================
+7. CURRENT IMPLEMENTATION LIMITS
+======================================================================
+
+The WordPress provider and WordPress artifact factory are the first platform
+implementation. No second platform is included in this stage.
+
+The integration registry and lifecycle are wired into bootstrap, but the
+initial registered-integrations list is empty. Therefore a package may use
+an empty integrations.php; a non-empty configuration must correspond to an
+integration registered at the composition root.
+
+The platform version field is a constraint string. The initial provider
+recognizes a deliberately small set of WordPress constraints; a general
+constraint parser should only be introduced when another supported platform
+or versioning requirement needs it.
+
+Provisioning Execution remains outside the Compiler Pipeline and is not
+assigned to Theme Core, Templix or Temforge by this stage.
