@@ -336,45 +336,12 @@ CONTENT DATA SCOPE
 
     Эти два вида сопоставления не должны смешиваться.
 
-ARCHITECTURAL CLARIFICATION — UNIVERSAL CONTENT DATA
-==================================================
-ARCHITECTURAL CLARIFICATION — UNIVERSAL CONTENT DATA
+ARCHITECTURAL CLARIFICATION — CONTENT DATA CONTRACTS
 ==================================================
 
-    Этот раздел уточняет модель Content Data и имеет приоритет
-    над формулировками, которые трактуют Content Data
-    как WordPress-native модель.
-
-    Content Data в Theme Core v2 — платформенно-независимое
-    декларативное представление данных, которыми наполняется сайт.
-
-    Универсальная часть модели может описывать:
-        - content entities and identity;
-        - scalar and structured fields;
-        - relationships between entities;
-        - references to media and other resources;
-        - metadata;
-        - semantic content types and collections.
-
-    Это концептуальные категории, а не утверждение о том,
-    что все перечисленные сущности уже реализованы в коде.
-
-    Универсальная модель не должна копировать всю внутреннюю
-    модель каждой CMS или становиться альтернативной CMS.
-
-    Платформенно-специфичные поля, типы, ограничения и способы
-    представления данных задаются расширениями и mappings,
-    принадлежащими существующему Integration Layer.
-
-    CMS остаётся владельцем:
-        - нативного хранения контента;
-        - редакторского интерфейса и lifecycle;
-        - пользователей, ролей и permissions;
-        - CMS-specific workflows;
-        - runtime API и механизмов публикации.
-
-    Content Data в Core не означает перенос хранения контента
-    из CMS в Theme Core.
+    Платформенно-независимая модель Content Data и её границы
+    определены в начале этого документа. Ниже зафиксировано
+    разделение связанных контрактов.
 
     Необходимо различать:
         1. Content Data definitions — декларативное описание данных;
