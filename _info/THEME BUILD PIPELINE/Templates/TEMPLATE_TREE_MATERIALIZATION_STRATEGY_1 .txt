@@ -6,7 +6,7 @@
 
 **v1.1.0**
 
-**Status:** Supplementary materialization reference; rendering and Artifact-generation contracts are governed by `ARTIFACTS RENDERING STRATEGY v-2 .txt`.
+**Status:** Supplementary materialization reference for the current WordPress target profile; rendering and Artifact-generation contracts are governed by `ARTIFACTS RENDERING STRATEGY v-2 .txt`. It does not define a universal CMS-independent template output model.
 
 ---
 
