@@ -350,6 +350,15 @@ ARCHITECTURAL DESCRIPTION
         - execution environment creation
         - runtime boundary creation
 
+    Application composition root:
+        - constructs RuntimeKernel
+        - injects BuildRunner and its execution dependencies
+        - assembles the build Pipeline
+        - delegates execution through RuntimeKernel::execute()
+
+    Platform providers supply platform-specific artifact generators.
+    They do NOT replace RuntimeKernel or own pipeline execution.
+
     6.7 EXECUTION HANDOFF
     --------------------------------------------------
 

@@ -122,6 +122,13 @@ PlatformBuildContext and RenderingArchitecture. The application bootstrap
 resolves the target platform through PlatformRegistry and delegates
 architecture-specific generator creation to the selected platform provider.
 
+The platform-specific generator selection does not replace or bypass the
+execution runtime. The application composition root must still construct
+RuntimeKernel with BuildRunner, BuildSessionFactory, ExecutionContextFactory
+and ExecutionRuntime. After the pipeline is assembled, bootstrap hands it to
+RuntimeKernel::execute(). Platform providers supply artifact generators;
+they do not own pipeline execution.
+
 WordPressArtifactGeneratorFactory owns the mapping from the WordPress
 rendering architecture to its template, asset and functions generators.
 Shared generators remain registered by the application build pipeline.

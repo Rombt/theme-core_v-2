@@ -265,6 +265,32 @@ if (!$platformProvider->descriptor()->supports('rendering.' . $renderingArchitec
 
 $packagePath = $packageRegistration->path();
 
+/*
+|--------------------------------------------------------------------------
+| Execution Runtime
+|--------------------------------------------------------------------------
+|
+| Platform resolution selects platform-specific artifact generators.
+| RuntimeKernel remains responsible for executing the build pipeline.
+*/
+
+$runtimeKernel = new RuntimeKernel(
+    new BuildRunner(
+        new BuildSessionFactory(
+            new ArtifactCollectionFactory(),
+        ),
+        new ExecutionContextFactory(),
+        new ExecutionRuntime(
+            new BuildResultFactory(),
+            new PipelineExecutor(),
+        ),
+        $compositionRuntime,
+        $packageProvider,
+        $app,
+    ),
+);
+
+
 $architectureGenerators = $platformProvider->artifactGeneratorFactory()->create(
     $renderingArchitecture,
     new \Rombt\ThemeCore\Platform\PlatformBuildContext($app, $packagePath, $configuration),
