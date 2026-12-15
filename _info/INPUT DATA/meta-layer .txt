@@ -164,7 +164,8 @@ environment
     - deployment context.
 
 Нужен для:
-    - environment-aware provisioning,
+    - environment-aware validation и выбор декларативных
+      provisioning definitions,
     - runtime compatibility.
 
 
