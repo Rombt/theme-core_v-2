@@ -659,3 +659,40 @@ ARCHITECTURAL DESCRIPTION
         Tokvex generates theme.json.
 
         theme-core v-2 orchestrates deterministic theme generation.
+
+ARCHITECTURAL CLARIFICATION — MULTI-PLATFORM TARGETS
+==================================================
+ARCHITECTURAL CLARIFICATION — PLATFORM TARGETS
+==================================================
+
+    Technology Stack описывает текущую реализацию и выбранные
+    инструменты, но не ограничивает архитектурную систему
+    единственной CMS.
+
+    Theme Core v2 является CMS-independent compiler.
+    WordPress — приоритетный target и наиболее развитая
+    platform-specific реализация на текущем этапе.
+
+    PHP остаётся языком реализации Core и существующей
+    WordPress-oriented части генерации. Это техническое
+    решение не означает, что все будущие CMS targets обязаны
+    использовать одинаковый runtime или набор инструментов.
+
+    Platform-specific generators, renderers, resource handlers
+    и CMS integrations должны быть изолированы за существующим
+    Integration Layer и соответствующими contracts.
+
+    Node.js tooling и Tokvex остаются внешними build tools
+    с определёнными входами и выходами. Их наличие не должно
+    связывать универсальные домены Core с WordPress.
+
+    Необходимо различать:
+        - Core implementation language and tooling;
+        - CMS target;
+        - rendering architecture;
+        - platform-specific artifact generators.
+
+    Текущая WordPress-centric реализация является фактическим
+    состоянием кода, а не ограничением целевой архитектуры.
+    Расширение поддержки других CMS требует отдельной оценки
+    и реализации platform contracts, mappings и generators.
