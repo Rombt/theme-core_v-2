@@ -132,3 +132,18 @@ AND PROVISIONING EXECUTION
     Она не означает, что Provisioning Definitions,
     Platform mappings или Provisioning Execution
     уже полностью реализованы в коде.
+
+--------------------------------------------------
+CONTENT DATA MODEL BOUNDARY
+--------------------------------------------------
+
+    Если Provisioning Definitions включают начальные Content Data,
+    их декларации следуют канонической модели Entity и контрактам,
+    определённым в документе content-data.
+
+    Provisioning не вводит собственную альтернативную модель Entity
+    и не меняет ответственность Content Data за семантику данных.
+    При этом согласованная модель Entity сама по себе не определяет,
+    какие именно Content Data должны быть входами Provisioning,
+    Compiler Pipeline или CMS runtime. Это распределение остаётся
+    отдельным архитектурным вопросом.

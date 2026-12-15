@@ -1,0 +1,138 @@
+THEME CORE V2
+CONTENT DATA — INTERMEDIATE DESIGN CHECKPOINT
+Version: 1.0.0
+Date: 2026-12-15
+Branch: architecture/cms-independent-content-provisioning
+
+1. PURPOSE
+
+This checkpoint records the decisions approved for the Content Data
+domain before proceeding to the next architecture-design block.
+It records agreed design contracts, not implementation completion.
+
+2. COMPLETED AUDIT
+
+The audit established that Content Data has an architectural place
+in the data model, but its implementation is incomplete.
+
+Existing code includes:
+- EntitiesConfiguration, which currently accepts an arbitrary array;
+- EntitiesValidator, which currently contains no validation logic;
+- generic configuration-domain registration and validation contracts;
+- established configuration, component-building and Theme IR patterns
+  in other domains.
+
+No complete Entity model, dynamic Entity Type schema system,
+Entity component builder or Entity Theme IR resolver was found.
+
+3. APPROVED DESIGN
+
+Block A — Canonical Entity Model: AGREED
+
+- Entity is an independent content unit with identity, type and fields.
+- Entity ID is a stable platform-independent string; no strict format
+  has been fixed. It is unique within a Content Data set.
+- Entity Types are project-defined string identifiers; Theme Core
+  does not prescribe a fixed list.
+- Fields are named, have no independent identity and are governed
+  by the Entity Type schema. Unknown fields are invalid.
+- Basic values are strings, numbers, booleans, arrays and objects.
+  Structured values may be nested arbitrarily.
+- Entity references use Entity ID. Relationship types, reverse links
+  and a separate relationship system are not introduced now.
+- Resource-package references use existing Theme Core resource
+  mechanisms. CMS media remains under CMS ownership; its mapping
+  is a separate concern.
+- No separate metadata container is included in the base Entity model.
+- No separate extension/plugin mechanism is introduced; flexibility
+  comes from project-defined Entity Types and schemas.
+
+Block B — Processing Contracts: AGREED
+
+B1 Schema:
+- Each Entity Type has a unique string ID and a declarative field schema.
+- Each field schema defines name, value type, required status and,
+  optionally, a default value.
+- Fields not declared by the schema are prohibited.
+
+B2 Validation:
+- Three levels: Entity structure, Entity Type schema conformance,
+  and reference validity/existence.
+- Required fields, value types, unknown fields and references
+  are validated.
+- Diagnostics identify the Entity ID and field where applicable.
+- Use the existing DomainValidatorInterface.
+
+B3 Normalization:
+- Convert declarative arrays into typed Entity objects and normalize
+  nested structures to a consistent internal representation.
+- Preserve the distinction between absent fields, null and empty values.
+- Do not silently repair invalid values or lose source data.
+- Apply defaults only according to schema rules.
+- Normalize before validation of the typed model.
+
+B4 Identity Resolution:
+- Represent Entity ID as a dedicated Value Object.
+- Check uniqueness within the Content Data set and resolve by exact ID.
+- Do not generate IDs automatically or substitute CMS IDs, names or URLs.
+
+B5 Reference Resolution:
+- A reference stores Entity ID, not a copy of the target Entity.
+- Resolve references after all entities have been loaded and registered.
+- Missing targets are errors. Self-references and cycles are allowed.
+- The exact declarative syntax for a reference remains to be specified.
+
+B6 Serialization:
+- Serialize Entity as an array with id, type and fields.
+- Preserve nested values, references by Entity ID, and absent/null/empty
+  distinctions.
+- Exclude CMS identifiers and platform-specific data.
+- Use the existing toArray() approach; no generic serialization
+  framework is introduced now.
+
+4. EXISTING MECHANISMS TO REUSE
+
+The design should follow, not duplicate, existing Theme Core patterns:
+- ConfigurationDomain, DomainRegistration and DomainValidatorInterface;
+- typed configuration models, Value Objects and collections;
+- ThemeComponentBuilderInterface and domain component builders;
+- ThemeIrResolverInterface and domain IR resolvers;
+- AssetsThemeIrResolver as a reference-resolution example;
+- TemplateIdentity as a Value Object example;
+- toArray() as the existing declarative reverse-representation pattern.
+
+ConfigurationSchema and ConfigurationNormalizer are for the general
+project configuration. They are not ready-made dynamic Entity Type
+schema or Entity data-normalization systems.
+
+5. REMAINING OPEN QUESTIONS
+
+The following have not been decided by this checkpoint:
+- whether and how Content Data enters the Compiler Pipeline,
+  Provisioning Definitions, or CMS-managed runtime lifecycle;
+- the architecture for processing and registering Content Data;
+- exact syntax for Entity references and resource references;
+- Content-to-Composition mapping;
+- platform mapping, including CMS media mapping;
+- detailed default-value semantics and the exact schema treatment
+  of explicit null values.
+
+These questions must be addressed before implementation decisions
+that depend on them.
+
+6. IMPLEMENTATION STATUS
+
+No code changes are included in this checkpoint.
+The agreed model and contracts are design decisions only.
+Implementation of the Content Data domain remains pending.
+
+7. DOCUMENT RELATIONSHIPS
+
+Canonical domain description and agreed model:
+_info/DATA ARCHITECTURE MODEL/content-data .txt
+
+Provisioning boundary:
+_info/DATA ARCHITECTURE MODEL/provisioning-data .txt
+
+Overall remediation plan and stage status:
+_info/ROAD MAPS/ПЛАН УСТРАНЕНИЯ АРХИТЕКТУРНЫХ ПРОТИВОРЕЧИЙ И НЕДОСТАТКОВ.txt
