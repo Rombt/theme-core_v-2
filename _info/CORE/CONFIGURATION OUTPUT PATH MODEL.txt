@@ -2,7 +2,12 @@ THEME-CORE V-2
 CONFIGURATION OUTPUT PATH MODEL
 (v1.2.0)
 
-Status: Architecture Specification
+Status: Architecture Specification — current WordPress-oriented output implementation
+
+Scope clarification:
+    The path semantics described here are used by the current Theme Core v2
+    implementation that generates WordPress Themes. They do not make
+    WordPress the only supported target in the system's target architecture.
 
 
 ==================================================
