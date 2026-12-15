@@ -4,6 +4,13 @@ ARCHITECTURAL DESCRIPTION
 
 Status: Architectural Foundation
 
+Scope clarification:
+    The generator examples and WordPress-specific artifact requirements
+    in this document describe the current WordPress target profile.
+    The general Artifact Generator contract is target-aware; other
+    platforms require their own mappings and generators behind the
+    existing Integration Layer.
+
 ==================================================
 1. PURPOSE
 ==================================================
