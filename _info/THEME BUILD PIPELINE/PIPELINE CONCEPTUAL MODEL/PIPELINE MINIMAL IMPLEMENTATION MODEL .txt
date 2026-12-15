@@ -556,5 +556,50 @@ MINIMAL PIPELINE IMPLEMENTATION MODEL
 
      реализует: stable execution foundation for future platform evolution.
 
+ARCHITECTURAL CLARIFICATION — PROVISIONING BOUNDARY
+==================================================
+ARCHITECTURAL CLARIFICATION — PROVISIONING BOUNDARY
+==================================================
 
-     
+    Этот раздел уточняет положение Provisioning относительно
+    Compiler Pipeline.
+
+    Compiler Pipeline остаётся конвейером компиляции:
+        CONFIGURATION
+            ↓
+        COMPOSITION
+            ↓
+        RESOLUTION
+            ↓
+        RENDER PREPARATION
+            ↓
+        MATERIALIZATION
+
+    Pipeline отвечает за преобразование архитектурных
+    определений в детерминированные outputs.
+
+    Provisioning Definitions являются декларативными
+    описаниями желаемого начального состояния сайта.
+    Их наличие не означает исполнения операций над CMS.
+
+    Provisioning Execution находится за пределами Pipeline.
+    Оно потребляет необходимые outputs и через Integration Layer
+    применяет определения к конкретной платформе.
+
+    Pipeline не должен:
+        - создавать CMS pages, posts, products или media;
+        - изменять CMS database или runtime state;
+        - выполнять demo import;
+        - запускать platform-specific setup workflows;
+        - владеть жизненным циклом Provisioning Execution.
+
+    Если в будущем потребуется подготовительная обработка
+    Provisioning Definitions в Pipeline, она должна оставаться
+    чистым детерминированным преобразованием декларативных данных
+    и не включать внешнее исполнение.
+
+    Владелец и механизм запуска Provisioning Execution
+    остаются отдельным архитектурным решением.
+
+    Эта граница сохраняет Pipeline как compiler execution model,
+    а не как универсальный site installer или runtime orchestrator.
