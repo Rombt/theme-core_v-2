@@ -7,6 +7,13 @@ META
 
 META — это инфраструктурный раздел входного пакета.
 
+Архитектурная область действия:
+    META описывает сведения, необходимые для выбора и проверки target
+    platform, environment и декларативных provisioning inputs.
+    Эти сведения не означают, что META или Compiler Pipeline
+    выполняют Provisioning Execution. Применение Definitions
+    к CMS или другой платформе находится за пределами Pipeline.
+
 Он описывает:
     - сам input package,
     - его происхождение,
