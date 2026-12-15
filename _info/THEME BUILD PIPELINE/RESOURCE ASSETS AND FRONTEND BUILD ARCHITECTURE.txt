@@ -3,7 +3,14 @@ RESOURCE ASSETS AND FRONTEND BUILD ARCHITECTURE
 ARCHITECTURE DECISION
 (v1.0.0)
 
-Status: Architecture Decision
+Status: Architecture Decision — current WordPress target profile
+
+Scope clarification:
+    Описанный в документе путь интеграции ресурсов фиксирует
+    текущую WordPress-oriented реализацию. Он не определяет
+    универсальную модель ресурсов для всех CMS targets.
+    Platform-specific resource and media mappings принадлежат
+    существующему Integration Layer.
 
 ==================================================
 1. PURPOSE

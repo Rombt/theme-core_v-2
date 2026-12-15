@@ -1,0 +1,109 @@
+THEME CORE V2
+РЕЕСТР ДОКУМЕНТАЦИОННОЙ РЕВИЗИИ — ЭТАП 0
+
+Статус: выполнено
+Ветка: architecture/cms-independent-content-provisioning
+
+1. ЦЕЛЬ
+
+Зафиксировать согласованность действующих архитектурных документов
+с принятыми решениями о CMS-independent архитектуре Theme Core v2,
+Content Data, Provisioning, Compiler Pipeline и Integration Layer.
+
+2. НОРМАТИВНАЯ ОСНОВА
+
+Основной сводный источник принятых решений и плана:
+- _info/ROAD MAPS/ПЛАН УСТРАНЕНИЯ АРХИТЕКТУРНЫХ ПРОТИВОРЕЧИЙ И НЕДОСТАТКОВ.txt
+
+Главный архитектурный документ:
+- _info/ARCHITECTURAL_CONSTITUTION v2.0.0 .txt
+
+Спецификации отдельных доменов и моделей раскрывают решения,
+но не должны переопределять указанную нормативную основу.
+
+3. ДОКУМЕНТЫ, ПРИВЕДЁННЫЕ К ЕДИНОЙ ОСНОВЕ
+
+- _info/ARCHITECTURAL_CONSTITUTION v2.0.0 .txt
+- _info/DATA ARCHITECTURE MODEL/content-data .txt
+- _info/DATA ARCHITECTURE MODEL/provisioning-data .txt
+- _info/THEME BUILD PIPELINE/PIPELINE CONCEPTUAL MODEL/IDEAL PIPELINE ARCHITECTURE MODEL .txt
+- _info/THEME BUILD PIPELINE/BUILD PIPELINE v2.0.0 .txt
+- _info/CORE/ARCHITECTURAL ORGANIZATION MODEL .txt
+- _info/CORE/ARCHITECTURAL SKELETON OF PROJECT .txt
+- _info/CORE/technology stack .txt
+- _info/DATA ARCHITECTURE MODEL/integration-data .txt
+- _info/DATA ARCHITECTURE MODEL/composition-data .txt
+- _info/CORE/project file structure.txt
+- _info/THEME BUILD PIPELINE/RESOURCE ASSETS AND FRONTEND BUILD ARCHITECTURE.txt
+
+4. ЗАФИКСИРОВАННЫЕ УТОЧНЕНИЯ
+
+- Theme Core v2 определён как CMS-independent configuration-driven
+  architecture compiler. WordPress — приоритетный, но не единственный
+  target.
+- Результат компиляции определяется target platform, rendering
+  architecture, renderer и platform-specific artifact generators.
+- Content Data является платформенно-независимой декларативной моделью.
+  CMS остаётся владельцем нативного хранения и runtime lifecycle.
+- Content-to-Composition mapping отделён от platform mapping.
+- Provisioning Definitions отделены от Provisioning Execution.
+- Provisioning Execution находится за пределами Compiler Pipeline;
+  его владелец и entrypoint пока не определены.
+- Compiler Pipeline заканчивается детерминированной компиляцией
+  и материализацией артефактов.
+- Существующий Integration Layer является единственной обозначенной
+  границей CMS, renderer, external API и plugin integrations.
+  Параллельный CMS Adapter Layer не вводится.
+- /provisioning в архитектурном каркасе описывает декларативные
+  Definitions и contracts, а не executor.
+- Технологический стек описывает текущие языки и инструменты
+  реализации и не ограничивает target architecture.
+- WordPress-specific Build Pipeline, resource и repository structure
+  документы явно обозначены как описания текущего приоритетного
+  WordPress target profile, а не всей целевой архитектуры.
+
+5. ТЕКУЩАЯ РЕАЛИЗАЦИЯ И ЦЕЛЕВАЯ АРХИТЕКТУРА
+
+Документы текущей реализации (в частности Usage Guide и Current
+Repository Layout) могут описывать WordPress-specific поведение.
+Это не противоречие, если явно указано, что речь идёт о текущей
+реализации, а не о единственно допустимой целевой архитектуре.
+
+На этапе 0 код не изменялся. Наличие или отсутствие реализации
+Content Data, mappings, platform integrations и Provisioning Execution
+не менялось и не должно выводиться из архитектурных формулировок.
+
+6. ИСТОРИЧЕСКИЕ И АРХИВНЫЕ МАТЕРИАЛЫ
+
+В _info обнаружены документы с явными признаками исторического,
+архивного, чернового или требующего пересмотра статуса, включая
+каталоги Deprecated, Завершено, __drafts, __хлам, а также файлы,
+имена которых начинаются с «устарел», «требует пересмотра» или
+«тупик».
+
+Они не переписывались и не удалялись автоматически. Упоминания
+WordPress, прежней модели Provisioning или старых архитектурных
+терминов в таких материалах сохраняются как исторический контекст.
+Если какой-либо такой документ продолжает использоваться как
+действующая спецификация или referenced authority, его статус
+необходимо пересмотреть отдельно.
+
+7. НЕИЗМЕНЁННЫЕ ГРАНИЦЫ
+
+- Код и тесты не изменялись.
+- Не вводился новый CMS Adapter Layer.
+- Не назначался владелец Provisioning Execution.
+- Не заявлялась поддержка других CMS в текущей реализации.
+- Не менялись PHP/Node.js/Tokvex технологические решения;
+  уточнена только их область применимости.
+
+8. КРИТЕРИИ ЗАВЕРШЕНИЯ
+
+Этап 0 считается завершённым для действующей нормативной основы,
+когда ключевые архитектурные документы согласованы, а различие
+между целевой архитектурой и текущей WordPress-oriented реализацией
+явно обозначено.
+
+Этот реестр не утверждает, что каждый исторический, черновой или
+архивный файл _info переписан. Он фиксирует сознательное сохранение
+таких материалов в качестве исторического контекста.

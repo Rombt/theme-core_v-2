@@ -16,7 +16,7 @@ ARCHITECTURAL DESCRIPTION
             - deterministic generation
             - filesystem-oriented architecture
             - composition-oriented pipeline
-            - WordPress compatibility
+            - platform integration compatibility
             - long-term maintainability
 
     Stack должен:
@@ -51,12 +51,12 @@ ARCHITECTURAL DESCRIPTION
         - deterministic build system
         - composition-oriented compiler
         - filesystem generator
-        - WordPress theme assembler
+        - platform-oriented artifact compiler
         - configuration-driven generation pipeline
 
     Main architectural principle:
-        theme-core v-2 generates themes,
-        but does not participate in WordPress runtime lifecycle.
+        Theme Core v2 compiles platform-oriented artifacts,
+        but does not own the runtime lifecycle of the target platform.
 
     Generated theme:
         - fully independent
@@ -99,16 +99,17 @@ ARCHITECTURAL DESCRIPTION
         - composition orchestration
         - template assembly
         - filesystem generation
-        - WordPress runtime generation
+        - platform-specific runtime artifact generation
         - build pipeline execution
 
         естественно соответствует:
             - PHP ecosystem
             - filesystem-oriented execution
-            - WordPress-native output model
+            - platform-specific output contracts
 
     Main principle:
-        WordPress theme generation remains PHP-oriented.
+        The current WordPress artifact-generation profile is PHP-oriented;
+        other targets may require different generators or tooling.
 
 
 ==================================================
@@ -654,11 +655,11 @@ ARCHITECTURAL DESCRIPTION
         где он естественен.
 
     Main architectural principle:
-        PHP assembles WordPress themes.
+        PHP implements the current Core and WordPress generation paths.
         Node.js processes frontend assets.
-        Tokvex generates theme.json.
+        Tokvex generates theme.json for the current WordPress profile.
 
-        theme-core v-2 orchestrates deterministic theme generation.
+        Theme Core v2 orchestrates deterministic, target-aware compilation.
 
 ARCHITECTURAL CLARIFICATION — MULTI-PLATFORM TARGETS
 ==================================================

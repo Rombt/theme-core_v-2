@@ -2,9 +2,9 @@
 INTEGRATION DATA
 ==================================================
 
-    Integration Data — это слой данных, который отвечает за связь
-        между theme-core v-2 и 
-        внешними системами.
+    Integration Data описывает contracts и mappings существующего
+    Integration Layer, который обеспечивает связь Theme Core v2
+    с внешними платформами и системами.
 
     Проще говоря:
         Integration — это “переводчик” между архитектурой theme-core и 
@@ -247,9 +247,10 @@ theme-core v-2 подход
 КЛЮЧЕВОЙ ВЫВОД
 --------------------------------------------------
 
-    Integration Data — это изолированный adapter layer,
-        который обеспечивает взаимодействие между theme-core v-2 и
-            внешними платформами,
-            plugins,
-            ecosystem services,
-        не загрязняя core architecture системы.
+    Integration Data — это набор декларативных contracts и mappings
+    для существующего Integration Layer. Сам Integration Layer
+    является архитектурной границей для CMS, renderer systems,
+    external APIs и plugin ecosystems.
+
+    Отдельный параллельный CMS Adapter Layer не вводится.
+    Platform-specific implementations остаются за этой границей.

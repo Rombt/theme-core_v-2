@@ -183,8 +183,6 @@ IDEAL PIPELINE ARCHITECTURE MODEL
         RENDER PREPARATION STAGE
                     ↓
         MATERIALIZATION STAGE
-                    ↓
-        PROVISIONING STAGE
 
 --------------------------------------------------
 
@@ -391,47 +389,25 @@ IDEAL PIPELINE ARCHITECTURE MODEL
 
 
 ==================================================
-13. PROVISIONING STAGE
+13. PROVISIONING BOUNDARY
 ==================================================
 
-    Отвечает за:
+    Provisioning Execution не является стадией Compiler Pipeline.
 
-        - environment preparation
-        - installation orchestration
-        - preset application
-        - resource coordination
-        - assembled architecture deployment
-        - runtime preparation
+    Pipeline завершает свою ответственность после детерминированной
+    компиляции и материализации выходных артефактов.
 
---------------------------------------------------
+    Pipeline может производить декларативные Provisioning Definitions
+    и артефакты, необходимые внешнему исполнителю. Подготовка таких
+    данных допустима только как детерминированное преобразование.
 
-    Provisioning применяет:
+    Создание или изменение CMS entities, media, relationships,
+    settings, environment и runtime state выполняется вне Pipeline
+    через Integration Layer. Владелец и entrypoint такого Execution
+    определяются отдельным архитектурным решением.
 
-        materialized architecture
-        к target environment.
-
---------------------------------------------------
-
-    Transformation example:
-
-        MaterializedArtifacts
-                    ↓
-        ProvisionedArchitecture
-
---------------------------------------------------
-
-    Provisioning НЕ является:
-
-        architecture definition stage.
-
---------------------------------------------------
-
-    Главная задача стадии:
-
-        создать:
-            runtime-capable website environment.
-
-
+    Наличие Provisioning Definitions не означает, что Pipeline
+    устанавливает сайт или управляет его lifecycle.
 
 ==================================================
 14. RUNTIME MODEL

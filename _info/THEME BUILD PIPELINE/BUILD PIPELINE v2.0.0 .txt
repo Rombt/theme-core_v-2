@@ -3,14 +3,24 @@ BUILD PIPELINE
 ARCHITECTURAL DESCRIPTION
 (v2.0.0)
 
-Status: Architectural Foundation
+Status: WordPress target implementation model
+
+Scope clarification:
+    Этот документ фиксирует WordPress-oriented реализацию
+    Build Pipeline v2.0.0. Он описывает конкретный target profile,
+    а не ограничивает целевую архитектуру Theme Core v2.
+
+    Общая модель Theme Core является CMS-independent.
+    WordPress Theme — текущий приоритетный результат реализации.
+    Для других target platforms необходимы отдельные platform
+    contracts, mappings и artifact generators за Integration Layer.
 
 ==================================================
 1. PURPOSE
 ==================================================
 
-    Build Pipeline v2.0.0 является архитектурной основой
-        системы компиляции WordPress Theme.
+    Build Pipeline v2.0.0 описывает WordPress target profile
+        системы CMS-independent архитектурной компиляции.
 
     Основная цель версии:
         преобразовать декларативное описание темы

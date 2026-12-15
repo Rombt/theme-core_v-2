@@ -423,32 +423,36 @@ ARCHITECTURAL SKELETON
 
 
 ==================================================
-15. PROVISIONING MODULE
+15. PROVISIONING DEFINITIONS MODULE
 ==================================================
 
     /provisioning
 
     Назначение:
-        assembled architecture deployment и environment preparation.
+        декларативные определения и контракты начального
+        состояния сайта.
 
-    Provisioning module содержит:
-        - demo installation
-        - preset installation
-        - site assembly application
-        - environment preparation
-        - installation orchestration
-        - runtime preparation
+    Module может содержать:
+        - Provisioning Definitions;
+        - schemas and validation;
+        - normalization of declarative setup data;
+        - references to Content Data and Composition mappings;
+        - references to platform mappings and materialized outputs.
 
-    Provisioning module использует:
-        outputs materialization stage.
+    Module не выполняет:
+        - CMS-specific content or media import;
+        - создание или изменение CMS entities;
+        - управление CMS database;
+        - environment setup или deployment;
+        - runtime site lifecycle.
 
-    Provisioning НЕ определяет:
-        architecture ownership.
+    Provisioning Execution находится за пределами Compiler Pipeline
+    и выполняется внешним владельцем через Integration Layer.
+    Конкретный владелец и entrypoint пока не определены.
 
-    Главный principle:
-        provisioning applies architecture,
-        but does not define architecture.
-
+    Наличие /provisioning в skeleton описывает ownership
+    декларативных definitions и связанных контрактов, но не
+    подтверждает наличие executor в Theme Core v2.
 
 ==================================================
 16. RUNTIME MODULE

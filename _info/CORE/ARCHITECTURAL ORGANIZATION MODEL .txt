@@ -506,72 +506,31 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
 
 
 ==================================================
-8. PROVISIONING LAYER
+8. PROVISIONING DEFINITIONS RESPONSIBILITY
 ==================================================
 
         НАЗНАЧЕНИЕ
         --------------------------------------------------
-        Слой автоматической подготовки и assembly сайта.
+        Декларативная модель желаемого начального состояния сайта.
 
-                Provisioning Layer отвечает за:
-                        - orchestration создания сайта
-                        - automated setup
-                        - environment preparation
+        В рамках Core эта ответственность ограничивается:
+                - Provisioning Definitions;
+                - schemas and contracts;
+                - validation и normalization;
+                - декларативными platform mapping references;
+                - ссылками на материализованные compiler outputs.
 
+        Provisioning Definitions не выполняют:
+                - CMS content import;
+                - создание или изменение CMS entities;
+                - управление CMS database;
+                - установку или настройку runtime environment;
+                - deployment и lifecycle orchestration.
 
-        ПОЧЕМУ СЛОЙ ВОЗНИК
-        --------------------------------------------------
-        
-        theme-core v-2 не импортирует сайты.
-                Система:
-                - provisioned
-                - assembled
-                - orchestrated
-
-        Следовательно: Provisioning становится отдельной architectural responsibility.
-
-
-        ОТВЕТСТВЕННОСТЬ СЛОЯ
-        --------------------------------------------------
-
-                - demo provisioning
-                - site assembly
-                - automated setup
-                - environment preparation
-                - preset installation
-                - resource coordination
-                - installation orchestration
-                - provisioning pipelines
-
-
-        ЧТО НЕ ДОЛЖНО НАХОДИТЬСЯ В СЛОЕ
-        --------------------------------------------------
-
-                - rendering implementation
-                - section rendering
-                - visual design ownership
-                - runtime request handling
-
-
-        ПРИМЕРЫ ПОДСИСТЕМ
-        --------------------------------------------------
-
-                - SiteProvisioner
-                - DemoInstaller
-                - PresetInstaller
-                - EnvironmentSetup
-                - ProvisioningPipeline
-                - ResourceAssembler
-
-
-        АРХИТЕКТУРНАЯ РОЛЬ
-        --------------------------------------------------
-
-                Provisioning Layer:
-                - автоматизирует сборку сайта
-                - превращает configuration в assembled website
-                - обеспечивает reproducible setup model
-
+        Provisioning Execution применяет Definitions к целевой
+        платформе через Integration Layer, но находится за пределами
+        Compiler Pipeline. Владелец, lifecycle и entrypoint Execution
+        пока не определены.
 
 ==================================================
 9. RUNTIME LAYER
@@ -642,13 +601,13 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
 
         НАЗНАЧЕНИЕ
         --------------------------------------------------
-        Слой внешних интеграций и adapters.
+        Существующая граница внешних интеграций и platform capabilities.
 
                 Integration Layer изолирует:
-                        - WordPress
-                        - внешние renderer systems
-                        - внешние APIs
-                        - plugin ecosystem
+                        - CMS targets, включая WordPress
+                        - renderer systems
+                        - external APIs
+                        - plugin ecosystems
 
 
         ПОЧЕМУ СЛОЙ ВОЗНИК
@@ -662,10 +621,10 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         ОТВЕТСТВЕННОСТЬ СЛОЯ
         --------------------------------------------------
 
-                - Адаптеры WordPress
-                - Адаптеры Gutenberg
-                - Адаптеры Elementor
-                - Адаптеры WooCommerce
+                - CMS-specific integrations, включая WordPress
+                - renderer integrations
+                - Gutenberg, Elementor и WooCommerce integrations
+                  как платформенные/экосистемные возможности
                 - REST-интеграции
                 - Внешние API
                 - Мосты платформы
@@ -684,10 +643,9 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         ПРИМЕРЫ ПОДСИСТЕМ
         --------------------------------------------------
 
-                - WordPressAdapter
-                - GutenbergBridge
-                - ElementorBridge
-                - WooCommerceBridge
+                - CMS-specific integration implementations
+                - renderer and plugin ecosystem bridges
+                - external API integrations
                 - RestApiBridge
                 - ExternalContentAdapter
 
