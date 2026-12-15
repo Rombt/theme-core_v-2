@@ -780,3 +780,55 @@ theme-core v-2 строится как:
                         - design system
                         - rendering orchestration
                         - provisioning pipelines
+
+ARCHITECTURAL CLARIFICATION — INTEGRATION AND PROVISIONING OWNERSHIP
+==================================================
+ARCHITECTURAL CLARIFICATION — PLATFORM INTEGRATION
+AND PROVISIONING OWNERSHIP
+==================================================
+
+    Этот раздел уточняет ответственность слоёв и имеет приоритет
+    над формулировками, которые назначают Provisioning Layer
+    непосредственное исполнение установки или управления сайтом.
+
+    INTEGRATION LAYER
+    --------------------------------------------------
+
+    Существующий Integration Layer является границей
+    взаимодействия с внешними платформами и системами,
+    включая CMS, renderer systems, external APIs
+    и plugin ecosystems.
+
+    Для CMS-интеграций он предоставляет platform-specific
+    capabilities, mappings и адаптацию нативных контрактов.
+    Отдельный параллельный CMS Adapter Layer не вводится.
+
+    Универсальная архитектура Core не должна напрямую зависеть
+    от WordPress-specific API или внутренних моделей другой CMS.
+
+    PROVISIONING RESPONSIBILITY
+    --------------------------------------------------
+
+    Provisioning Definitions описывают желаемое начальное
+    состояние сайта и относятся к декларативной архитектуре.
+
+    Provisioning Execution применяет эти определения к CMS
+    или другой целевой платформе через Integration Layer.
+
+    Execution не принадлежит Compiler Pipeline.
+    Физический владелец, lifecycle и entrypoint исполнения
+    не назначаются этим документом и должны быть определены
+    отдельным решением.
+
+    Если в текущей структуре сохраняется provisioning module,
+    его ответственность должна быть ограничена Definitions,
+    contracts, validation и подготовкой декларативных данных.
+    Наличие такого каталога не означает владения внешним execution.
+
+    PLATFORM-NEUTRAL CORE
+    --------------------------------------------------
+
+    Core domains и их contracts должны описывать платформенно-
+    независимые понятия. Platform-specific реализация размещается
+    за Integration Layer. WordPress остаётся приоритетной
+    платформой, но не единственным допустимым target.
