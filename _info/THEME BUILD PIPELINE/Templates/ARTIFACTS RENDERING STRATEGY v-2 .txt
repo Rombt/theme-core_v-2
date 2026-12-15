@@ -4,6 +4,12 @@ THEME ARTIFACTS STAGE
 
 Status: Architecture Specification
 
+Scope clarification:
+    This specification defines the current WordPress target profile's
+    artifact rendering and materialization rules. It does not define
+    the universal output model for every CMS or rendering platform.
+    Other targets require their own rendering contracts and generators.
+
 
 ==================================================
 1. PURPOSE
