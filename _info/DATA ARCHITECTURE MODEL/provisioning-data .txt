@@ -2,148 +2,149 @@
 PROVISIONING DATA
 ==================================================
 
-    Provisioning — совокупность декларативных определений
-    начального состояния сайта и отдельного механизма их
-    последующего применения к целевой платформе.
+Provisioning is the set of declarations describing a desired initial
+state of a site and the separate mechanism for subsequently applying
+those declarations to a target platform.
 
-    Необходимо различать две ответственности:
+Two responsibilities must be distinguished:
 
-    1. Provisioning Definitions — декларативное описание
-       желаемого начального состояния: начального контента,
-       страниц и их идентичности, назначений композиций,
-       настроек, связей и ссылок на ресурсы.
+1. Provisioning Definitions — declarative description of the desired
+   initial state, which may include pages and their identities,
+   composition assignments, settings, relationships, resources and
+   other initial site state.
 
-    2. Provisioning Execution — применение этих определений
-       к конкретной CMS или другой целевой платформе через
-       соответствующие возможности Integration Layer.
+2. Provisioning Execution — applying those definitions to a specific
+   target platform through the capabilities provided by the relevant
+   platform implementation.
 
-    Definitions сами по себе не устанавливают сайт и не
-    выполняют операции над CMS. Execution находится за
-    пределами Compiler Pipeline.
+Definitions do not install a site or perform operations against a CMS.
+Execution is outside the Compiler Pipeline.
 
-    Владение Execution, его lifecycle и entrypoint пока
-    не определены. Их нельзя автоматически приписывать
-    Theme Core, Templix или Temforge.
+The owner, lifecycle and entrypoint of Provisioning Execution have
+not yet been defined. This responsibility must not automatically be
+assigned to Theme Core, Templix or Temforge.
 
-    CMS остаётся владельцем нативного хранения, редактирования,
-    permissions, workflows и runtime lifecycle.
+The CMS remains responsible for its native storage, editing,
+permissions, workflows and runtime lifecycle.
 
-    Этот документ описывает целевую архитектуру, а не утверждает,
-    что Definitions, mappings или Execution полностью реализованы.
+This document describes the target architectural boundary. It does
+not claim that Definitions, mappings or Execution are fully implemented.
 
 --------------------------------------------------
-ОТДЕЛЬНЫЕ ПОНЯТИЯ
+SEPARATE CONCEPTS
 --------------------------------------------------
 
-    Provisioning не является:
-        - CMS или альтернативной CMS;
-        - Composition;
-        - runtime lifecycle;
-        - стадией Compiler Pipeline;
-        - синонимом импорта WordPress XML или demo installer.
+Provisioning is not:
+- a CMS or an alternative CMS;
+- Composition;
+- the runtime lifecycle;
+- a stage of the Compiler Pipeline;
+- synonymous with WordPress XML import or a demo installer.
 
-    Примеры страниц, demo content, настроек и media являются
-    возможными данными Definitions или операциями Execution,
-    но сами по себе не назначают исполнителя и не определяют
-    архитектурную границу.
-
-ARCHITECTURAL CLARIFICATION — PROVISIONING DEFINITIONS
-AND PROVISIONING EXECUTION
-==================================================
-
-    Нормативное разделение Provisioning на Definitions и Execution
-    приведено в начале этого документа. Следующие подразделы
-    раскрывают контракты и их взаимосвязи.
+Examples of pages, demo content, settings and media may be relevant
+to Provisioning Definitions or to operations performed by an executor.
+Their presence alone does not determine the executor or architectural
+boundary.
 
 --------------------------------------------------
 1. PROVISIONING DEFINITIONS
 --------------------------------------------------
 
-    Provisioning Definitions — декларативные определения
-    желаемого начального состояния сайта.
+Provisioning Definitions declaratively describe the desired initial
+state of a site.
 
-    Они могут описывать:
-        - набор начальных Content Data;
-        - целевые страницы и их идентичность;
-        - assignments страниц и композиций;
-        - связи между сущностями;
-        - начальные настройки и значения;
-        - ссылки на ресурсы и media;
-        - зависимости и требования к платформенным capabilities.
+They may describe:
+- initial site objects and content, where explicitly included;
+- target pages and their identities;
+- page and composition assignments;
+- relationships between objects;
+- initial settings and values;
+- references to resources and media;
+- dependencies and requirements for platform capabilities.
 
-    Definitions описывают ЧТО должно быть подготовлено,
-    но не выполняют операции над CMS.
+Definitions describe WHAT should be prepared. They do not perform
+operations against the CMS.
+
+The data model used for any included content must be defined by the
+relevant content architecture. This document does not prescribe an
+Entity model or a separate content data model.
 
 --------------------------------------------------
 2. PROVISIONING EXECUTION
 --------------------------------------------------
 
-    Provisioning Execution — применение Definitions
-    к конкретной целевой платформе.
+Provisioning Execution applies Definitions to a specific target
+platform.
 
-    Execution может включать создание или обновление
-    нативных CMS entities, media, relationships, settings
-    и иных объектов, если соответствующие capabilities
-    доступны через Integration Layer.
+Execution may include creating or updating native CMS objects,
+media, relationships, settings and other objects when the required
+capabilities are available through the target platform implementation.
 
-    Execution находится за границей Compiler Pipeline.
-    Оно не является частью materialization stage и не должно
-    реализовываться как скрытый побочный эффект сборки.
+Execution is outside the Compiler Pipeline. It is not part of
+materialization and must not be implemented as a hidden side effect
+of a build.
 
-    Владелец, lifecycle, интерфейсы запуска и конкретная
-    реализация Provisioning Execution пока не определены.
-    Их нельзя автоматически приписывать Templix, Temforge
-    или самому Compiler Pipeline.
+The owner, lifecycle, launch interfaces and concrete implementation
+of Provisioning Execution remain undecided. They must not be assigned
+automatically to Templix, Temforge or the Compiler Pipeline.
 
 --------------------------------------------------
 3. PLATFORM BOUNDARY
 --------------------------------------------------
 
-    Универсальные Definitions не должны содержать прямые
-    зависимости от внутренней модели конкретной CMS.
+Universal Definitions must not contain direct dependencies on the
+internal model of a particular CMS.
 
-    Platform-specific mappings и execution capabilities
-    предоставляются через существующий Integration Layer.
+Target-CMS-specific mappings and capabilities belong to the
+Platform Provider responsible for that target platform.
 
-    CMS остаётся владельцем своего нативного хранения,
-    редактирования, permissions, workflows и runtime lifecycle.
+The Integration Layer remains the architectural boundary for
+integrations with external systems, extensions, APIs and ecosystem
+tools. It must not be treated as a replacement for the Platform
+Provider or as a parallel CMS adapter layer.
+
+The CMS remains responsible for its native storage, editing,
+permissions, workflows and runtime lifecycle.
 
 --------------------------------------------------
 4. PIPELINE RELATIONSHIP
 --------------------------------------------------
 
-    Compiler Pipeline может производить материализованные
-    артефакты и декларативные outputs, необходимые внешнему
-    Provisioning Execution.
+The Compiler Pipeline may produce materialized artifacts and
+declarative outputs required by an external Provisioning executor.
 
-    Pipeline не запускает и не оркестрирует операции
-    создания сайта в CMS.
+The Pipeline does not launch or orchestrate operations that create
+or modify a site in the CMS.
 
-    Provisioning Definitions могут валидироваться и
-    нормализоваться как архитектурные входные данные,
-    если это предусмотрено отдельными контрактами.
-    Такая обработка не превращает execution в pipeline stage.
+Provisioning Definitions may be validated and normalized as
+architectural inputs if separate contracts provide for that
+processing. Such processing does not make Execution a Pipeline stage.
 
 --------------------------------------------------
-5. IMPLEMENTATION STATUS
+5. RELATIONSHIP WITH THE CONTENT CONFIGURATION PACKAGE
 --------------------------------------------------
 
-    Описанная модель является целевым архитектурным контрактом.
-    Она не означает, что Provisioning Definitions,
-    Platform mappings или Provisioning Execution
-    уже полностью реализованы в коде.
+The Content Configuration Package is a separate package referenced
+by the theme configuration package. It contains a content model
+definition and demo content.
+
+This package concept does not, by itself, establish that the content
+package is part of Provisioning Definitions or that demo content
+import is Provisioning Execution.
+
+The relationship between:
+- the content model and demo data in the Content Configuration Package;
+- any initial content declarations in Provisioning Definitions;
+- the mechanism prepared for importing demo content;
+
+must be designed explicitly. Until that work is completed, these
+concepts must remain distinct and no shared data model or executor
+must be assumed.
 
 --------------------------------------------------
-CONTENT DATA MODEL BOUNDARY
+6. IMPLEMENTATION STATUS
 --------------------------------------------------
 
-    Если Provisioning Definitions включают начальные Content Data,
-    их декларации следуют канонической модели Entity и контрактам,
-    определённым в документе content-data.
-
-    Provisioning не вводит собственную альтернативную модель Entity
-    и не меняет ответственность Content Data за семантику данных.
-    При этом согласованная модель Entity сама по себе не определяет,
-    какие именно Content Data должны быть входами Provisioning,
-    Compiler Pipeline или CMS runtime. Это распределение остаётся
-    отдельным архитектурным вопросом.
+The described model is a target architectural direction. It does not
+mean that Provisioning Definitions, platform mappings or Provisioning
+Execution have been fully implemented in code.
