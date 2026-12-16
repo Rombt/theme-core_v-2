@@ -1,0 +1,190 @@
+THEME CORE V2
+CONTENT PACKAGE AND DEMO CONTENT MANAGEMENT CONCEPT
+
+Status: Draft approved for documentation
+Scope: Theme Core v2
+Purpose: Architectural concept
+
+======================================================================
+1. PURPOSE
+======================================================================
+
+This concept defines the general approach to preparing, using and
+distributing content when developing commercial themes with Theme Core v2.
+
+The primary goal is to allow a theme author to prepare a content
+configuration package once, use it when creating themes for different CMS
+platforms, and provide theme buyers with the ability to import demo
+content into their sites.
+
+The platforms currently considered are WordPress, Shopify and OpenCart.
+
+======================================================================
+2. SEPARATION OF CONFIGURATION PACKAGES
+======================================================================
+
+The theme configuration package and the content configuration package
+are independent packages with different purposes.
+
+2.1. Theme Configuration Package
+
+Contains definitions and settings required to generate the theme.
+
+It specifies a reference to the content configuration package that is to
+be used together with the theme.
+
+2.2. Content Configuration Package
+
+Describes the content model and provides the source materials required
+for the theme to work with content and for creating the demo site.
+
+The content package is not part of the theme package and can be used
+independently of it.
+
+======================================================================
+3. CONTENT CONFIGURATION PACKAGE
+======================================================================
+
+The content package provides for two main groups of data.
+
+3.1. Content Model Definition
+
+Contains definitions of the structures and data types required by the
+theme.
+
+Depending on the target CMS, these may include:
+
+- content object types;
+- post types;
+- taxonomies and classifications;
+- field definitions and field types;
+- relationships between content objects;
+- other elements required by the content model.
+
+These definitions must take the characteristics of the target CMS into
+account.
+
+3.2. Demo Content
+
+Contains source data intended to populate the demo site.
+
+Depending on the project, this may include:
+
+- posts and pages;
+- products and their descriptions;
+- images and other media files;
+- prices and product characteristics;
+- categories and manufacturers;
+- reviews and comments;
+- other data required to demonstrate the theme's capabilities.
+
+Demo content represents site data, not theme data.
+
+======================================================================
+4. USING THE CONTENT PACKAGE IN THEME CORE V2
+======================================================================
+
+Theme Core v2 uses the content configuration package to ensure that the
+generated theme works correctly with the content.
+
+This includes:
+
+- obtaining the required content model definitions;
+- accounting for the structure and fields of content objects;
+- accounting for relationships between objects;
+- ensuring that theme presentations interact correctly with content;
+- accounting for target CMS characteristics when generating the
+  corresponding artifacts.
+
+The demo site content itself must not be treated as part of the
+generated theme.
+
+======================================================================
+5. PREPARING THE DEMO CONTENT IMPORT MECHANISM
+======================================================================
+
+Theme Core v2 must provide for the preparation of the means required to
+import demo content into the target CMS.
+
+After installing a commercial theme, the buyer must be able to import
+the demo content and obtain a site that closely resembles the author's
+demonstration site.
+
+Import preparation uses:
+
+- the content model definition;
+- the demo content;
+- mechanisms provided by the target CMS.
+
+The implementation must account for the characteristics of each
+supported CMS.
+
+WordPress, Shopify and OpenCart may use different mechanisms for creating
+objects, uploading media, establishing relationships and importing data.
+
+Therefore, a universal source content model does not imply identical
+import mechanisms.
+
+======================================================================
+6. SEPARATION OF RESPONSIBILITIES
+======================================================================
+
+This concept establishes the following responsibilities.
+
+Theme author:
+- prepares the content configuration package;
+- defines the required content model;
+- prepares the demo content;
+- references the content package in the theme configuration.
+
+Theme Core v2:
+- uses the content package when generating the theme;
+- accounts for content model definitions;
+- prepares the required artifacts;
+- prepares the means for importing demo content with regard to the
+  target CMS.
+
+Target CMS:
+- provides its own content management mechanisms;
+- creates and stores content objects;
+- performs the import operations supported by the platform.
+
+======================================================================
+7. ARCHITECTURAL PRINCIPLES
+======================================================================
+
+The following principles must be observed during further design:
+
+1. The content configuration package is separate from the theme
+   configuration package.
+2. Source content is prepared once and can be used for different target
+   CMS platforms.
+3. The content model must account for platform-specific characteristics
+   without becoming a copy of the model of one particular CMS.
+4. Demo site data is not part of the generated theme.
+5. Theme generation and demo content import are separate tasks.
+6. Import mechanisms must account for the characteristics of the
+   particular CMS.
+7. The universal content model and platform-specific mechanisms for its
+   implementation must have a clear architectural boundary.
+
+======================================================================
+8. SCOPE OF THIS CONCEPT
+======================================================================
+
+This document establishes the conceptual direction and does not define
+the technical implementation.
+
+The following matters remain outside the scope of this concept:
+
+- structure and format of the content configuration package;
+- mechanism for defining content types and field schemas;
+- mechanism for linking theme and content packages;
+- rules for platform-specific mapping of the content model;
+- specific formats for demo content;
+- architecture and executor of the import process;
+- mechanism for starting the import after theme installation;
+- updating, repeated import and data conflict handling.
+
+These matters are subject to separate consideration in subsequent
+design stages.
