@@ -401,10 +401,17 @@ IDEAL PIPELINE ARCHITECTURE MODEL
     и артефакты, необходимые внешнему исполнителю. Подготовка таких
     данных допустима только как детерминированное преобразование.
 
-    Создание или изменение CMS entities, media, relationships,
-    settings, environment и runtime state выполняется вне Pipeline
-    через Integration Layer. Владелец и entrypoint такого Execution
+    Создание или изменение данных и runtime state целевой CMS
+    выполняется вне Pipeline. Взаимодействие с CMS должно
+    использовать соответствующий Platform Provider; Integration
+    Layer применяется для подключений к внешним системам, когда
+    это необходимо. Владелец и entrypoint такого Execution
     определяются отдельным архитектурным решением.
+
+    Demo Content Import — отдельная задача. Pipeline не импортирует
+    Demo Content и не определяет исполнителя или entrypoint импорта.
+    Theme Core может подготавливать декларативные outputs и
+    платформенные средства, необходимые для последующего импорта.
 
     Наличие Provisioning Definitions не означает, что Pipeline
     устанавливает сайт или управляет его lifecycle.

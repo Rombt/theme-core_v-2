@@ -556,9 +556,8 @@ MINIMAL PIPELINE IMPLEMENTATION MODEL
 
      реализует: stable execution foundation for future platform evolution.
 
-ARCHITECTURAL CLARIFICATION — PROVISIONING BOUNDARY
-==================================================
-ARCHITECTURAL CLARIFICATION — PROVISIONING BOUNDARY
+ARCHITECTURAL CLARIFICATION — PROVISIONING AND DEMO IMPORT BOUNDARIES
+====================================================================
 ==================================================
 
     Этот раздел уточняет положение Provisioning относительно
@@ -583,8 +582,15 @@ ARCHITECTURAL CLARIFICATION — PROVISIONING BOUNDARY
     Их наличие не означает исполнения операций над CMS.
 
     Provisioning Execution находится за пределами Pipeline.
-    Оно потребляет необходимые outputs и через Integration Layer
-    применяет определения к конкретной платформе.
+    Оно потребляет необходимые outputs и взаимодействует с целевой
+    CMS через соответствующий Platform Provider. Integration Layer
+    используется для подключений к внешним системам, если они нужны.
+
+    Demo Content Import — отдельная задача, не тождественная
+    Provisioning Execution. Pipeline не импортирует демонстрационные
+    данные и не определяет владельца, lifecycle или entrypoint импорта.
+    Theme Core может подготавливать необходимые декларативные outputs
+    и платформенные средства для последующего импорта.
 
     Pipeline не должен:
         - создавать CMS pages, posts, products или media;

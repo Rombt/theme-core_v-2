@@ -198,7 +198,7 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         --------------------------------------------------
 
                 - Конфигурация сайта
-                - Конфигурация демоверсии
+                - Ссылка на Content Configuration Package
                 - Конфигурация предустановок
                 - Сопоставление макетов
                 - Сопоставление рендереров
@@ -223,7 +223,7 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         --------------------------------------------------
 
                 - SiteConfig
-                - DemoConfig
+                - ContentPackageReference
                 - PresetConfig
                 - LayoutMapping
                 - RendererMapping
@@ -527,10 +527,11 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
                 - установку или настройку runtime environment;
                 - deployment и lifecycle orchestration.
 
-        Provisioning Execution применяет Definitions к целевой
-        платформе через Integration Layer, но находится за пределами
-        Compiler Pipeline. Владелец, lifecycle и entrypoint Execution
-        пока не определены.
+        Provisioning Execution находится за пределами Compiler Pipeline.
+        Он должен взаимодействовать с целевой платформой через её
+        Platform Provider и при необходимости использовать Integration
+        Layer для внешних систем. Конкретный владелец, lifecycle и
+        entrypoint Execution пока не определены.
 
 ==================================================
 9. RUNTIME LAYER
@@ -603,11 +604,16 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         --------------------------------------------------
         Существующая граница внешних интеграций и platform capabilities.
 
-                Integration Layer изолирует:
-                        - CMS targets, включая WordPress
-                        - renderer systems
+                Platform Provider обеспечивает поддержку выбранной CMS:
+                        - platform descriptor и capabilities
+                        - платформенные mappings
+                        - platform-specific artifact generators
+
+        Integration Layer изолирует подключения к:
+                        - renderer ecosystems
                         - external APIs
                         - plugin ecosystems
+                        - другим внешним системам
 
 
         ПОЧЕМУ СЛОЙ ВОЗНИК
@@ -621,13 +627,12 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         ОТВЕТСТВЕННОСТЬ СЛОЯ
         --------------------------------------------------
 
-                - CMS-specific integrations, включая WordPress
-                - renderer integrations
+                - интеграции renderer ecosystems
                 - Gutenberg, Elementor и WooCommerce integrations
-                  как платформенные/экосистемные возможности
+                  как внешние ecosystem integrations
                 - REST-интеграции
                 - Внешние API
-                - Мосты платформы
+                - Мосты внешних систем
                 - Адаптеры инфраструктуры
 
 
@@ -643,7 +648,6 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
         ПРИМЕРЫ ПОДСИСТЕМ
         --------------------------------------------------
 
-                - CMS-specific integration implementations
                 - renderer and plugin ecosystem bridges
                 - external API integrations
                 - RestApiBridge
@@ -691,8 +695,9 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
 
         Внешние взаимодействия:
 
-                Integration Layer  изолирует:
-                        - WordPress
+                Platform Provider обеспечивает выбранную CMS.
+
+                Integration Layer изолирует подключения к:
                         - renderers
                         - plugins
                         - external systems
@@ -737,7 +742,7 @@ theme-core v-2 строится как:
                         - composition
                         - design system
                         - rendering orchestration
-                        - provisioning pipelines
+                        - platform-specific artifacts
 
 ARCHITECTURAL CLARIFICATION — INTEGRATION AND PROVISIONING OWNERSHIP
 ==================================================
@@ -752,13 +757,15 @@ AND PROVISIONING OWNERSHIP
     INTEGRATION LAYER
     --------------------------------------------------
 
-    Существующий Integration Layer является границей
-    взаимодействия с внешними платформами и системами,
-    включая CMS, renderer systems, external APIs
-    и plugin ecosystems.
+    Platform Provider является механизмом поддержки выбранной
+    целевой CMS. Он предоставляет descriptor и capabilities
+    платформы, платформенные mappings и реализации генераторов
+    платформенных артефактов. Target Platform и Rendering Architecture
+    остаются независимыми измерениями.
 
-    Для CMS-интеграций он предоставляет platform-specific
-    capabilities, mappings и адаптацию нативных контрактов.
+    Integration Layer является существующей границей подключения
+    внешних систем, API, renderer ecosystems и plugin ecosystems.
+    Он не отвечает за выбор или поддержку CMS как целевой платформы.
     Отдельный параллельный CMS Adapter Layer не вводится.
 
     Универсальная архитектура Core не должна напрямую зависеть
@@ -770,13 +777,16 @@ AND PROVISIONING OWNERSHIP
     Provisioning Definitions описывают желаемое начальное
     состояние сайта и относятся к декларативной архитектуре.
 
-    Provisioning Execution применяет эти определения к CMS
-    или другой целевой платформе через Integration Layer.
+    Provisioning Execution находится за пределами Compiler Pipeline.
+    При взаимодействии с целевой CMS он использует соответствующий
+    Platform Provider; для подключения внешних систем может
+    потребоваться Integration Layer.
 
     Execution не принадлежит Compiler Pipeline.
     Физический владелец, lifecycle и entrypoint исполнения
     не назначаются этим документом и должны быть определены
-    отдельным решением.
+    отдельным решением. Demo Content Import является отдельной
+    задачей и не отождествляется автоматически с Provisioning Execution.
 
     Если в текущей структуре сохраняется provisioning module,
     его ответственность должна быть ограничена Definitions,
@@ -787,6 +797,7 @@ AND PROVISIONING OWNERSHIP
     --------------------------------------------------
 
     Core domains и их contracts должны описывать платформенно-
-    независимые понятия. Platform-specific реализация размещается
-    за Integration Layer. WordPress остаётся приоритетной
+    независимые понятия. Platform-specific реализация целевой CMS
+    принадлежит Platform Provider; подключения к внешним системам
+    принадлежат Integration Layer. WordPress остаётся приоритетной
     платформой, но не единственным допустимым target.

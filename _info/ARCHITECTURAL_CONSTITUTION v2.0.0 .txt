@@ -320,48 +320,70 @@ ARCHITECTURAL CLARIFICATION — PLATFORM INDEPENDENCE
     Эти понятия не должны быть сведены к одному переключателю
     или к одной WordPress-specific архитектуре.
 
-    WordPress-specific генерация допустима как реализация
-    платформенного Integration Layer. Она не определяет
-    архитектурные границы всего ядра.
+    WordPress-specific генерация реализуется соответствующим
+    WordPress Platform Provider. Она не определяет архитектурные
+    границы всего ядра.
 
-    Integration Layer является существующей архитектурной границей
-    для взаимодействия с CMS, renderer systems, внешними API
-    и plugin ecosystems. Новая параллельная CMS Adapter Layer
-    не вводится.
+    Platform Provider является механизмом поддержки целевой CMS:
+    описывает её descriptor и capabilities, предоставляет
+    платформенно-специфичные реализации генераторов артефактов
+    и необходимые mappings. Target Platform выбирается независимо
+    от Rendering Architecture.
 
-    Для каждой целевой платформы платформенная интеграция определяет
-    доступные capabilities, mappings и способы материализации
-    артефактов. Core сохраняет платформенно-независимые
-    архитектурные модели и контракты.
+    Integration Layer остаётся границей подключения внешних систем,
+    API, renderer ecosystems и plugin ecosystems. Он не является
+    механизмом мульти-CMS и не подменяет Platform Provider.
+    Отдельный параллельный CMS Adapter Layer не вводится.
+
+    Core сохраняет платформенно-независимые архитектурные модели
+    и контракты.
 
 ====================================================================
 16. CONTENT DATA AND PROVISIONING BOUNDARIES
 ====================================================================
 
-    Content Data — универсальная модель данных наполнения сайта,
-    не привязанная к нативной модели конкретной CMS.
+    Контент не является частью Theme Configuration Package.
+    Для совместного использования с темой существует отдельный
+    Content Configuration Package, на который Theme Configuration
+    Package ссылается.
 
-    Универсальная модель задаёт общие понятия и связи.
-    Платформенно-специфичные свойства представляются расширениями
-    и mappings через существующий Integration Layer.
+    Content Configuration Package содержит как минимум две группы:
 
-    CMS остаётся владельцем своего нативного хранения,
-    редактирования, workflow, прав доступа и runtime lifecycle.
-    Theme Core не заменяет эти механизмы.
+        1. Content Model Definition
+           Описывает типы объектов и записей, таксономии, типы полей,
+           связи и другие структуры, необходимые содержимому.
 
-    Provisioning Definitions описывают желаемое начальное состояние
-    сайта декларативно: состав данных, структуру страниц,
-    assignments композиций, настройки и связи.
+        2. Demo Content
+           Содержит фактические демонстрационные данные сайта:
+           тексты, публикации, изображения, товары, описания,
+           цены, отзывы и другие примеры наполнения.
 
-    Provisioning Execution — исполнение этих определений
-    на конкретной платформе. Оно выполняется вне Compiler Pipeline
-    через соответствующий Integration Layer и платформенные
-    capabilities. Владелец и конкретная реализация execution
-    определяются отдельным архитектурным решением.
+    Content Model Definition задаёт структуру контента, но не
+    заменяет нативную модель хранения целевой CMS. Platform Provider
+    учитывает эту модель и возможности целевой платформы при
+    формировании необходимых платформенных артефактов.
 
-    Наличие Provisioning Definitions не означает, что Theme Core
-    управляет runtime lifecycle сайта или становится CMS,
-    Demo Import System либо системой управления сайтом.
+    Theme generation и Demo Content Import являются разными задачами.
+    Theme Core подготавливает необходимые средства импорта, однако
+    сам импорт не является частью Compiler Pipeline.
+
+    Demo Content Import должен учитывать нативные механизмы целевой
+    CMS. Единая исходная модель контента не требует одинаковой
+    реализации импорта на разных платформах.
+
+    Provisioning Definitions — отдельные декларативные определения
+    желаемого начального состояния сайта. Их точная связь с
+    Content Configuration Package и дальнейшее исполнение
+    определяются отдельно; эти понятия не следует автоматически
+    отождествлять.
+
+    Владелец, lifecycle и entrypoint Demo Content Import и
+    Provisioning Execution пока не определены. Нельзя автоматически
+    назначать их Theme Core, Templix, Temforge, Platform Provider
+    или Integration Layer.
+
+    CMS остаётся владельцем нативного хранения, редактирования,
+    workflow, прав доступа и runtime lifecycle.
 
 ====================================================================
 17. PIPELINE BOUNDARY
@@ -389,9 +411,11 @@ ARCHITECTURAL CLARIFICATION — PLATFORM INDEPENDENCE
     must check declared capabilities rather than infer support from
     platform identity or rendering architecture names.
 
-    Platform providers and integrations are registered through explicit
-    registries at the application composition root. Integration Layer
-    implementations own platform-specific mappings and initialization.
+    Platform Providers and external integrations are registered through
+    explicit registries at the application composition root. The selected
+    Platform Provider owns target-platform descriptors, capabilities,
+    platform mappings and platform artifact generators. Integration Layer
+    implementations connect external APIs, renderer ecosystems and plugins.
     Universal Core contracts must not import platform-specific models.
 
     Rendering Architecture is selected within the target platform.

@@ -28,6 +28,11 @@ THEME CONFIGURATION ARCHITECTURE
     Theme Configuration отвечает исключительно на вопрос:
         "Какую тему необходимо построить?"
 
+    Theme Configuration Package может ссылаться на отдельный
+    Content Configuration Package, предназначенный для совместного
+    использования с этой темой. Сам пакет контента не становится
+    частью Theme Configuration Package.
+
     Theme Configuration является входными данными для Theme Architecture Compiler.
 
     Результатом обработки Theme Configuration является полностью 
