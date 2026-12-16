@@ -602,7 +602,7 @@ APPLICATION LAYERS ARCHITECTURAL DECOMPOSITION
 
         НАЗНАЧЕНИЕ
         --------------------------------------------------
-        Существующая граница внешних интеграций и platform capabilities.
+        Существующая граница подключения внешних интеграций.
 
                 Platform Provider обеспечивает поддержку выбранной CMS:
                         - platform descriptor и capabilities
