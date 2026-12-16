@@ -2,255 +2,154 @@
 INTEGRATION DATA
 ==================================================
 
-    Integration Data описывает contracts и mappings существующего
-    Integration Layer, который обеспечивает связь Theme Core v2
-    с внешними платформами и системами.
+STATUS: ARCHITECTURAL PURPOSE CONFIRMED; FULL MODEL DEFERRED
 
-    Проще говоря:
-        Integration — это “переводчик” между архитектурой theme-core и 
-            другими платформами, плагинами или ecosystem tools.
+    Integration Data описывает декларативные contracts и mappings,
+    предназначенные для взаимодействия Theme Core v2 с внешними
+    системами, расширениями и экосистемами.
+
+    Важно различать:
+        - Integration Layer — архитектурная граница и механизм
+          подключения внешних систем;
+        - Integration Data — сведения о том, как конкретная интеграция
+          связывается с архитектурой Theme Core;
+        - Platform Provider — механизм поддержки целевой CMS
+          и выбора платформенных генераторов.
 
 --------------------------------------------------
-ГЛАВНАЯ ИДЕЯ INTEGRATION DATA
+НАЗНАЧЕНИЕ INTEGRATION LAYER
 --------------------------------------------------
 
     Integration отвечает на вопрос:
-        "Как theme-core взаимодействует с внешними системами?"
 
---------------------------------------------------
-ОЧЕНЬ ВАЖНОЕ ПОНИМАНИЕ
---------------------------------------------------
+        "Как Theme Core взаимодействует с внешними системами?"
 
-    theme-core v-2 — это самостоятельная архитектурная система.
+    Theme Core может взаимодействовать с системами, которые не должны
+    становиться частью универсальной архитектуры ядра:
 
-    Но она существует внутри WordPress ecosystem, где уже есть:
         WooCommerce
-        Gutenberg
         Elementor
         ACF
-        WPML
+        WPML / Polylang
         SEO plugins
+        external APIs
         third-party systems
 
-    Integration layer нужен для того, чтобы:
-        связать всё это между собой, не разрушая core architecture.
+    Integration Layer обеспечивает архитектурную границу для такого
+    взаимодействия. Он позволяет подключать соответствующие интеграции,
+    не перенося их специфичную логику в универсальные домены Theme Core.
 
 --------------------------------------------------
-ПРОСТАЯ АНАЛОГИЯ
+ПРИМЕРЫ ВОЗМОЖНЫХ INTEGRATION DATA
 --------------------------------------------------
 
-    Если theme-core — это собственный язык архитектуры,
-        то Integration — это система переводчиков для общения с другими языками.
+    Конкретный состав данных ещё не утверждён. В качестве исследовательских
+    примеров рассматривались:
+
+    1. External mappings
+       Сопоставление элементов Theme Core с сущностями внешней системы.
+
+    2. Adapter configurations
+       Параметры подключения и настройки конкретной интеграции.
+
+    3. Field bindings
+       Например: поле композиции Theme Core связано с полем ACF.
+
+    4. External data connections
+       Например: секция каталога использует данные WooCommerce.
+
+    5. Compatibility rules
+       Условия совместимости и активации возможностей интеграции.
+
+    6. Renderer / builder bindings
+       Сопоставление элементов Theme Core с возможностями внешней
+       rendering или builder system.
+
+    7. Multilingual и SEO integrations
+       Связи с соответствующими внешними системами.
+
+    Это примеры направлений исследования, а не утверждённая схема,
+    обязательный набор полей или перечень уже реализованных возможностей.
 
 --------------------------------------------------
-ПРОСТОЙ ПРИМЕР
+ГРАНИЦЫ ОТВЕТСТВЕННОСТИ
 --------------------------------------------------
 
-    Допустим, внутри theme-core существует: HeroSection
+    Integration Layer:
+        - изолирует взаимодействие с внешними системами;
+        - предоставляет механизм подключения интеграций;
+        - не должен приводить к зависимости универсальных моделей
+          Theme Core от API конкретных внешних продуктов.
 
-    Но Elementor работает через: Elementor widgets
+    Integration Layer сам по себе не является механизмом выбора целевой
+    CMS и не заменяет Platform Provider.
 
-    Нужен adapter, который скажет:
-        HeroSection ↔ ElementorWidget
+    Поддержка целевой CMS, описание её capabilities и выбор
+    platform-specific artifact generators относятся к Platform Provider.
 
-    Вот это и есть integration layer.
+    Target Platform и Integration — разные архитектурные понятия:
+        Target Platform определяет, для какой CMS создаются артефакты.
+        Integration определяет, как Theme Core взаимодействует
+        с дополнительной внешней системой.
 
---------------------------------------------------
-ЧТО ИМЕННО ВХОДИТ В INTEGRATION DATA
---------------------------------------------------
-
-    --------------------------------------------------
-    1. EXTERNAL MAPPINGS
-    --------------------------------------------------
-
-        Например:
-            HeroSection
-                maps to: ElementorHeroWidget
-                или: ProductGridSection maps to: WooCommerceProductLoop
-
-    --------------------------------------------------
-    2. ADAPTER CONFIGURATIONS
-    --------------------------------------------------
-
-        Например:
-            WooCommerceAdapter: enable product bindings enable cart integration
-
-    --------------------------------------------------
-    3. FIELD BINDINGS
-    --------------------------------------------------
-
-        Например:
-            HeroSection.title ↔ ACF field: hero_title
-
-    --------------------------------------------------
-    4. EXTERNAL DATA CONNECTIONS
-    --------------------------------------------------
-
-        Например:
-            ProductSection uses: WooCommerce products
-
-    --------------------------------------------------
-    5. COMPATIBILITY RULES
-    --------------------------------------------------
-
-        Например:
-            if Elementor active: enable ElementorRenderer
-
-    --------------------------------------------------
-    6. GUTENBERG BINDINGS
-    --------------------------------------------------
-
-        Например:
-            HeroSection ↔ Gutenberg block
-
-    --------------------------------------------------
-    7. MULTILINGUAL INTEGRATIONS
-    --------------------------------------------------
-
-        Например: WPML integration Polylang bindings
-
-    --------------------------------------------------
-    8. SEO INTEGRATIONS
-    --------------------------------------------------
-
-        Например: Yoast mappings RankMath metadata bindings
-
---------------------------------------------------
-ЧТО ВАЖНО ПОНЯТЬ
---------------------------------------------------
-
-    Integration Data — не изменяют core architecture.
-        Они: только создают bridge между системами.
-
---------------------------------------------------
-ПОЧЕМУ ЭТО КРИТИЧЕСКИ ВАЖНО
---------------------------------------------------
-
-    Без отдельного Integration layer:
-        WooCommerce logic
-        Elementor logic
-        Gutenberg logic
-
-    начнут проникать в core architecture.
-
-    В результате:
-        sections станут зависимыми
-        rendering станет platform-specific
-        architecture станет загрязнённой
-
---------------------------------------------------
-INTEGRATION LAYER ИЗОЛИРУЕТ ЭТУ ПРОБЛЕМУ
---------------------------------------------------
-
-    Core architecture остаётся:
-        clean
-        reusable
-        renderer-independent
-
-    А вся platform-specific логика изолируется внутри integrations.
-
---------------------------------------------------
-ПРОСТОЙ ПРИМЕР
---------------------------------------------------
-
-    ПЛОХО: HeroSection напрямую зависит от Elementor API
-
---------------------------------------------------
-
-    ХОРОШО: HeroSection ↔ Integration Adapter ↔ Elementor
+    Например, WordPress Provider отвечает за генерацию артефактов
+    WordPress-темы. Интеграция с WooCommerce отвечает за взаимодействие
+    с WooCommerce и не заменяет WordPress Provider.
 
 --------------------------------------------------
 INTEGRATION И RENDERING
 --------------------------------------------------
 
-    Иногда integration влияет на rendering.
+    Интеграция может связывать Theme Core с внешней rendering system
+    или builder ecosystem.
 
-    Например:
-        GutenbergRenderer
-        ElementorRenderer
-        WooCommerceRenderer
-
-    Но:
-        renderer implementation всё равно остаётся частью runtime/rendering architecture.
-
-    Integration только связывает системы.
+    При этом реализация renderer и выполнение rendering остаются
+    ответственностью соответствующих rendering/runtime механизмов.
+    Integration обеспечивает связь с внешней системой, но не подменяет
+    эти механизмы.
 
 --------------------------------------------------
-INTEGRATION И CONTENT
+ТЕКУЩАЯ РЕАЛИЗАЦИЯ И СТАТУС
 --------------------------------------------------
 
-    Integration может получать content из внешних источников.
+    В Theme Core v2 реализована базовая инфраструктура Integration:
 
-    Например:
-        WooCommerce products
-        ACF fields
-        external APIs
+        - IntegrationInterface;
+        - InitializableIntegrationInterface;
+        - IntegrationContext;
+        - IntegrationRegistry;
+        - IntegrationInitializer;
+        - прохождение Integrations domain через Theme Configuration,
+          Theme Components и Theme IR;
+        - проверка конфигурации и совместимости интеграций
+          с выбранной Target Platform;
+        - вызов initialize() для зарегистрированных интеграций,
+          поддерживающих соответствующий lifecycle contract.
 
-    Но сам Content layer остаётся независимым.
+    При этом начальный список зарегистрированных интеграций пуст.
+    Наличие registry и lifecycle не означает, что конкретные интеграции
+    или полноценная модель Integration Data уже реализованы.
 
---------------------------------------------------
-INTEGRATION И REGISTRY
---------------------------------------------------
+    Полноценная модель данных, mappings, bindings, adapter contracts,
+    реальные внешние подключения и использование их результатов
+    генераторами пока не определены.
 
-    Integrations обычно: регистрируются через Registry System.
-
-    Например:
-        register_integration(
-            WooCommerceAdapter
-        )
-
---------------------------------------------------
-INTEGRATION И WORDPRESS
---------------------------------------------------
-
-    WordPress ecosystem полностью построен на integrations.
-
-    Но обычно integrations: хаотично смешиваются с core theme logic.
-
---------------------------------------------------
-theme-core v-2 подход
---------------------------------------------------
-
-    Все external dependencies изолируются в отдельном architectural layer.
-
---------------------------------------------------
-ЧТО ЭТО ДАЁТ
---------------------------------------------------
-
-    Это позволяет:
-
-        менять integrations
-        отключать integrations
-        поддерживать multiple builders
-        сохранять чистую architecture
-        не загрязнять core
-
---------------------------------------------------
-ПРОСТАЯ МЕНТАЛЬНАЯ МОДЕЛЬ
---------------------------------------------------
-
-    Если:
-        Foundation = architectural rules
-        Composition = structural assembly
-        Configuration = active choices
-        Runtime = execution engine
-
-    то Integration = мост между theme-core и внешними системами.
-
---------------------------------------------------
-ЕЩЁ ПРОЩЕ
---------------------------------------------------
-
-    Integration — это слой совместимости.
+    Детальное исследование модели отложено до появления практических
+    сценариев после завершения базовых подсистем Theme Core.
 
 --------------------------------------------------
 КЛЮЧЕВОЙ ВЫВОД
 --------------------------------------------------
 
-    Integration Data — это набор декларативных contracts и mappings
-    для существующего Integration Layer. Сам Integration Layer
-    является архитектурной границей для CMS, renderer systems,
-    external APIs и plugin ecosystems.
+    Integration Layer — предусмотренный архитектурой механизм
+    подключения внешних систем и расширений.
+
+    Его архитектурное назначение и базовая инфраструктура определены,
+    но полноценная модель интеграций и практические сценарии применения
+    ещё предстоит спроектировать и реализовать.
+
+    Integration Layer не следует путать с Platform Provider:
+    Platform Provider обеспечивает поддержку целевых CMS;
+    Integration Layer обеспечивает взаимодействие с внешними системами.
 
     Отдельный параллельный CMS Adapter Layer не вводится.
-    Platform-specific implementations остаются за этой границей.

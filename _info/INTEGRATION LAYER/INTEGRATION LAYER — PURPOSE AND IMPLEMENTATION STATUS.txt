@@ -1,0 +1,159 @@
+THEME CORE V2
+INTEGRATION LAYER — PURPOSE AND IMPLEMENTATION STATUS
+
+Status: Architectural purpose confirmed; detailed model deferred.
+Applies to: Integration Layer, Integration Data and their relationship
+to Target Platform / Platform Provider.
+
+======================================================================
+1. PURPOSE
+======================================================================
+
+Integration Layer is the architectural mechanism for connecting Theme Core
+to external systems, extensions, APIs and ecosystem tools.
+
+Its purpose is to isolate the specifics of those external systems so that
+their APIs, data models and operational rules do not leak into universal
+Theme Core domains.
+
+Examples of potential integration targets include commerce systems,
+custom-fields tools, page builders, multilingual plugins, SEO plugins
+and external APIs.
+
+These examples describe possible use cases. They do not imply that the
+corresponding integrations are currently implemented.
+
+======================================================================
+2. RESPONSIBILITY AND BOUNDARIES
+======================================================================
+
+Integration Layer is responsible for the boundary through which Theme Core
+integrates with additional external systems.
+
+Depending on concrete use cases, an integration may eventually define or
+use:
+- external mappings;
+- adapter configuration;
+- field bindings;
+- external data connections;
+- compatibility rules;
+- bindings to external renderer or builder systems.
+
+The final data model and contracts for these concerns have not yet been
+approved. The list above is a set of research directions, not a committed
+schema or implementation requirement.
+
+Integration Layer does not:
+- select the target CMS for a build;
+- replace platform-specific artifact generation;
+- replace the rendering/runtime execution mechanisms;
+- make universal Theme Core models depend on a specific external product.
+
+======================================================================
+3. INTEGRATION LAYER AND PLATFORM PROVIDER
+======================================================================
+
+These mechanisms solve different problems and must not be conflated.
+
+Platform Provider:
+- represents support for a target CMS;
+- exposes the platform descriptor and capabilities;
+- selects the platform-specific artifact generator factory;
+- enables the same configuration package to be built for different
+  supported CMSs in separate build runs, once the relevant providers
+  and generators exist.
+
+Integration Layer:
+- connects Theme Core to additional external systems and extensions;
+- isolates their specific contracts and interactions;
+- does not provide multi-CMS support by itself.
+
+Example:
+
+    Target Platform: WordPress
+        └── WordPress Platform Provider
+                └── WordPress theme artifact generation
+
+    Optional external integration:
+        └── WooCommerce integration
+                └── Theme Core ↔ WooCommerce interaction
+
+A WooCommerce integration does not replace the WordPress Platform Provider.
+Likewise, adding another CMS requires its own Platform Provider and
+platform-specific artifact generation; it is not achieved merely by adding
+an Integration.
+
+======================================================================
+4. CURRENT IMPLEMENTATION
+======================================================================
+
+The current codebase contains the foundational Integration infrastructure:
+
+- IntegrationInterface;
+- InitializableIntegrationInterface;
+- IntegrationContext;
+- IntegrationRegistry;
+- IntegrationInitializer;
+- Integrations configuration validation;
+- Integrations domain flow through Theme Configuration,
+  Theme Components and Theme IR;
+- bootstrap resolution and optional initialization of enabled,
+  registered integrations.
+
+The current registered-integrations list is empty. The infrastructure
+therefore does not yet provide a concrete external integration.
+
+The current implementation supports registration, target compatibility
+checks, configuration validation and optional initialization. It does not
+yet provide a complete Integration Data model or concrete contracts for
+external mappings, bindings, adapters, external data connections or
+consumption by artifact generators/runtime.
+
+======================================================================
+5. IMPLEMENTATION STATUS AND NEXT RESEARCH
+======================================================================
+
+The architectural purpose of Integration Layer is confirmed.
+Its foundational registration and lifecycle infrastructure is implemented.
+
+The detailed Integration model and practical integrations are deferred.
+This is consistent with the Integration research decision: the model should
+be designed after the core Theme Core subsystems are complete and concrete
+integration scenarios can establish the actual requirements.
+
+A future focused research stage should determine:
+
+1. Which integration scenarios are required in practice.
+2. Which information belongs in Theme Specification / integrations.php.
+3. Which data and contracts are universal and which are integration-specific.
+4. Whether a dedicated Integration IR is needed and what it should contain.
+5. Which generators or runtime services consume the resolved integration data.
+6. What lifecycle, compatibility and failure-handling rules are required.
+
+No speculative schema, adapter hierarchy or generator contract should be
+introduced before those requirements are established.
+
+======================================================================
+6. DOCUMENTATION AUTHORITY
+======================================================================
+
+This document is the concise reference for the purpose, boundaries and
+implementation status of Integration Layer.
+
+For the current technical contracts and bootstrap behavior, see:
+
+    _info/INTEGRATION LAYER/TARGET PLATFORM AND INTEGRATION CONTRACTS.txt
+
+For the conceptual description of Integration Data, see:
+
+    _info/DATA ARCHITECTURE MODEL/integration-data .txt
+
+For the earlier research decision to defer detailed Integration modeling,
+see:
+
+    _info/WP Theme Ontology/v 1.0.0/stage_2/07-integration-research-summary .txt
+
+If older conceptual examples appear to imply that Integration Layer is
+responsible for target CMS support, interpret them according to the
+separation established here: Platform Provider handles target CMS support;
+Integration Layer handles connections to additional external systems.

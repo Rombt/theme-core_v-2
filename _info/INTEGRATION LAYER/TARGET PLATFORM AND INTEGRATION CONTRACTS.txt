@@ -22,8 +22,14 @@ These are separate dimensions:
 The identifiers "classic" and "block" are WordPress rendering architectures,
 not target platforms.
 
-WordPress-specific implementations belong under the existing Integration
-Layer. A parallel CMS Adapter Layer is not introduced.
+The existing Integration Layer is the architectural boundary for connecting
+Theme Core to external systems and extensions. A parallel CMS Adapter Layer
+is not introduced.
+
+Target-platform support is a separate responsibility: Platform Providers
+describe platform capabilities and select platform-specific artifact
+generators. Integration Layer does not replace Platform Provider and is not
+the mechanism for generating themes for different CMSs.
 
 ======================================================================
 2. TARGET PLATFORM CONTRACT
@@ -78,6 +84,18 @@ a platform name. Capability identifiers are stable lowercase strings.
 4. INTEGRATION CONTRACT
 ======================================================================
 
+The Integration Layer is intended to connect Theme Core with external
+systems, extensions, APIs and ecosystem tools without introducing their
+specific dependencies into universal core domains.
+
+It is distinct from Target Platform support:
+
+- Platform Provider supports a target CMS, describes its capabilities
+  and selects platform-specific artifact generators.
+- An Integration connects Theme Core to an additional external system
+  or extension ecosystem, such as a commerce, custom-fields, multilingual
+  or page-builder system.
+
 IntegrationInterface defines:
 
 - id(): stable integration identifier;
@@ -105,6 +123,13 @@ During application bootstrap, the selected package's Integrations domain is
 resolved against the registry. Enabled initializable integrations receive an
 IntegrationContext before the build pipeline starts. Integrations are
 registered explicitly at the application composition root.
+
+The current contracts establish registration, target compatibility and an
+optional initialization lifecycle. They do not yet define a complete model
+for external mappings, field bindings, adapter configuration, external data
+connections or the generation/runtime use of such data. Those contracts
+must be designed from concrete integration scenarios rather than assumed
+from the current registry implementation.
 
 ======================================================================
 5. ARTIFACT GENERATION
@@ -148,14 +173,16 @@ To add a target platform:
    platform boundary.
 6. Add platform contract and integration tests.
 
-To add an integration:
+To add an external integration:
 
 1. Implement IntegrationInterface, or InitializableIntegrationInterface
    when initialization is required.
 2. Give it a unique stable ID and explicit target support rules.
 3. Register it in the integrations list at the application composition root.
 4. Add its configuration under the same ID in integrations.php.
-5. Test supported and unsupported targets, configuration and lifecycle.
+5. Define only the adapter, mapping, binding or runtime contracts required
+   by the concrete integration scenario.
+6. Test supported and unsupported targets, configuration and lifecycle.
 
 Adding a platform must not require adding platform-specific conditions to
 universal domain models or universal artifact contracts. Registration of a
@@ -173,6 +200,19 @@ The integration registry and lifecycle are wired into bootstrap, but the
 initial registered-integrations list is empty. Therefore a package may use
 an empty integrations.php; a non-empty configuration must correspond to an
 integration registered at the composition root.
+
+The current Integration implementation is infrastructure only. It provides
+registration, compatibility checks, configuration validation and optional
+initialization. No concrete external integration is currently registered,
+and a complete Integration Data model, external mappings, bindings,
+connections and generator/runtime consumption contracts have not yet been
+specified or implemented.
+
+The architectural purpose of Integration Layer is established: it is the
+boundary for connecting Theme Core to external systems and extensions.
+Detailed modeling is deliberately deferred until concrete use cases are
+available. It must not be treated as the mechanism for supporting multiple
+target CMSs; that is the responsibility of Platform Providers.
 
 The platform version field is a constraint string. The initial provider
 recognizes a deliberately small set of WordPress constraints; a general
