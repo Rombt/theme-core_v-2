@@ -45,8 +45,14 @@ generation process. Content Model Definition may be needed while
 preparing the theme and its platform artifacts. Demo Content remains
 source site data and is not itself part of the generated theme.
 
-The exact package filesystem layout, package discovery and resolution,
-versioning, and package-loading implementation remain to be designed.
+The initial package contract is implemented: package.php provides the
+package configuration, including its optional ID and the map of domain
+configuration files. Content Configuration Package has dedicated
+discovery and loading mechanisms and reuses the existing Configuration
+Domain infrastructure.
+
+Reference resolution, versioning and any further package lifecycle
+mechanisms remain subject to separate design.
 
 --------------------------------------------------
 3. CONTENT MODEL DOMAIN
@@ -332,14 +338,15 @@ relationship to each other require separate decisions.
 The following matters remain open and must be addressed when the
 corresponding work is required:
 
-- the complete package filesystem layout, package discovery,
-  reference resolution and versioning;
-- the Content Configuration Package loader and its integration
-  into the theme-generation process;
+- reference resolution, package versioning and any additional
+  package lifecycle mechanisms;
+- integration of the Content Configuration Package into the
+  theme-generation process;
 - the concrete catalogue and implementations of Field Types,
   driven by actual Content Type requirements;
 - complete schemas for Page and other Content Types;
-- the detailed schema and validation of platform-extensions;
+- further platform-specific payload schemas and validation rules
+  beyond the implemented section and reference-integrity checks;
 - concrete Content Object instance format and field-value storage;
 - representation and validation of concrete relationships between
   object instances;
