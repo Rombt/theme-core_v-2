@@ -1,0 +1,112 @@
+THEME CORE V2
+CONTENT MODEL IMPLEMENTATION CONTRACTS
+
+Статус: РЕАЛИЗАЦИОННЫЕ КОНТРАКТЫ ЭТАПА 1
+Область: Content Configuration Package, Content Model, Field Types, Platform Extensions
+
+======================================================================
+1. CONTENT CONFIGURATION PACKAGE
+======================================================================
+
+Content Configuration Package является самостоятельным типом пакета и
+не реализует ThemePackageInterface. Он имеет собственные discovery и
+loader, поскольку Theme Package и Content Configuration Package имеют
+разные контракты и назначение.
+
+Пакет содержит package.php с конфигурацией:
+- id — необязательный строковый идентификатор; по умолчанию используется
+  имя каталога пакета;
+- domains — обязательная карта идентификаторов доменов и относительных
+  путей к PHP-файлам конфигурации.
+
+Каждый файл домена возвращает PHP-массив. Пути доменов разрешаются
+только внутри каталога пакета. Загрузка использует существующие
+ConfigurationDomain, DomainRegistration, DomainRegistry и
+DomainCollection.
+
+Обязательный домен — content-model. Домен platform-extensions
+необязателен.
+
+======================================================================
+2. CONTENT MODEL DOMAIN
+======================================================================
+
+ContentModelConfiguration хранит две независимые коллекции:
+- content_types;
+- relationships.
+
+Content Type и Field Definition идентифицируются ключами своих
+конфигурационных коллекций. Field Definition находится внутри
+Content Type и обязательно указывает type — идентификатор Field Type.
+Поле может задавать required и constraints.
+
+Relationship Definition идентифицируется ключом relationships и
+содержит:
+- source_type;
+- target_type;
+- cardinality: one-to-one, one-to-many, many-to-one или many-to-many;
+- required — необязательный bool, по умолчанию false.
+
+Валидация проверяет идентификаторы, структуру определений, доступность
+Field Type, допустимость constraints и ссылки Relationship на
+существующие Content Types.
+
+======================================================================
+3. FIELD TYPE CONTRACT
+======================================================================
+
+FieldTypeInterface определяет:
+- id(): string;
+- normalize(mixed): mixed — получение канонического представления;
+- validate(mixed): void — проверка значения в каноническом виде;
+- validateConstraints(array): void — проверка ограничений конкретного
+  Field Definition.
+
+FieldTypeRegistry обеспечивает регистрацию и разрешение реализаций по
+ID и отклоняет дублирующиеся либо некорректные идентификаторы.
+
+Field Type implementation является исполняемым кодом, предоставляемым
+Theme Core v2 или расширением. Content Configuration Package содержит
+только ссылки на ID типов и декларативные constraints; он не объявляет
+классы или исполняемый код.
+
+Каталог стандартных типов значений не фиксируется на этом этапе.
+Он формируется на основании требований первого реального Content Type
+и реализуется вместе с соответствующим этапом плана.
+
+======================================================================
+4. PLATFORM EXTENSIONS DOMAIN
+======================================================================
+
+PlatformExtensionsConfiguration имеет верхнеуровневую карту platforms,
+ключами которой являются идентификаторы целевых платформ.
+
+В каждом платформенном блоке могут присутствовать:
+- content_types — платформенные дополнения к Content Types;
+- fields — платформенные дополнения к полям, сгруппированные по
+  Content Type и Field ID;
+- relationships — платформенные дополнения к Relationship Definitions.
+
+Содержимое дополнений остаётся платформенно-специфичным и не входит
+в универсальную семантику Content Model. Домен проверяет структуру
+секций и идентификаторы. Integrity validator проверяет, что все ссылки
+указывают на определения, существующие в content-model.
+
+Платформенные дополнения не могут создавать или переопределять
+универсальные Content Types, Fields или Relationships.
+
+======================================================================
+5. VALIDATION AND RESPONSIBILITY
+======================================================================
+
+Domain validators проверяют каждый домен независимо. После загрузки
+пакета ContentConfigurationIntegrityValidator проверяет обязательность
+content-model и междоменные ссылки из platform-extensions.
+
+Валидация экземпляров Content Objects и значений полей не входит
+в этап 1. FieldTypeInterface предоставляет контракт для такой проверки,
+но применение его к данным будет реализовано при появлении модели
+экземпляров.
+
+Content Model не включает Composition, визуальные параметры,
+renderer state, CMS execution, Provisioning или Demo Content Import.
