@@ -196,7 +196,8 @@ the technical implementation.
 The following matters remain outside the scope of this concept:
 
 - complete filesystem structure and versioning of the content package;
-- package discovery, reference resolution and loading implementation;
+- reference resolution and package lifecycle beyond the implemented
+  discovery and loading contracts;
 - complete catalogue and implementations of Field Types;
 - complete schemas for individual Content Types;
 - detailed schema and validation of platform extensions;
@@ -209,5 +210,10 @@ The conceptual structure of Content Model, the responsibilities of
 Field Type and Field Definition, the Relationship model, and the
 separation between universal definitions and platform extensions
 have been agreed separately and are documented in the Content Data
-architecture document. Their implementation is not implied by this
-concept.
+architecture document. The initial Content Model, Field Type,
+Platform Extensions and Content Configuration Package contracts are
+implemented and documented separately in
+CONTENT MODEL IMPLEMENTATION CONTRACTS.txt. This document remains an
+architectural concept rather than an implementation specification.
+The remaining items above must not be treated as implemented until
+their corresponding work is completed and verified.
