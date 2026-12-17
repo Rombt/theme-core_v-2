@@ -48,6 +48,8 @@ final class ContentConfigurationPackageLoaderTest extends TestCase
             'content-model' => '../outside.php',
         ]);
 
+        file_put_contents($this->root . DIRECTORY_SEPARATOR . 'outside.php', "<?php return [];");
+
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('missing or outside the package directory');
 
@@ -84,7 +86,7 @@ final class ContentConfigurationPackageLoaderTest extends TestCase
         $configuration = var_export(['id' => 'sample-content', 'domains' => $domains], true);
         file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'package.php', "<?php return {$configuration};");
 
-        if (isset($domains['content-model'])) {
+        if (isset($domains['content-model']) && !str_starts_with($domains['content-model'], '..' . DIRECTORY_SEPARATOR)) {
             file_put_contents(
                 $packagePath . DIRECTORY_SEPARATOR . $domains['content-model'],
                 "<?php return ['content_types' => [], 'relationships' => []];",
