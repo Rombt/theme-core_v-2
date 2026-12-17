@@ -65,7 +65,7 @@ final readonly class PlatformExtensionsValidator implements DomainValidatorInter
             }
 
             foreach (($extension['relationships'] ?? []) as $relationshipId => $definition) {
-                $this->assertIdentifier($relationshipId, sprintf('Relationship in platform "%s"', $platformId));
+                $this->assertQualifiedRelationshipIdentifier($relationshipId, sprintf('Relationship in platform "%s"', $platformId));
                 if (!is_array($definition)) {
                     throw new InvalidArgumentException(sprintf('Platform extension "%s" Relationship "%s" must be an array.', $platformId, $relationshipId));
                 }
@@ -79,4 +79,11 @@ final readonly class PlatformExtensionsValidator implements DomainValidatorInter
             throw new InvalidArgumentException(sprintf('%s ID "%s" is invalid.', $kind, (string) $identifier));
         }
     }
+    private function assertQualifiedRelationshipIdentifier(string|int $identifier, string $kind): void
+    {
+        if (!is_string($identifier) || preg_match('/\A[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*\z/', $identifier) !== 1) {
+            throw new InvalidArgumentException(sprintf('%s ID "%s" must use the qualified form content-type.relationship.', $kind, (string) $identifier));
+        }
+    }
+
 }
