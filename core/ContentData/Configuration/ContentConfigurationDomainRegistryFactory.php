@@ -15,8 +15,11 @@ use Rombt\ThemeCore\ThemeConfiguration\Domains\PlatformExtensions\PlatformExtens
 
 final readonly class ContentConfigurationDomainRegistryFactory
 {
-    public function __construct(private FieldTypeRegistry $fieldTypes)
+    private FieldTypeRegistry $fieldTypes;
+
+    public function __construct(?FieldTypeRegistry $fieldTypes = null)
     {
+        $this->fieldTypes = $fieldTypes ?? FieldTypeRegistry::withBuiltIns();
     }
 
     public function create(): DomainRegistry

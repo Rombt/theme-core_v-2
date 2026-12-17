@@ -218,31 +218,49 @@ EntitiesValidator не содержит законченной валидаци�
 
 Работы:
 
-1. Определить Page как первый конкретный Content Type.
-2. Выделить универсальные свойства страницы и их типы.
-3. Определить обязательность и необязательность полей.
-4. Определить правила валидации значений.
-5. Определить идентичность страницы.
-6. Определить поддержку иерархии страниц и необходимые связи.
-7. Определить ссылки на другие объекты и медиа, если они нужны
-   для текущего сценария.
-8. Отделить универсальные свойства Page от платформенно-специфичных
-   свойств CMS.
-9. Проверить, что модель Page не содержит структуру композиции,
-   настройки renderer или детали генерации шаблонов.
+1. Реализовать Page как первый конкретный Content Type в домене
+   content-model.
+2. Описать универсальные поля title и content с типами string
+   и formatted_content.
+3. Зафиксировать обязательность: title — required=true,
+   content — required=false.
+4. Реализовать проверки Field Definitions и Relationship Definitions
+   средствами существующего Configuration Domain mechanism.
+5. Описать связь parent внутри Content Type page:
+   source_type=page, target_type=page, cardinality=many-to-one,
+   required=false.
+6. Не добавлять в Page slug, URL, status, author, published_at,
+   template, layout, SEO и другие CMS-specific или не согласованные
+   свойства.
+7. Не вводить отдельные глобальные реестры Field Definitions
+   или Relationships.
+8. Реализовать стандартные Field Types string и formatted_content.
+9. Проверить тестами конфигурацию Page, типы полей, ограничения
+   и связи.
+10. Обновить реализационные контракты Content Data.
 
 Ожидаемый результат:
 
-- определение Content Type Page;
-- схема его полей и связей;
-- правила валидации;
-- тесты модели Page.
+- Content Type page в домене content-model;
+- Field Definitions title и content;
+- Relationship parent;
+- стандартные Field Types string и formatted_content;
+- валидация и тесты конфигурационной модели;
+- актуализированная документация.
 
 Критерий завершения:
 
-Page описывается универсальной моделью Content Data и не требует
-WordPress-specific контракта для определения своей идентичности
-и универсальных свойств.
+Page описывается универсальной моделью Content Data, её поля и связи
+валидируются без WordPress-specific контракта.
+
+Граница этапа:
+
+Идентичность и хранение экземпляров Content Objects, проверка значений
+экземпляров, разрешение HTML-файлов относительно resource root,
+проверка containment/symlink, чтение HTML и применение build.strict
+относятся к этапу 3. На этапе 2 formatted_content фиксирует тип
+значения как относительный POSIX-путь к HTML-файлу и проверяет
+синтаксис такого пути.
 
 ЭТАП 3. КОНКРЕТНЫЕ ЭКЗЕМПЛЯРЫ СТРАНИЦ
 

@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT MODEL IMPLEMENTATION CONTRACTS
 
-Статус: РЕАЛИЗАЦИОННЫЕ КОНТРАКТЫ ЭТАПА 1
+Статус: ЭТАПЫ 1 И 2 — РЕАЛИЗАЦИЯ В GIT; ЛОКАЛЬНАЯ ПРОВЕРКА ЭТАПА 2 ОЖИДАЕТСЯ
 Область: Content Configuration Package, Content Model, Field Types, Platform Extensions
 
 ======================================================================
@@ -31,51 +31,122 @@ DomainCollection.
 2. CONTENT MODEL DOMAIN
 ======================================================================
 
-ContentModelConfiguration хранит две независимые коллекции:
-- content_types;
-- relationships.
+Content Configuration Package использует один домен content-model.
+Домен содержит коллекцию content_types. Отдельный глобальный реестр
+Relationships не создаётся.
 
-Content Type и Field Definition идентифицируются ключами своих
-конфигурационных коллекций. Field Definition находится внутри
-Content Type и обязательно указывает type — идентификатор Field Type.
-Поле может задавать required и constraints.
+Каждый Content Type содержит собственные коллекции:
+- fields — Field Definitions;
+- relationships — Relationship Definitions.
 
-Relationship Definition идентифицируется ключом relationships и
-содержит:
-- source_type;
-- target_type;
+Field Definition идентифицируется ключом внутри fields и обязательно
+указывает type — идентификатор Field Type. Поле может задавать required
+и constraints.
+
+Relationship Definition идентифицируется ключом внутри relationships
+своего Content Type и содержит:
+- source_type — должен совпадать с ID владеющего Content Type;
+- target_type — ID существующего Content Type;
 - cardinality: one-to-one, one-to-many, many-to-one или many-to-many;
 - required — необязательный bool, по умолчанию false.
 
+Для междоменных ссылок на Relationship используется квалифицированный
+идентификатор вида content-type.relationship, например page.parent.
+
 Валидация проверяет идентификаторы, структуру определений, доступность
-Field Type, допустимость constraints и ссылки Relationship на
-существующие Content Types.
+Field Type, допустимость constraints, соответствие source_type владельцу
+Relationship и существование target_type.
 
 ======================================================================
-3. FIELD TYPE CONTRACT
+3. PAGE CONTENT TYPE
 ======================================================================
 
-FieldTypeInterface определяет:
-- id(): string;
-- normalize(mixed): mixed — получение канонического представления;
-- validate(mixed): void — проверка значения в каноническом виде;
-- validateConstraints(array): void — проверка ограничений конкретного
-  Field Definition.
+Первый универсальный Content Type имеет ID page.
 
-FieldTypeRegistry обеспечивает регистрацию и разрешение реализаций по
-ID и отклоняет дублирующиеся либо некорректные идентификаторы.
+Его Field Definitions:
 
-Field Type implementation является исполняемым кодом, предоставляемым
-Theme Core v2 или расширением. Content Configuration Package содержит
-только ссылки на ID типов и декларативные constraints; он не объявляет
-классы или исполняемый код.
+- title:
+  type = string;
+  required = true;
+  constraints.min_length = 1.
 
-Каталог стандартных типов значений не фиксируется на этом этапе.
-Он формируется на основании требований первого реального Content Type
-и реализуется вместе с соответствующим этапом плана.
+- content:
+  type = formatted_content;
+  required = false.
+
+Relationship parent:
+
+- source_type = page;
+- target_type = page;
+- cardinality = many-to-one;
+- required = false.
+
+Page не содержит CMS-specific полей, URL, slug, статуса публикации,
+автора, даты публикации, шаблона, layout или SEO-параметров.
+Идентичность экземпляров Content Object не входит в этот этап.
+
+Пример content-model.php:
+
+    return [
+        'content_types' => [
+            'page' => [
+                'fields' => [
+                    'title' => [
+                        'type' => 'string',
+                        'required' => true,
+                        'constraints' => ['min_length' => 1],
+                    ],
+                    'content' => [
+                        'type' => 'formatted_content',
+                        'required' => false,
+                    ],
+                ],
+                'relationships' => [
+                    'parent' => [
+                        'source_type' => 'page',
+                        'target_type' => 'page',
+                        'cardinality' => 'many-to-one',
+                        'required' => false,
+                    ],
+                ],
+            ],
+        ],
+    ];
 
 ======================================================================
-4. PLATFORM EXTENSIONS DOMAIN
+4. BUILT-IN FIELD TYPES
+======================================================================
+
+FieldTypeInterface остаётся контрактом для исполняемых реализаций типов.
+FieldTypeRegistry регистрирует реализации по ID.
+
+На этапе Page вводятся стандартные Field Types:
+
+string:
+- принимает строковые значения;
+- отклоняет пустые строки и строки из пробелов;
+- поддерживает constraint min_length (неотрицательное целое);
+- не вводит произвольный максимальный размер.
+
+formatted_content:
+- значение — относительный POSIX-путь к HTML-файлу;
+- путь должен быть непустым и иметь расширение .html;
+- абсолютные пути, Windows-пути, обратные слеши, NUL и сегменты
+  пустые, "." и ".." запрещены;
+- constraints не поддерживаются.
+
+FieldTypeRegistry::withBuiltIns() создаёт реестр стандартных типов.
+Content Configuration Domain Registry использует его по умолчанию,
+если пользовательский FieldTypeRegistry не передан явно.
+
+Фактическое разрешение пути относительно resource root пакета,
+проверка containment (включая symlink), чтение HTML и применение
+build.strict выполняются при обработке значений Content Objects.
+Это относится к этапу 3, когда вводится модель экземпляров.
+HTML передаётся без парсинга, очистки, нормализации и преобразования.
+
+======================================================================
+5. PLATFORM EXTENSIONS DOMAIN
 ======================================================================
 
 PlatformExtensionsConfiguration имеет верхнеуровневую карту platforms,
@@ -86,27 +157,28 @@ PlatformExtensionsConfiguration имеет верхнеуровневую кар
 - fields — платформенные дополнения к полям, сгруппированные по
   Content Type и Field ID;
 - relationships — платформенные дополнения к Relationship Definitions.
+  Ключ Relationship указывается как квалифицированный ID, например
+  page.parent.
 
 Содержимое дополнений остаётся платформенно-специфичным и не входит
-в универсальную семантику Content Model. Домен проверяет структуру
-секций и идентификаторы. Integrity validator проверяет, что все ссылки
-указывают на определения, существующие в content-model.
+в универсальную семантику Content Model. Integrity validator проверяет,
+что все ссылки указывают на определения, существующие в content-model.
 
 Платформенные дополнения не могут создавать или переопределять
 универсальные Content Types, Fields или Relationships.
 
 ======================================================================
-5. VALIDATION AND RESPONSIBILITY
+6. VALIDATION AND RESPONSIBILITY
 ======================================================================
 
 Domain validators проверяют каждый домен независимо. После загрузки
 пакета ContentConfigurationIntegrityValidator проверяет обязательность
 content-model и междоменные ссылки из platform-extensions.
 
-Валидация экземпляров Content Objects и значений полей не входит
-в этап 1. FieldTypeInterface предоставляет контракт для такой проверки,
-но применение его к данным будет реализовано при появлении модели
-экземпляров.
+Проверка значений выполняется Field Type после normalize(). Политика
+обязательности поля относится к модели экземпляра и проверяется при
+валидации Content Object; наличие required в Field Definition само по
+себе не означает, что конфигурационный валидатор проверяет значения.
 
 Content Model не включает Composition, визуальные параметры,
 renderer state, CMS execution, Provisioning или Demo Content Import.

@@ -35,6 +35,14 @@ final readonly class FieldTypeRegistry
         $this->types = $registered;
     }
 
+    public static function withBuiltIns(): self
+    {
+        return new self([
+            new StringFieldType(),
+            new FormattedContentFieldType(),
+        ]);
+    }
+
     public function has(string $id): bool
     {
         return isset($this->types[$id]);

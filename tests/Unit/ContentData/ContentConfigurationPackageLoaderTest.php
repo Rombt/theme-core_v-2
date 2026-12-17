@@ -89,7 +89,7 @@ final class ContentConfigurationPackageLoaderTest extends TestCase
         if (isset($domains['content-model']) && !str_starts_with($domains['content-model'], '..' . DIRECTORY_SEPARATOR)) {
             file_put_contents(
                 $packagePath . DIRECTORY_SEPARATOR . $domains['content-model'],
-                "<?php return ['content_types' => [], 'relationships' => []];",
+                "<?php return ['content_types' => []];",
             );
         }
 

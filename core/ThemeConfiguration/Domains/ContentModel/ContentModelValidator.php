@@ -44,7 +44,7 @@ final readonly class ContentModelValidator implements DomainValidatorInterface
                 throw new InvalidArgumentException(sprintf('Content Type "%s" must be an array.', $typeId));
             }
 
-            $this->assertAllowedKeys($type, ['fields'], sprintf('Content Type "%s"', $typeId));
+            $this->assertAllowedKeys($type, ['fields', 'relationships'], sprintf('Content Type "%s"', $typeId));
 
             $fields = $type['fields'] ?? [];
             if (!is_array($fields)) {
@@ -58,11 +58,7 @@ final readonly class ContentModelValidator implements DomainValidatorInterface
                     throw new InvalidArgumentException(sprintf('Field "%s.%s" must be an array.', $typeId, $fieldId));
                 }
 
-                $this->assertAllowedKeys(
-                    $field,
-                    ['type', 'required', 'constraints'],
-                    sprintf('Field "%s.%s"', $typeId, $fieldId),
-                );
+                $this->assertAllowedKeys($field, ['type', 'required', 'constraints'], sprintf('Field "%s.%s"', $typeId, $fieldId));
 
                 $fieldType = $field['type'] ?? null;
                 if (!is_string($fieldType) || $fieldType === '') {
@@ -71,7 +67,7 @@ final readonly class ContentModelValidator implements DomainValidatorInterface
 
                 $typeImplementation = $this->fieldTypes->get($fieldType);
 
-                if (isset($field['required']) && !is_bool($field['required'])) {
+                if (array_key_exists('required', $field) && !is_bool($field['required'])) {
                     throw new InvalidArgumentException(sprintf('Field "%s.%s" required must be bool.', $typeId, $fieldId));
                 }
 
@@ -82,40 +78,45 @@ final readonly class ContentModelValidator implements DomainValidatorInterface
 
                 $typeImplementation->validateConstraints($constraints);
             }
-        }
 
-        foreach ($configuration->relationships() as $relationshipId => $relationship) {
-            $this->assertIdentifier($relationshipId, 'Relationship');
-
-            if (!is_array($relationship)) {
-                throw new InvalidArgumentException(sprintf('Relationship "%s" must be an array.', $relationshipId));
+            $relationships = $type['relationships'] ?? [];
+            if (!is_array($relationships)) {
+                throw new InvalidArgumentException(sprintf('Relationships of Content Type "%s" must be an array.', $typeId));
             }
 
-            $this->assertAllowedKeys(
-                $relationship,
-                ['source_type', 'target_type', 'cardinality', 'required'],
-                sprintf('Relationship "%s"', $relationshipId),
-            );
+            foreach ($relationships as $relationshipId => $relationship) {
+                $this->assertIdentifier($relationshipId, sprintf('Relationship in Content Type "%s"', $typeId));
 
-            $source = $relationship['source_type'] ?? null;
-            $target = $relationship['target_type'] ?? null;
-            $cardinality = $relationship['cardinality'] ?? null;
-            $required = $relationship['required'] ?? false;
+                if (!is_array($relationship)) {
+                    throw new InvalidArgumentException(sprintf('Relationship "%s.%s" must be an array.', $typeId, $relationshipId));
+                }
 
-            if (!is_string($source) || !isset($contentTypes[$source])) {
-                throw new InvalidArgumentException(sprintf('Relationship "%s" references an unknown source Content Type.', $relationshipId));
-            }
+                $this->assertAllowedKeys(
+                    $relationship,
+                    ['source_type', 'target_type', 'cardinality', 'required'],
+                    sprintf('Relationship "%s.%s"', $typeId, $relationshipId),
+                );
 
-            if (!is_string($target) || !isset($contentTypes[$target])) {
-                throw new InvalidArgumentException(sprintf('Relationship "%s" references an unknown target Content Type.', $relationshipId));
-            }
+                $source = $relationship['source_type'] ?? null;
+                $target = $relationship['target_type'] ?? null;
+                $cardinality = $relationship['cardinality'] ?? null;
+                $required = $relationship['required'] ?? false;
 
-            if (!is_string($cardinality) || !in_array($cardinality, self::CARDINALITIES, true)) {
-                throw new InvalidArgumentException(sprintf('Relationship "%s" has an unsupported cardinality.', $relationshipId));
-            }
+                if ($source !== $typeId) {
+                    throw new InvalidArgumentException(sprintf('Relationship "%s.%s" source_type must match its owning Content Type.', $typeId, $relationshipId));
+                }
 
-            if (!is_bool($required)) {
-                throw new InvalidArgumentException(sprintf('Relationship "%s" required must be bool.', $relationshipId));
+                if (!is_string($target) || !isset($contentTypes[$target])) {
+                    throw new InvalidArgumentException(sprintf('Relationship "%s.%s" references an unknown target Content Type.', $typeId, $relationshipId));
+                }
+
+                if (!is_string($cardinality) || !in_array($cardinality, self::CARDINALITIES, true)) {
+                    throw new InvalidArgumentException(sprintf('Relationship "%s.%s" has an unsupported cardinality.', $typeId, $relationshipId));
+                }
+
+                if (!is_bool($required)) {
+                    throw new InvalidArgumentException(sprintf('Relationship "%s.%s" required must be bool.', $typeId, $relationshipId));
+                }
             }
         }
     }

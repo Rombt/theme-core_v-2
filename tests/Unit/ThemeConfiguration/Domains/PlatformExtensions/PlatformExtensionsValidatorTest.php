@@ -18,15 +18,19 @@ final class PlatformExtensionsValidatorTest extends TestCase
 {
     public function testAcceptsPlatformExtensionsReferencingExistingModelElements(): void
     {
-        $model = new ContentModelConfiguration(
-            ['page' => ['fields' => ['title' => ['type' => 'text']]]],
-            ['parent' => ['source_type' => 'page', 'target_type' => 'page', 'cardinality' => 'many-to-one']],
-        );
+        $model = new ContentModelConfiguration([
+            'page' => [
+                'fields' => ['title' => ['type' => 'string']],
+                'relationships' => [
+                    'parent' => ['source_type' => 'page', 'target_type' => 'page', 'cardinality' => 'many-to-one'],
+                ],
+            ],
+        ]);
         $extensions = new PlatformExtensionsConfiguration([
             'wordpress' => [
                 'content_types' => ['page' => ['native_type' => 'page']],
                 'fields' => ['page' => ['title' => ['native_name' => 'post_title']]],
-                'relationships' => ['parent' => ['native_relation' => 'hierarchical']],
+                'relationships' => ['page.parent' => ['native_relation' => 'hierarchical']],
             ],
         ]);
 
@@ -72,7 +76,7 @@ final class PlatformExtensionsValidatorTest extends TestCase
         $domains = new DomainCollection([
             new ConfigurationDomain(
                 new DomainId('content-model'),
-                new ContentModelConfiguration([], []),
+                new ContentModelConfiguration([]),
             ),
             new ConfigurationDomain(
                 new DomainId('platform-extensions'),
