@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit\\ContentData;
+namespace Tests\Unit\ContentData;
 
-use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackageDiscovery;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageDiscovery;
 use RuntimeException;
 
 final class ContentConfigurationPackageDiscoveryTest extends TestCase

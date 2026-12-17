@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit\\ContentData;
+namespace Tests\Unit\ContentData;
 
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationDomainRegistryFactory;
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationIntegrityValidator;
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackageDiscovery;
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackageLoader;
-use Rombt\\ThemeCore\\ContentData\\FieldTypes\\FieldTypeRegistry;
-use Rombt\\ThemeCore\\ThemeConfiguration\\DomainId;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationDomainRegistryFactory;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationIntegrityValidator;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageDiscovery;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageLoader;
+use Rombt\ThemeCore\ContentData\FieldTypes\FieldTypeRegistry;
+use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use RuntimeException;
 
 final class ContentConfigurationPackageLoaderTest extends TestCase
@@ -75,7 +75,7 @@ final class ContentConfigurationPackageLoaderTest extends TestCase
     }
 
     /** @param array<string, string> $domains */
-    private function createPackage(array $domains): \\Rombt\\ThemeCore\\ContentData\\Configuration\\DiscoveredContentConfigurationPackage
+    private function createPackage(array $domains): \Rombt\ThemeCore\ContentData\Configuration\DiscoveredContentConfigurationPackage
     {
         $packagePath = $this->root . DIRECTORY_SEPARATOR . 'sample';
         mkdir($packagePath);
