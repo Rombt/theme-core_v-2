@@ -17,6 +17,11 @@ final readonly class PlatformExtensionsConfiguration implements ConfigurationDom
     /** @param array<string, mixed> $configuration */
     public static function fromArray(array $configuration): self
     {
+        $unknown = array_diff(array_keys($configuration), ['platforms']);
+        if ($unknown !== []) {
+            throw new InvalidArgumentException(sprintf('Unknown Platform Extensions key "%s".', (string) reset($unknown)));
+        }
+
         if (!array_key_exists('platforms', $configuration) || !is_array($configuration['platforms'])) {
             throw new InvalidArgumentException('Platform Extensions field "platforms" must be an array.');
         }

@@ -28,6 +28,15 @@ final readonly class PlatformExtensionsValidator implements DomainValidatorInter
                 throw new InvalidArgumentException(sprintf('Platform extension "%s" must be an array.', $platformId));
             }
 
+            $unknownSections = array_diff(array_keys($extension), ['content_types', 'fields', 'relationships']);
+            if ($unknownSections !== []) {
+                throw new InvalidArgumentException(sprintf(
+                    'Platform extension "%s" contains unsupported section "%s".',
+                    $platformId,
+                    (string) reset($unknownSections),
+                ));
+            }
+
             foreach (['content_types', 'fields', 'relationships'] as $section) {
                 if (array_key_exists($section, $extension) && !is_array($extension[$section])) {
                     throw new InvalidArgumentException(sprintf('Platform extension "%s" section "%s" must be an array.', $platformId, $section));

@@ -41,6 +41,32 @@ final class PlatformExtensionsValidatorTest extends TestCase
         self::assertTrue(true);
     }
 
+    public function testRejectsUnknownTopLevelConfigurationKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown Platform Extensions key "unexpected".');
+
+        PlatformExtensionsConfiguration::fromArray([
+            'platforms' => [],
+            'unexpected' => [],
+        ]);
+    }
+
+    public function testRejectsUnknownPlatformExtensionSection(): void
+    {
+        $domain = new ConfigurationDomain(
+            new DomainId('platform-extensions'),
+            new PlatformExtensionsConfiguration([
+                'wordpress' => ['unsupported' => []],
+            ]),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('contains unsupported section "unsupported"');
+
+        (new PlatformExtensionsValidator())->validate($domain);
+    }
+
     public function testRejectsReferenceToUnknownContentType(): void
     {
         $domains = new DomainCollection([

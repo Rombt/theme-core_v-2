@@ -657,14 +657,30 @@ Constitution и актуальными контрактами целевой п�
 - Composition, Compiler Pipeline, Platform Mapping,
   Provisioning и Demo Content Import.
 
-Тесты для FieldTypeRegistry, ContentModelValidator и
-PlatformExtensionsValidator добавлены. До запуска PHPUnit и проверки
-полного набора регрессий этап не считается закрытым.
+Тесты добавлены для:
+- FieldTypeRegistry;
+- ContentModelValidator;
+- PlatformExtensionsValidator;
+- Content Configuration Package Discovery;
+- Content Configuration Package Loader.
 
-Следующий шаг — выполнить локальную проверку PHP-кода, запустить
-новые тесты и полный набор Unit tests. После устранения найденных
-ошибок зафиксировать фактический результат проверки и отдельно
-подтвердить завершение Этапа 1.
+Для Platform Extensions проверяются неизвестные ключи верхнего уровня
+и неизвестные секции платформенного расширения.
+
+До последнего дополнения локально успешно выполнены:
+- tests/Unit/ContentData — 4 теста, 6 assertions;
+- ContentModel — 3 теста, 3 assertions;
+- PlatformExtensions — 2 теста, 2 assertions;
+- полный Unit suite — 159 тестов, 333 assertions, 1 skipped;
+- git diff --check — без замечаний;
+- composer validate — composer.json валиден; единственное предупреждение
+  относится к отсутствующему полю license.
+
+Новые тесты Discovery, Loader и дополнительных проверок Platform
+Extensions добавлены после этого запуска. Их выполнение и повторный
+запуск полного Unit suite остаются обязательной локальной проверкой.
+Этап 1 не считается закрытым до получения этих результатов и отдельного
+подтверждения завершения.
 
 Этапы 2 и далее остаются самостоятельными задачами и не входят
 в текущую реализацию.
