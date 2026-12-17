@@ -49,22 +49,40 @@ The content package provides for two main groups of data.
 
 3.1. Content Model Definition
 
-Contains definitions of the structures and data types required by the
-theme.
+Contains the CMS-independent definitions of the structures and data
+types required by the content.
 
-Depending on the target CMS, these may include:
+The agreed conceptual structure includes:
+- Content Types;
+- Field Definitions within Content Types;
+- Field Types referenced by Field Definitions;
+- Relationships between Content Types.
 
-- content object types;
-- post types;
-- taxonomies and classifications;
-- field definitions and field types;
-- relationships between content objects;
-- other elements required by the content model.
+The Content Model Domain is represented separately from concrete
+Demo Content. Its top-level configuration collections are
+content_types and relationships. Content Types contain their fields;
+each Field Definition references a Field Type through its type
+identifier.
 
-These definitions must take the characteristics of the target CMS into
-account.
+The universal model must not copy the internal data model of a
+particular CMS. The concrete Field Type catalogue and complete
+schemas for individual Content Types remain subject to further
+design based on actual requirements.
 
-3.2. Demo Content
+3.2. Platform Extensions
+
+Platform-specific additions and constraints are kept separately from
+the universal Content Model, in the platform-extensions
+Configuration Domain. These extensions may refer to Content Type,
+field and Relationship identifiers, but must not change the
+semantics of the universal model.
+
+The corresponding Platform Provider interprets these extensions
+and maps the universal model to the target CMS. CMS-specific
+representation and implementation details do not belong in the
+universal Content Model contracts.
+
+3.3. Demo Content
 
 Contains source data intended to populate the demo site.
 
@@ -177,14 +195,19 @@ the technical implementation.
 
 The following matters remain outside the scope of this concept:
 
-- structure and format of the content configuration package;
-- mechanism for defining content types and field schemas;
-- mechanism for linking theme and content packages;
-- rules for platform-specific mapping of the content model;
-- specific formats for demo content;
+- complete filesystem structure and versioning of the content package;
+- package discovery, reference resolution and loading implementation;
+- complete catalogue and implementations of Field Types;
+- complete schemas for individual Content Types;
+- detailed schema and validation of platform extensions;
+- concrete Demo Content format;
 - architecture and executor of the import process;
 - mechanism for starting the import after theme installation;
 - updating, repeated import and data conflict handling.
 
-These matters are subject to separate consideration in subsequent
-design stages.
+The conceptual structure of Content Model, the responsibilities of
+Field Type and Field Definition, the Relationship model, and the
+separation between universal definitions and platform extensions
+have been agreed separately and are documented in the Content Data
+architecture document. Their implementation is not implied by this
+concept.

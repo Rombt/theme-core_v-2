@@ -4,206 +4,349 @@ CONTENT DATA
 
 1. PURPOSE AND SCOPE
 
-Content Data describes the content used to populate a website with
-information and provide the data that its presentations display.
+Content Data describes the content structures and source values used
+by a generated website and its presentations.
 
-Content is distinct from:
+Content Data is distinct from:
 - Composition, which defines the structure and arrangement of
   presentation elements;
-- Foundation, which defines the capabilities and design foundations
-  used by those elements;
+- Foundation and design systems, which define capabilities and visual
+  foundations;
 - Configuration, which selects and configures system behavior;
 - Runtime Data, which represents state created or maintained while
   the site is running.
 
-Content Data describes content and its meaning. It does not define
-page composition, visual architecture or runtime rendering.
+Content Data describes what the content is and what data it contains.
+It does not define page composition, visual architecture or runtime
+rendering.
 
 --------------------------------------------------
 2. CONTENT CONFIGURATION PACKAGE
 --------------------------------------------------
 
 Content Data is supplied through a separate Content Configuration
-Package. It is not embedded in or owned by the theme configuration
-package.
+Package. It is not embedded in or owned by the Theme Configuration
+Package. The Theme Configuration Package references the Content
+Configuration Package intended to be used with the theme.
 
-The theme configuration package contains a reference to the Content
-Configuration Package that is intended to be used with the theme.
+The Content Configuration Package has three logical areas:
 
-The Content Configuration Package has at least two groups:
+- Content Model Definition, represented by the content-model
+  Configuration Domain;
+- platform-specific additions and constraints, represented separately
+  by the platform-extensions Configuration Domain;
+- Demo Content, containing concrete source content objects and values.
 
-2.1. CONTENT MODEL DEFINITION
+These areas have different responsibilities and must not be merged
+into one model.
 
-Describes the structures and data types required by the content and
-the generated theme.
+The Content Configuration Package is a full input to the theme
+generation process. Content Model Definition may be needed while
+preparing the theme and its platform artifacts. Demo Content remains
+source site data and is not itself part of the generated theme.
 
-Depending on the project, this may define:
-- content object types;
-- post or other record types;
-- taxonomies and classifications;
-- fields and field types;
-- relationships between content objects;
-- other structures required by the content model.
-
-The exact definition mechanism, schema format and package structure
-remain to be designed.
-
-2.2. DEMO CONTENT
-
-Contains the actual sample data intended to populate a demonstration
-site, for example:
-- posts and pages;
-- product records and descriptions;
-- images and other media;
-- prices and product characteristics;
-- categories and manufacturers;
-- comments and reviews;
-- other data required to demonstrate the theme.
-
-Demo content is site data, not theme data.
+The exact package filesystem layout, package discovery and resolution,
+versioning, and package-loading implementation remain to be designed.
 
 --------------------------------------------------
-3. PLATFORM INDEPENDENCE
+3. CONTENT MODEL DOMAIN
 --------------------------------------------------
 
-The content package is intended to be prepared once and reused when
-generating themes for different target CMS platforms, including
-WordPress, Shopify and OpenCart.
+3.1. RESPONSIBILITY
 
-The content model must express the required content structures without
-being merely a copy of one CMS's internal data model.
+Content Model describes the universal structure of content objects.
+It defines:
+- Content Types;
+- Field Definitions within Content Types;
+- the Field Types referenced by Field Definitions;
+- Relationships between Content Types.
 
-At the same time, the design must account for differences between
-platforms. A content structure or field may have different native
-representations, constraints or capabilities on different CMS
-platforms.
+Content Model does not contain concrete Content Object instances or
+their field values.
 
-The target platform's capabilities and platform-specific generation
-or mapping responsibilities belong to the Platform Provider boundary.
-The Content Data model must not assume that every CMS stores or
-manages content in the same way.
+3.2. CONTENT TYPES AND FIELD DEFINITIONS
 
-The CMS remains responsible for its native content storage, editing
-workflows, permissions and runtime APIs.
+A Content Type describes a kind of Content Object.
+
+A Content Type is identified by its key in the content_types collection.
+A Field Definition is identified by its key in the fields collection
+of its Content Type.
+
+Each Content Type contains a fields collection. Each Field Definition
+references a Field Type through its required type identifier.
+
+Conceptual configuration shape:
+
+    return [
+        'content_types' => [
+            'page' => [
+                'fields' => [
+                    'title' => [
+                        'type' => '...',
+                    ],
+                ],
+            ],
+        ],
+        'relationships' => [],
+    ];
+
+The example illustrates the agreed structure only. The concrete
+Field Type identifiers and complete schemas for individual Content
+Types have not been approved.
+
+3.3. FIELD TYPE CONTRACT
+
+A Field Type defines the semantics of a field value and the universal
+requirements for its representation.
+
+A Field Type is responsible for:
+- defining the semantics of the value;
+- defining requirements for the value's representation;
+- validating the general correctness of the value;
+- normalizing the value;
+- transforming the value into the agreed universal representation.
+
+A Field Definition describes a particular field and may specify
+additional constraints for that field.
+
+Responsibilities are separated as follows:
+- Field Type validates the general correctness of the value;
+- Field Definition supplies additional field-specific constraints;
+- Content Model Validator validates the configuration and checks
+  compatibility between the constraints and the referenced Field Type.
+
+Additional Field Type parameters are optional. Their allowed names,
+meaning and validation rules are defined by the corresponding
+Field Type. Parameters are supplied through the Field Definition.
+Unknown or incompatible parameters are configuration errors.
+
+Standard Field Type implementations are provided by Theme Core v2.
+Additional implementations may be supplied by extensions. All
+implementations follow one common Field Type contract.
+
+A Content Configuration Package may reference available Field Types,
+but it cannot declare new Field Type implementations or executable
+logic. The Field Type registry and resolution mechanism are
+infrastructure responsibilities of Theme Core v2; a separate
+Configuration Domain for the registry is not introduced.
+
+The concrete catalogue of Field Types is intentionally not fixed
+as part of this conceptual contract. It must be determined from
+actual Content Type requirements.
+
+3.4. RELATIONSHIPS
+
+A Relationship Definition describes an allowed relationship between
+instances of Content Types. Relationships are independent of
+Field Definitions and are not a kind of field.
+
+A Relationship Definition is identified by its key in the
+relationships collection. It is declared once and contains:
+- source_type — the source Content Type;
+- target_type — the target Content Type;
+- cardinality — the allowed multiplicity from source to target;
+- required — whether the relationship is required for the source
+  object; false by default.
+
+The agreed cardinality values are:
+- one-to-one;
+- one-to-many;
+- many-to-one;
+- many-to-many.
+
+The source_type and target_type values must reference Content Types
+declared in content_types. Unknown types and unsupported cardinality
+values are configuration errors.
+
+A Relationship may connect objects of the same Content Type.
+The reverse direction is derived from the one definition and is not
+declared as a separate Relationship.
+
+Additional Relationship parameters are optional. They may be used
+only where a concrete Relationship-specific mechanism defines their
+allowed structure and meaning. Unknown or incompatible parameters
+are configuration errors. No separate extensible runtime
+implementation registry for Relationships is introduced by this
+decision.
+
+A Relationship Definition describes an allowed kind of relationship;
+it is not the concrete relationship between two object instances.
+Validation of concrete object references and object-level constraints
+belongs to the later model of Content Object instances.
+
+3.5. CONTENT OBJECT IDENTITY AND RELATIONSHIP REFERENCES
+
+A Content Object has a stable object_id unique within its
+Content Configuration Package. Its full identity is the combination
+of package_id and object_id.
+
+Concrete relationships between objects refer to this package-scoped
+identity. CMS identifiers, URLs and slugs are not the universal
+identity of a Content Object.
+
+At this stage, relationships are limited to objects belonging to the
+same Content Configuration Package. Cross-package relationships are
+not supported.
+
+3.6. BASE CONTENT TYPES USED TO CHECK THE MODEL
+
+The following types were selected as the baseline examples for
+checking the universal model:
+- Page;
+- Post;
+- Product;
+- Category;
+- Tag;
+- Media.
+
+This list is a baseline for architectural validation, not a complete
+approved catalogue of Content Types or their schemas.
+
+The conceptual check considered examples such as:
+- Page: title and content;
+- Post: title, content and publication date;
+- Product: name, description and price;
+- Category and Tag: name and, where needed, description;
+- Media: resource reference, title and alternative text.
+
+These examples do not approve concrete Field Type identifiers or
+complete field definitions. The model must allow values with
+different semantics, including formatted content, monetary values
+and references to media resources, without introducing CMS-specific
+contracts.
 
 --------------------------------------------------
-4. USING CONTENT DATA WHEN GENERATING A THEME
+4. PLATFORM EXTENSIONS AND PLATFORM INDEPENDENCE
 --------------------------------------------------
 
-Theme Core v2 uses the content package referenced by the theme package
-to understand the content model that the generated theme is expected
-to work with.
+The content-model domain contains only CMS-independent definitions.
 
-This may require the compiler to:
-- obtain and interpret the content model definition;
-- account for object types, fields and relationships;
-- account for the content model when resolving presentation inputs;
-- select or generate artifacts appropriate to the target platform;
-- diagnose content-model requirements that the target platform
-  cannot support.
+Platform-specific additions and constraints are kept in the separate
+platform-extensions domain. Such extensions may refer to identifiers
+of Content Types, fields and Relationships, but must not change the
+semantics of the universal model.
 
-The precise processing stages and contracts remain to be designed.
+The corresponding Platform Provider interprets platform extensions
+and maps universal values and relationships to or from the target
+CMS representation where required.
 
-Demo content itself is not part of the generated theme and must not
-be treated as theme configuration or as ordinary theme artifacts.
+Field Type defines the universal meaning, representation,
+normalization and validation of a value. Platform Provider handles
+the target-CMS-specific representation and conversion.
+
+Relationship defines the universal meaning and allowed multiplicity
+of a relationship. Platform Provider handles its implementation
+using the capabilities and native mechanisms of the target CMS.
+
+CMS-specific restrictions and implementation details do not belong
+in universal Content Model contracts.
 
 --------------------------------------------------
-5. CONTENT AND COMPOSITION
+5. CONFIGURATION DOMAIN INTEGRATION
+--------------------------------------------------
+
+Content Model and platform extensions are represented as separate
+Configuration Domains in the Content Configuration Package:
+- content-model;
+- platform-extensions.
+
+The existing Configuration Domains infrastructure should be reused
+where its responsibilities match the new package:
+- DomainRegistration;
+- DomainRegistry;
+- ConfigurationDomain;
+- DomainCollection;
+- existing domain loading and validation principles.
+
+The Content Configuration Package remains a distinct package type.
+The existing PackageLoader is designed around ThemePackageInterface
+and must not be assumed to load a different package type directly.
+A content-package loading mechanism must preserve the existing
+domain-registration and validation approach without creating a
+parallel domain infrastructure.
+
+Theme Configuration Package and Content Configuration Package
+retain their own package identities and domain collections. They
+are loaded as inputs to the same theme-generation process, and their
+relevant results are made available to the components that consume
+them.
+
+--------------------------------------------------
+6. EXISTING ENTITIES DOMAIN
+--------------------------------------------------
+
+The existing Entities Domain is not adopted as the Content Model
+Domain and is not automatically refactored into it.
+
+The Content Model Domain is designed as an independent domain with
+its own explicit contracts.
+
+The existing Entities Domain remains in the code for now. Its
+eventual removal or modification requires a separate complete check
+for consumers and dependencies. The current decision does not claim
+that all possible consumers have already been ruled out.
+
+--------------------------------------------------
+7. CONTENT DATA AND COMPOSITION
 --------------------------------------------------
 
 Content Data and Composition are separate concerns.
 
+Content Data describes content structures and source values.
 Composition describes where and how presentation elements are arranged.
-Content Data supplies the information those elements display.
 
-The contract that connects content model elements and content values
-to composition instances, fields and slots must be defined separately.
+The following are separate relationships and must not be confused:
+- Page-to-Composition Assignment associates a page with a Composition;
+- Content-to-Composition Mapping supplies content values to the
+  inputs and slots of a Composition;
+- Relationships connect Content Object instances according to
+  Relationship Definitions in Content Model.
 
-This mapping must not be confused with platform mapping:
-- Content-to-Composition mapping connects content to presentation
-  structures.
-- Platform mapping determines how the content model and its data
-  are represented or accessed on a target CMS.
-
-Neither mapping contract is defined by this document.
-
---------------------------------------------------
-6. DEMO CONTENT IMPORT
---------------------------------------------------
-
-Preparing and importing demo content is separate from generating
-the theme.
-
-Theme Core v2 must provide for preparing the means required to import
-the demo content into the target CMS. The buyer of a commercial theme
-must be able to import the supplied demo content and obtain a site
-that closely resembles the author's demonstration.
-
-Import preparation must account for:
-- the content model definition;
-- the supplied demo content;
-- the capabilities and native mechanisms of the target CMS.
-
-Different CMS platforms may require different mechanisms for creating
-objects, uploading media, establishing relationships and importing
-data. A common source content package does not imply identical
-platform import procedures.
-
-The owner, lifecycle, execution environment and entrypoint of the
-import process are not yet decided. Neither is the relationship between
-demo content import and the existing Provisioning concepts. They must
-not be assumed to be the same mechanism without a separate decision.
+Content Model does not include:
+- Composition or visual presentation structure;
+- visual parameters or styles;
+- renderer state;
+- execution of operations against a CMS;
+- concrete Content Object instances and their field values;
+- Demo Content Import or Provisioning Execution.
 
 --------------------------------------------------
-7. RELATIONSHIP WITH OTHER DOMAINS
+8. DEMO CONTENT AND EXTERNAL EXECUTION
 --------------------------------------------------
 
-Content Data:
-- describes content structures and source content data;
-- is delivered through a separate content configuration package;
-- does not define page composition or visual design;
-- does not itself execute operations against a CMS.
+Demo Content contains concrete source objects and their values.
+It is separate from Content Model Definition.
 
-Composition:
-- defines presentation structure;
-- requires a separately defined mapping to content.
+Theme Core v2 may use Content Model Definition while generating
+the theme and preparing platform-specific artifacts. This does not
+mean that the compiler creates or changes content in a running CMS.
 
-Platform Provider:
-- supplies target-CMS-specific capabilities and implementations;
-- accounts for native content structures and platform-specific
-  representations required by generated artifacts.
-
-Integration Layer:
-- remains responsible for integrations with external systems,
-  extensions, APIs and ecosystem tools;
-- is not a parallel CMS adapter layer and does not replace the
-  Platform Provider responsibility for target CMS support.
-
-Provisioning:
-- describes a separate set of declarations and execution concerns;
-- must not be assumed to own the content package or demo import
-  process until their relationship is explicitly designed.
+Demo Content Import and Provisioning Execution remain separate
+external concerns. Their owners, lifecycle, entrypoints and exact
+relationship to each other require separate decisions.
 
 --------------------------------------------------
-8. OPEN DESIGN QUESTIONS
+9. OPEN DESIGN AND IMPLEMENTATION QUESTIONS
 --------------------------------------------------
 
-The following matters remain open and require separate decisions:
+The following matters remain open and must be addressed when the
+corresponding work is required:
 
-- exact structure and format of the Content Configuration Package;
-- how content model definitions and field schemas are expressed;
-- how the theme package references and resolves a content package;
-- how common content concepts are mapped to each target CMS;
-- how content data is connected to Composition;
-- how media and resource references are represented and handled;
-- which parts of content-model processing belong to the compiler
-  and which belong to the Platform Provider;
-- how demo import is prepared and which component executes it;
-- how demo import is initiated after theme installation;
-- how repeated imports, updates and conflicts are handled;
-- how the content package evolves independently of the theme package.
+- the complete package filesystem layout, package discovery,
+  reference resolution and versioning;
+- the Content Configuration Package loader and its integration
+  into the theme-generation process;
+- the concrete catalogue and implementations of Field Types,
+  driven by actual Content Type requirements;
+- complete schemas for Page and other Content Types;
+- the detailed schema and validation of platform-extensions;
+- concrete Content Object instance format and field-value storage;
+- representation and validation of concrete relationships between
+  object instances;
+- media/resource identity and lifecycle;
+- Content-to-Composition Mapping;
+- compiler processing stages and Platform Provider integration;
+- Provisioning and Demo Content Import contracts and execution.
 
-No particular Entity model, Entity Type schema mechanism, normalization
-pipeline or serialization contract is approved by this document.
-Such mechanisms must be evaluated against the content package concept
-and existing Theme Core configuration-domain mechanisms before adoption.
+The conceptual decisions in this document do not claim that these
+mechanisms have already been implemented.
