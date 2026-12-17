@@ -355,5 +355,9 @@ corresponding work is required:
 - compiler processing stages and Platform Provider integration;
 - Provisioning and Demo Content Import contracts and execution.
 
-The conceptual decisions in this document do not claim that these
-mechanisms have already been implemented.
+The conceptual decisions in this document define the broader target
+architecture. The initial Content Model, Field Type, Platform Extensions
+and Content Configuration Package contracts are implemented and
+documented separately in CONTENT MODEL IMPLEMENTATION CONTRACTS.txt.
+The remaining open questions above must not be treated as implemented
+until their corresponding work is completed and verified.
