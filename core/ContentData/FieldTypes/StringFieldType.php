@@ -32,13 +32,8 @@ final readonly class StringFieldType implements FieldTypeInterface
 
     public function validateConstraints(array $constraints): void
     {
-        $unknown = array_diff(array_keys($constraints), ['min_length']);
-        if ($unknown !== []) {
-            throw new InvalidArgumentException(sprintf('Unsupported string constraint "%s".', (string) reset($unknown)));
-        }
-
-        if (isset($constraints['min_length']) && (!is_int($constraints['min_length']) || $constraints['min_length'] < 0)) {
-            throw new InvalidArgumentException('String constraint "min_length" must be a non-negative integer.');
+        if ($constraints !== []) {
+            throw new InvalidArgumentException('Field Type "string" does not support constraints.');
         }
     }
 }

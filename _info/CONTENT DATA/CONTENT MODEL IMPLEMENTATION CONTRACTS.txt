@@ -68,7 +68,6 @@ Relationship и существование target_type.
 - title:
   type = string;
   required = true;
-  constraints.min_length = 1.
 
 - content:
   type = formatted_content;
@@ -94,7 +93,6 @@ Page не содержит CMS-specific полей, URL, slug, статуса п
                     'title' => [
                         'type' => 'string',
                         'required' => true,
-                        'constraints' => ['min_length' => 1],
                     ],
                     'content' => [
                         'type' => 'formatted_content',
@@ -125,8 +123,8 @@ FieldTypeRegistry регистрирует реализации по ID.
 string:
 - принимает строковые значения;
 - отклоняет пустые строки и строки из пробелов;
-- поддерживает constraint min_length (неотрицательное целое);
-- не вводит произвольный максимальный размер.
+- не принимает пустые строки и строки из пробелов;
+- дополнительных constraints не объявляет.
 
 formatted_content:
 - значение — относительный POSIX-путь к HTML-файлу;

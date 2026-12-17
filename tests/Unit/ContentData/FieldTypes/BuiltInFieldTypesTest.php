@@ -10,7 +10,7 @@ use Rombt\ThemeCore\ContentData\FieldTypes\FieldTypeRegistry;
 
 final class BuiltInFieldTypesTest extends TestCase
 {
-    public function testStringFieldTypeRejectsBlankValuesAndSupportsMinimumLengthConstraint(): void
+    public function testStringFieldTypeRejectsBlankValues(): void
     {
         $type = FieldTypeRegistry::withBuiltIns()->get('string');
 
@@ -18,10 +18,16 @@ final class BuiltInFieldTypesTest extends TestCase
         $type->validate("   ");
     }
 
-    public function testStringFieldTypeRejectsUnsupportedConstraints(): void
+    public function testStringFieldTypeAcceptsNonBlankValues(): void
+    {
+        FieldTypeRegistry::withBuiltIns()->get('string')->validate('Page title');
+        self::assertTrue(true);
+    }
+
+    public function testStringFieldTypeRejectsConstraints(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        FieldTypeRegistry::withBuiltIns()->get('string')->validateConstraints(['max_length' => 100]);
+        FieldTypeRegistry::withBuiltIns()->get('string')->validateConstraints(['min_length' => 1]);
     }
 
     public function testFormattedContentRequiresRelativeHtmlPath(): void

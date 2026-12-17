@@ -20,7 +20,7 @@ final class ContentModelValidatorTest extends TestCase
             'content_types' => [
                 'page' => [
                     'fields' => [
-                        'title' => ['type' => 'string', 'required' => true, 'constraints' => ['min_length' => 1]],
+                        'title' => ['type' => 'string', 'required' => true],
                         'content' => ['type' => 'formatted_content', 'required' => false],
                     ],
                     'relationships' => [
