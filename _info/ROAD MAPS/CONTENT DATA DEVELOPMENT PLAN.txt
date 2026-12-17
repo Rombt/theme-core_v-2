@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАП 1 ВЫПОЛНЕН; ПОСЛЕДУЮЩИЕ ЭТАПЫ ТРЕБУЮТ ОТДЕЛЬНОГО СОГЛАСОВАНИЯ
+Статус: ЭТАПЫ 1 И 2 ВЫПОЛНЕНЫ; ЭТАП 3 — СЛЕДУЮЩИЙ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -210,7 +210,7 @@ EntitiesValidator не содержит законченной валидаци�
 контентных объектов без изменения её фундаментальных понятий.
 Никакая конкретная CMS не является источником универсальной модели.
 
-ЭТАП 2. PAGE КАК ПЕРВЫЙ CONTENT TYPE
+ЭТАП 2. PAGE КАК ПЕРВЫЙ CONTENT TYPE — ВЫПОЛНЕН
 
 Цель:
 
@@ -646,64 +646,61 @@ Constitution и актуальными контрактами целевой п�
 Текущая потребность — создание структуры страниц сайта.
 
 Статус Этапа 1 — ВЫПОЛНЕН.
+Статус Этапа 2 — ВЫПОЛНЕН.
 
-Реализация, локальное тестирование и проверка документации завершены.
-Результаты тестирования подтверждены пользователем 17.12.2026.
+Этап 1 сформировал минимальную универсальную модель Content Data,
+контракты Content Configuration Package, Content Model, Field Types,
+Relationships и Platform Extensions, а также механизм загрузки
+и междоменной проверки конфигурации.
 
-Реализовано:
-- ContentModelConfiguration с коллекциями content_types и relationships;
-- ContentModelValidator: проверка идентификаторов, структуры полей,
-  доступности Field Types, constraints и ссылок Relationship;
-- FieldTypeInterface: идентификатор, нормализация, проверка значения
-  и проверка constraints;
-- FieldTypeRegistry: регистрация, разрешение и защита от дубликатов;
-- PlatformExtensionsConfiguration и PlatformExtensionsValidator;
-- ContentConfigurationIntegrityValidator: проверка ссылок платформенных
-  дополнений на существующие Content Types, Fields и Relationships;
-- отдельные Content Configuration Package discovery и loader;
-- повторное использование ConfigurationDomain, DomainRegistration,
-  DomainRegistry и DomainCollection;
-- проверка расположения файлов доменов, исключающая выход за каталог
-  Content Configuration Package;
-- документация реализационных контрактов в
-  _info/CONTENT DATA/CONTENT MODEL IMPLEMENTATION CONTRACTS.txt.
+В рамках Этапа 2 реализовано:
 
-Реализация не включает:
-- каталог стандартных Field Types: он будет определён по требованиям
-  первого конкретного Content Type;
-- Content Objects и значения полей;
-- Page как конкретный Content Type;
-- Composition, Compiler Pipeline, Platform Mapping,
-  Provisioning и Demo Content Import.
+- ContentModelConfiguration с коллекцией content_types;
+- ContentModelValidator для проверки Content Types, Field Definitions
+  и Relationship Definitions;
+- Page как первый Content Type с ID page;
+- Field Definition title типа string, обязательное поле;
+- Field Definition content типа formatted_content, необязательное поле;
+- Relationship parent с source_type=page, target_type=page,
+  cardinality=many-to-one и required=false;
+- FieldTypeRegistry со стандартными реализациями string
+  и formatted_content;
+- проверка непустого строкового значения для string;
+- проверка синтаксиса относительного POSIX-пути к HTML-файлу
+  для formatted_content;
+- проверка ссылок Platform Extensions на существующие Content Types,
+  Fields и Relationships, включая квалифицированные идентификаторы
+  Relationships вида page.parent;
+- тесты конфигурации Page, Field Types, Relationships
+  и Platform Extensions;
+- актуализация реализационных контрактов Content Data.
 
-Тесты добавлены для:
-- FieldTypeRegistry;
-- ContentModelValidator;
-- PlatformExtensionsValidator;
-- Content Configuration Package Discovery;
-- Content Configuration Package Loader.
+Локальная проверка после изменений Этапа 2 выполнена пользователем
+17.12.2026. Результаты:
 
-Для Platform Extensions проверяются неизвестные ключи верхнего уровня
-и неизвестные секции платформенного расширения.
+- tests/Unit/ContentData — 15 тестов, 28 assertions, OK;
+- tests/Unit/ThemeConfiguration/Domains/ContentModel — 4 теста,
+  4 assertions, OK;
+- tests/Unit/ThemeConfiguration/Domains/PlatformExtensions —
+  4 теста, 6 assertions, OK;
+- полный tests/Unit — 173 теста, 360 assertions, OK;
+  один тест пропущен (Skipped: 1).
 
-Итоговая локальная проверка после всех изменений выполнена
-пользователем 17.12.2026:
+Ошибок PHPUnit нет. Один пропущенный тест зафиксирован как результат
+проверки и не препятствует закрытию Этапа 2.
 
-- tests/Unit/ContentData — 10 тестов, 18 assertions, OK;
-- tests/Unit/ThemeConfiguration/Domains/ContentModel — 3 теста,
-  3 assertions, OK;
-- tests/Unit/ThemeConfiguration/Domains/PlatformExtensions — 4 теста,
-  6 assertions, OK;
-- полный tests/Unit — 167 тестов, 349 assertions, OK;
-  один тест пропущен (Skipped: 1);
-- git diff --check — без замечаний.
+На основании реализации, актуализации документации и подтверждённых
+пользователем результатов тестирования Этап 2 закрыт.
 
-На основании этих результатов и подтверждения пользователя Этап 1
-закрыт. Один пропущенный тест зафиксирован как результат PHPUnit,
-но не препятствует закрытию этапа.
+Граница выполненной работы:
 
-Этапы 2 и далее остаются самостоятельными задачами и не входят
-в текущую реализацию.
+Этап 2 реализует конфигурационную модель Content Type Page и
+синтаксическую проверку определения типа formatted_content.
+Он не реализует экземпляры Content Objects, хранение значений полей,
+чтение HTML-ресурсов и применение build.strict при обработке
+конкретных объектов. Эти задачи относятся к Этапу 3.
+
+Следующий этап — Этап 3. Конкретные экземпляры страниц.
 
 ======================================================================
 10. КЛЮЧЕВОЙ ПРИНЦИП
