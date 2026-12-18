@@ -14,18 +14,15 @@ use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
 
 final readonly class NodesComponentBuilder implements ThemeComponentBuilderInterface
 {
-    public function supports(
-        ConfigurationDomain $domain,
-    ): bool {
+    public function supports(ConfigurationDomain $domain): bool
+    {
         return $domain->configuration() instanceof NodesConfiguration;
     }
 
-    public function build(
-        ConfigurationDomain $domain,
-    ): ThemeComponent {
+    public function build(ConfigurationDomain $domain): ThemeComponent
+    {
         /** @var NodesConfiguration $configuration */
         $configuration = $domain->configuration();
-
         $nodes = [];
 
         foreach ($configuration->nodes() as $configurationNode) {
@@ -34,9 +31,7 @@ final readonly class NodesComponentBuilder implements ThemeComponentBuilderInter
 
         return new ThemeComponent(
             id: new ComponentId('nodes'),
-            component: new NodesComponent(
-                new NodeCollection($nodes),
-            ),
+            component: new NodesComponent(new NodeCollection($nodes)),
         );
     }
 
@@ -57,6 +52,7 @@ final readonly class NodesComponentBuilder implements ThemeComponentBuilderInter
             rendering: $node->rendering() !== null
                 ? Rendering::from($node->rendering())
                 : null,
+            inputs: $node->inputs(),
         );
     }
 }

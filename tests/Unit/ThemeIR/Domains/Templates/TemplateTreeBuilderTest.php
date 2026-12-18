@@ -139,6 +139,28 @@ final class TemplateTreeBuilderTest extends TestCase
         );
     }
 
+    public function testRejectsCircularCompositionReferences(): void
+    {
+        $root = new Composition(
+            'root',
+            new CompositionType('template'),
+            'root/classic',
+            Rendering::Template,
+        );
+        $root->setDefaultChildren(new CompositionNodeCollection([
+            $this->compositionChild('self', 'root', 1),
+        ]));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Circular Composition reference detected: root -> root.');
+
+        (new TemplateTreeBuilder(
+            new NodeCollection(),
+            new CompositionCollection([$root]),
+            new NodeFunctionDefinitionCollection(),
+        ))->build($root);
+    }
+
     private function compositionChild(
         string $id,
         string $compositionId,

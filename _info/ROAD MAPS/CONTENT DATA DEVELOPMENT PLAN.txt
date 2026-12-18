@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–3 ВЫПОЛНЕНЫ; ЭТАП 4 — СЛЕДУЮЩИЙ
+Статус: ЭТАПЫ 1–3 ВЫПОЛНЕНЫ; ЭТАП 4 — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ЛОКАЛЬНАЯ ПРОВЕРКА ОЖИДАЕТСЯ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -763,7 +763,9 @@ Relationships и Platform Extensions, а также механизм загру�
 временного каталога после теста directory symlink. Итоговый повторный
 запуск полного PHPUnit прошёл без предупреждений.
 
-Следующий этап — Этап 4. Связь страниц и Composition.
+Реализация Этапа 4 добавлена в ветку. Локальная проверка PHPUnit и
+подтверждение пользователя ожидаются; до этого этап не объявляется
+закрытым.
 
 ======================================================================
 10. КЛЮЧЕВОЙ ПРИНЦИП
@@ -801,3 +803,31 @@ Content Data развивается от конкретных потребнос
     Provisioning Execution / Demo Content Import
         применяют соответствующие декларации и данные к CMS
         вне Compiler Pipeline.
+
+
+======================================================================
+11. РЕЗУЛЬТАТ РЕАЛИЗАЦИИ ЭТАПА 4 (ЛОКАЛЬНАЯ ПРОВЕРКА ОЖИДАЕТСЯ)
+======================================================================
+
+Добавлены:
+
+- Configuration Domain page-composition-assignments с Content Package ID
+  и назначениями object_id -> Composition ID;
+- Configuration Domain content-composition-mappings с областью действия
+  Content Package ID + Content Type ID + Composition ID;
+- Node Input Definitions: type, required, nullable, default;
+- передача Node Input Contracts из Theme Configuration в Theme Components;
+- ContentCompositionMappingResolver, использующий существующий
+  TemplateTreeBuilder и итоговое дерево после Slot overrides;
+- самостоятельный результат разрешения и DiagnosticEntry для ошибок;
+- защита TemplateTreeBuilder от циклических Composition references;
+- тесты Node Inputs, Assignment, Mapping, Mapping Resolver и циклов.
+
+Для регистрации новых доменов ContentCompositionDomainRegistryFactory
+расширяет существующий DomainRegistry. Полученный реестр передаётся
+PackageLoader. Новая система загрузки доменов не создаётся.
+
+Этап 4 пока не закрыт: необходимо выполнить локальные PHPUnit-тесты,
+проверить обратную совместимость и устранить возможные ошибки.
+Полная интеграция результата в Theme IR и Compiler Pipeline остаётся
+задачей Этапа 5.

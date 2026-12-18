@@ -1,8 +1,8 @@
 THEME CORE V2
 CONTENT MODEL IMPLEMENTATION CONTRACTS
 
-Статус: ЭТАПЫ 1 И 2 — РЕАЛИЗОВАНЫ; РЕАЛИЗАЦИЯ ЭТАПА 3 ДОБАВЛЕНА;
-ПОЛНОЕ ЗАКРЫТИЕ ЭТАПА 3 ОЖИДАЕТ ПРОВЕРКИ В РАБОЧЕМ ОКРУЖЕНИИ
+Статус: ЭТАПЫ 1–3 — РЕАЛИЗОВАНЫ; РЕАЛИЗАЦИЯ ЭТАПА 4 ДОБАВЛЕНА;
+ЛОКАЛЬНАЯ ПРОВЕРКА ЭТАПА 4 ОЖИДАЕТСЯ
 Область: Content Configuration Package, Content Model, Content Objects,
 Field Types, Relationships, Platform Extensions
 
@@ -613,3 +613,133 @@ Provisioning Execution и Demo Content Import применяют соответ�
 
 Compiler Pipeline не создаёт и не изменяет содержимое работающей CMS,
 не выполняет Demo Content Import и не управляет lifecycle сайта.
+
+
+======================================================================
+18. PAGE-TO-COMPOSITION ASSIGNMENT
+======================================================================
+
+Назначение Composition конкретному Content Object является отдельным
+доменом Theme Configuration Package. Оно не хранится в Content
+Configuration Package и не добавляет Composition-зависимость в Content
+Object.
+
+Домен page-composition-assignments:
+
+    return [
+        'content_package' => 'site-content',
+        'assignments' => [
+            'home' => ['composition' => 'homepage'],
+            'about' => ['composition' => 'standard-page'],
+        ],
+    ];
+
+content_package задаёт ID Content Configuration Package, к которому
+относятся object_id. Идентичность назначения — content_package +
+object_id. composition ссылается на Composition ID.
+
+Повторное использование одной Composition разными объектами разрешено.
+Каждое назначение разрешается отдельно. Существование Content Object и
+Composition проверяется при разрешении назначения.
+
+Новые домены регистрируются расширением существующего DomainRegistry:
+ContentCompositionDomainRegistryFactory::extend($base). Расширенный
+реестр передаётся существующему PackageLoader; отдельный механизм
+загрузки доменов не создаётся.
+
+======================================================================
+19. NODE INPUT CONTRACTS
+======================================================================
+
+Node Definition может объявлять отдельную карту inputs. Она не меняет
+семантику capabilities и metadata.
+
+Каждый Input Definition содержит:
+- type — ожидаемый тип значения;
+- required — обязательность, по умолчанию false;
+- nullable — допустимость null, по умолчанию false;
+- default — необязательное значение по умолчанию.
+
+На текущем этапе поддерживаются string и formatted_content.
+formatted_content обозначает путь к HTML-ресурсу, а не HTML-содержимое.
+Mapping не читает файл и не преобразует путь в HTML.
+
+Пример:
+
+    'inputs' => [
+        'title' => ['type' => 'string', 'required' => true],
+        'content' => ['type' => 'formatted_content', 'required' => false],
+    ],
+
+======================================================================
+20. CONTENT-TO-COMPOSITION MAPPING
+======================================================================
+
+Mapping является отдельным доменом Theme Configuration Package.
+Область действия Mapping включает Content Package ID, Content Type ID
+и Composition ID. Это устраняет неоднозначность, когда разные Content
+Packages используют одинаковые Content Types.
+
+Структура:
+
+    return [
+        'mappings' => [
+            'site-content' => [
+                'page' => [
+                    'homepage' => [
+                        [
+                            'source' => 'title',
+                            'target' => [
+                                'path' => ['hero'],
+                                'input' => 'title',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ];
+
+source ссылается на Field Definition Content Type.
+target.path — последовательность ID экземпляров CompositionNode
+в итоговом Composition Tree от корня; target.input — Input ID
+целевого Node.
+
+Mapping применяется после построения дерева с учётом существующего
+Slot override mechanism. Поэтому адресуется конкретный экземпляр Node,
+а не только глобальный Node ID или локальный CompositionNode ID.
+
+Одно Content Field может передаваться нескольким Node Inputs.
+Один Node Input может иметь только один источник. Повторное назначение
+одного target является ошибкой.
+
+Совместимость типов проверяется точно: Field Type ID должен совпадать
+с Node Input type. Неявные преобразования не выполняются.
+
+======================================================================
+21. VALUE RESOLUTION AND DIAGNOSTICS
+======================================================================
+
+Для каждого Node Input применяется порядок:
+
+1. Значение Content Object, если ключ поля присутствует.
+2. Mapping default, если поле отсутствует.
+3. Node Input default, если поле отсутствует и Mapping default не задан.
+4. Если значение не разрешено и Input required — ERROR.
+
+Отсутствующее поле и явный null различаются. Явный null не заменяется
+default и допускается только при nullable=true.
+
+Default Node Input применяется и тогда, когда для этого Input нет
+Mapping. Необязательный Input без значения остаётся незаполненным.
+Обязательный Input без Mapping и default формирует ERROR.
+
+Результат разрешения содержит значения Node Inputs и DiagnosticEntry
+для ошибок. Контекст диагностики включает object_id, Content Type,
+Composition ID и, когда применимо, target path, Node ID, Input ID
+и исходное Content Field.
+
+Результат является самостоятельным промежуточным артефактом.
+Этап 4 не добавляет значения Content Object в TemplateNode, не
+подключает Content Package к TemplatesThemeIrResolver и не меняет
+Compiler Pipeline. Интеграция результата в Theme IR относится к Этапу 5.

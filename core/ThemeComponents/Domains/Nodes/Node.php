@@ -6,6 +6,7 @@ namespace Rombt\ThemeCore\ThemeComponents\Domains\Nodes;
 
 use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\Definitions\FunctionDefinition;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodeInputCollection;
 
 final readonly class Node
 {
@@ -25,72 +26,25 @@ final readonly class Node
         private ?FunctionDefinition $function = null,
         private ?Rendering $rendering = null,
         private bool $resourceSkipped = false,
+        private NodeInputCollection $inputs = new NodeInputCollection(),
     ) {
     }
 
-    public function id(): string
-    {
-        return $this->id;
-    }
+    public function id(): string { return $this->id; }
+    public function type(): NodeType { return $this->type; }
+    public function resource(): ?string { return $this->resource; }
+    public function name(): string { return $this->name; }
+    public function strategy(): ?NodeStrategy { return $this->strategy; }
+    public function hasStrategyOverride(): bool { return $this->strategy !== null; }
+    public function description(): ?string { return $this->description; }
+    public function function(): ?FunctionDefinition { return $this->function; }
+    public function rendering(): ?Rendering { return $this->rendering; }
+    public function resourceSkipped(): bool { return $this->resourceSkipped; }
+    public function inputs(): NodeInputCollection { return $this->inputs; }
 
-    public function type(): NodeType
-    {
-        return $this->type;
-    }
+    /** @return array<int, string> */
+    public function capabilities(): array { return $this->capabilities; }
 
-    public function resource(): ?string
-    {
-        return $this->resource;
-    }
-
-    public function name(): string
-    {
-        return $this->name;
-    }
-
-    public function strategy(): ?NodeStrategy
-    {
-        return $this->strategy;
-    }
-
-    public function hasStrategyOverride(): bool
-    {
-        return $this->strategy !== null;
-    }
-
-    public function description(): ?string
-    {
-        return $this->description;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function capabilities(): array
-    {
-        return $this->capabilities;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function metadata(): array
-    {
-        return $this->metadata;
-    }
-
-    public function function(): ?FunctionDefinition
-    {
-        return $this->function;
-    }
-
-    public function rendering(): ?Rendering
-    {
-        return $this->rendering;
-    }
-
-    public function resourceSkipped(): bool
-    {
-        return $this->resourceSkipped;
-    }
+    /** @return array<string, mixed> */
+    public function metadata(): array { return $this->metadata; }
 }

@@ -446,3 +446,37 @@ SLOT COLLECTION SEMANTICS
     Это конфигурационная коллекция элементов Composition.
     Она не является runtime-циклом WordPress и не управляет повторением
         элементов, выполняемым PHP во время запроса.
+
+
+--------------------------------------------------
+PAGE ASSIGNMENT AND CONTENT MAPPING
+--------------------------------------------------
+
+Конкретный Content Object получает Composition через отдельный
+Page-to-Composition Assignment в Theme Configuration Package.
+Назначение связывает Content Package ID + object_id с Composition ID.
+Content Object и Composition не владеют ссылками друг на друга.
+
+Content-to-Composition Mapping задаётся отдельно и имеет область
+действия Content Package ID + Content Type ID + Composition ID.
+Mapping связывает поле Content Object с Input конкретного Node
+в итоговом Composition Tree.
+
+Целевой Node адресуется полным путём экземпляра CompositionNode
+от корня дерева. Это учитывает повторное использование вложенных
+Composition и Slot overrides. Mapping применяется после разрешения
+overrides.
+
+Node Inputs объявляются в Node Definition независимо от capabilities
+и metadata. Входы имеют тип, required, nullable и необязательный
+default. Автоматические преобразования типов не выполняются.
+
+Порядок разрешения значения: Content Object value, Mapping default,
+Node Input default. Явный null не равен отсутствующему полю.
+Default Node Input применяется также при отсутствии Mapping.
+Неоднозначное назначение одного Node Input несколькими источниками
+запрещено.
+
+Разрешение Mapping формирует самостоятельный результат и диагностику.
+Он предназначен для последующей интеграции с Theme IR. Сам Theme IR
+и Compiler Pipeline на этом этапе не изменяются.

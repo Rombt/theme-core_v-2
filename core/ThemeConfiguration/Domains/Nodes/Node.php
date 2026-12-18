@@ -23,72 +23,25 @@ final readonly class Node
         private array $metadata = [],
         private ?string $rendering = null,
         private ?FunctionDefinition $function = null,
+        private NodeInputCollection $inputs = new NodeInputCollection(),
     ) {
     }
 
-    public function id(): string
-    {
-        return $this->id;
-    }
+    public function id(): string { return $this->id; }
+    public function type(): NodeType { return $this->type; }
+    public function resource(): ?string { return $this->resource; }
+    public function name(): string { return $this->name; }
+    public function description(): ?string { return $this->description; }
+    public function strategy(): ?string { return $this->strategy; }
+    public function hasStrategyOverride(): bool { return $this->strategy !== null; }
+    public function rendering(): ?string { return $this->rendering; }
+    public function functionDefinition(): ?FunctionDefinition { return $this->function; }
+    public function hasFunction(): bool { return $this->function !== null; }
+    public function inputs(): NodeInputCollection { return $this->inputs; }
 
-    public function type(): NodeType
-    {
-        return $this->type;
-    }
+    /** @return array<int, string> */
+    public function capabilities(): array { return $this->capabilities; }
 
-    public function resource(): ?string
-    {
-        return $this->resource;
-    }
-
-    public function name(): string
-    {
-        return $this->name;
-    }
-
-    public function description(): ?string
-    {
-        return $this->description;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function capabilities(): array
-    {
-        return $this->capabilities;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function metadata(): array
-    {
-        return $this->metadata;
-    }
-
-    public function strategy(): ?string
-    {
-        return $this->strategy;
-    }
-
-    public function hasStrategyOverride(): bool
-    {
-        return $this->strategy !== null;
-    }
-
-    public function rendering(): ?string
-    {
-        return $this->rendering;
-    }
-
-    public function functionDefinition(): ?FunctionDefinition
-    {
-        return $this->function;
-    }
-
-    public function hasFunction(): bool
-    {
-        return $this->function !== null;
-    }
+    /** @return array<string, mixed> */
+    public function metadata(): array { return $this->metadata; }
 }

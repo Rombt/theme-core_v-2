@@ -25,34 +25,47 @@ final readonly class TemplateTreeBuilder
     {
         return new TemplateTree(
             roots: [
-                $this->buildComposition($composition),
+                $this->buildComposition(
+                    $composition,
+                    [$composition->id()],
+                ),
             ],
         );
     }
 
     /**
+     * @param array<int, string> $compositionStack
      * @return list<TemplateNode>
      */
-    private function buildNodes(CompositionNodeCollection $nodes): array
-    {
+    private function buildNodes(
+        CompositionNodeCollection $nodes,
+        array $compositionStack,
+    ): array {
         $result = [];
 
         foreach ($nodes as $node) {
-            $result[] = $this->buildNode($node);
+            $result[] = $this->buildNode($node, $compositionStack);
         }
 
         return $result;
     }
 
+    /**
+     * @param array<int, string> $compositionStack
+     */
     private function buildNode(
         CompositionNode $compositionNode,
+        array $compositionStack,
     ): TemplateNode {
         if ($compositionNode->nodeId() !== null) {
             return $this->buildNodeReference($compositionNode);
         }
 
         if ($compositionNode->compositionId() !== null) {
-            return $this->buildCompositionReference($compositionNode);
+            return $this->buildCompositionReference(
+                $compositionNode,
+                $compositionStack,
+            );
         }
 
         throw new LogicException(
@@ -81,23 +94,23 @@ final readonly class TemplateTreeBuilder
             id: $compositionNode->id(),
             nodeId: $node->id(),
             compositionId: null,
-            type: new TemplateNodeType(
-                $node->type()->name(),
-            ),
+            type: new TemplateNodeType($node->type()->name()),
             resource: $node->resource() !== null
                 ? new Resource($node->resource())
                 : null,
-            function: $this->functionDefinitions->find(
-                $node->id(),
-            ),
+            function: $this->functionDefinitions->find($node->id()),
             rendering: $node->rendering(),
             slot: $compositionNode->slot(),
             resourceSkipped: $node->resourceSkipped(),
         );
     }
 
+    /**
+     * @param array<int, string> $compositionStack
+     */
     private function buildCompositionReference(
         CompositionNode $compositionNode,
+        array $compositionStack,
     ): TemplateNode {
         $composition = $this->compositions->find(
             $compositionNode->compositionId(),
@@ -112,6 +125,15 @@ final readonly class TemplateTreeBuilder
             );
         }
 
+        if (in_array($composition->id(), $compositionStack, true)) {
+            throw new LogicException(
+                sprintf(
+                    'Circular Composition reference detected: %s.',
+                    implode(' -> ', [...$compositionStack, $composition->id()]),
+                ),
+            );
+        }
+
         $children = $this->mergeChildrenBySlot(
             $composition->defaultChildren(),
             $compositionNode->overrides(),
@@ -121,16 +143,17 @@ final readonly class TemplateTreeBuilder
             id: $compositionNode->id(),
             nodeId: null,
             compositionId: $composition->id(),
-            type: new TemplateNodeType(
-                $composition->type()->name(),
-            ),
+            type: new TemplateNodeType($composition->type()->name()),
             resource: $composition->resource() !== null
                 ? new Resource($composition->resource())
                 : null,
             function: null,
             rendering: $composition->rendering(),
             slot: $compositionNode->slot(),
-            children: $this->buildNodes($children),
+            children: $this->buildNodes(
+                $children,
+                [...$compositionStack, $composition->id()],
+            ),
             resourceSkipped: $composition->resourceSkipped(),
             destination: $composition->destination(),
         );
@@ -216,24 +239,27 @@ final readonly class TemplateTreeBuilder
         return $groups;
     }
 
+    /**
+     * @param array<int, string> $compositionStack
+     */
     private function buildComposition(
         Composition $composition,
+        array $compositionStack,
     ): TemplateNode {
         return new TemplateNode(
             id: $composition->id(),
             nodeId: null,
             compositionId: $composition->id(),
-            type: new TemplateNodeType(
-                $composition->type()->name(),
-            ),
+            type: new TemplateNodeType($composition->type()->name()),
             resource: $composition->resource() !== null
-            ? new Resource($composition->resource())
-            : null,
+                ? new Resource($composition->resource())
+                : null,
             function: null,
             rendering: $composition->rendering(),
             slot: null,
             children: $this->buildNodes(
                 $composition->defaultChildren(),
+                $compositionStack,
             ),
             resourceSkipped: $composition->resourceSkipped(),
             destination: $composition->destination(),
