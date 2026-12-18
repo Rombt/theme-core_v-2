@@ -211,6 +211,11 @@ Content Object — конкретный экземпляр Content Type. Он о
 Content Object не может объявлять собственные Field Definitions или
 Relationship Definitions: они принадлежат Content Type.
 
+Content Object хранится в отдельном PHP-файле Demo Content, который
+возвращает один PHP-массив с указанными четырьмя ключами. Имя файла
+совпадает с object_id и имеет расширение .php. Файловая организация
+Demo Content описана в разделе 11.
+
 ======================================================================
 8. CONTENT OBJECT IDENTITY
 ======================================================================
@@ -279,13 +284,36 @@ relationships содержит ссылки на Content Objects, связанн
 поддерживаются.
 
 Форма значения Relationship должна учитывать cardinality:
-- one-to-one и many-to-one — одна ссылка;
-- one-to-many и many-to-many — коллекция ссылок.
+
+- one-to-one и many-to-one — строковое значение object_id одной ссылки;
+- one-to-many и many-to-many — массив строковых значений object_id.
+
+Пример одиночной связи:
+
+    'relationships' => [
+        'parent' => 'about',
+    ],
+
+Пример коллекции связей:
+
+    'relationships' => [
+        'related_pages' => ['about', 'contact'],
+    ],
+
+Для необязательной одиночной связи допускается отсутствие ключа
+или явное значение null. Для необязательной связи-коллекции допускается
+отсутствие ключа или пустой массив. Для обязательных Relationships
+отсутствующее значение не допускается; пустая коллекция не удовлетворяет
+required.
+
+Каждый элемент коллекции является object_id, а не объектом ссылки.
+target_type не дублируется. Повторяющиеся ссылки в одной коллекции
+не допускаются.
 
 required и cardinality проверяются при валидации экземпляров.
-Отсутствующая обязательная связь, неверная форма значения,
-несуществующий целевой объект, несовпадение target_type и нарушение
-cardinality являются ошибками.
+Неверная форма значения, несоответствие required/cardinality,
+несуществующий целевой объект и несовпадение target_type являются
+ошибками.
 
 Цикличность не запрещается глобально для всех Relationships.
 Ограничения циклов определяются семантикой конкретного Relationship.
@@ -310,9 +338,50 @@ Demo Content отделён от Content Model Definition:
 Content Configuration Package. Обязательным остаётся домен
 content-model.
 
-Формат и точная файловая организация хранения экземпляров должны
-соответствовать отдельному контракту хранения Demo Content и не
-выводятся автоматически из формата PHP-файлов доменов Content Model.
+Хранение Demo Content:
+
+- Demo Content располагается в отдельном каталоге demo-content/ внутри
+  Content Configuration Package.
+- Каждый Content Object хранится в отдельном PHP-файле.
+- Имя файла соответствует object_id и имеет расширение .php:
+  demo-content/{object_id}.php.
+- Каждый файл возвращает PHP-массив ровно одного Content Object
+  с согласованной структурой object_id, content_type, fields
+  и relationships.
+- Demo Content не является Configuration Domain и не включается
+  в карту domains файла package.php.
+- Каталог demo-content/ необязателен; отсутствие Demo Content
+  не препятствует загрузке Content Configuration Package.
+
+Пример структуры:
+
+    content-package/
+    ├── package.php
+    ├── domains/
+    │   └── content-model.php
+    └── demo-content/
+        ├── home.php
+        ├── about.php
+        └── contact.php
+
+Пример demo-content/home.php:
+
+    return [
+        'object_id' => 'home',
+        'content_type' => 'page',
+        'fields' => [
+            'title' => 'Home',
+            'content' => 'pages/home.html',
+        ],
+        'relationships' => [
+            'parent' => null,
+        ],
+    ];
+
+Загрузка Demo Content должна оставаться отдельной от загрузки
+Configuration Domains. Конкретный механизм discovery, порядок загрузки
+и интеграция с ContentConfigurationPackageLoader относятся к реализации
+Этапа 3 и не считаются реализованными этим документальным решением.
 
 ======================================================================
 12. FORMATTED_CONTENT RESOURCE PROCESSING
