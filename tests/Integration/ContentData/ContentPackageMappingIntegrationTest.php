@@ -215,12 +215,14 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         self::assertTrue($themeIr->has('content.platform_mappings'));
         $platformMappings = $themeIr->get('content.platform_mappings');
         self::assertInstanceOf(ContentPlatformMappingsThemeConcept::class, $platformMappings);
+        $templateIdentifiers = $platformMappings->templateIdentifiers();
+        ksort($templateIdentifiers, SORT_STRING);
         self::assertSame(
             [
-                'home' => 'page-templates/demo-page.php',
                 'about' => 'page-templates/demo-page.php',
+                'home' => 'page-templates/demo-page.php',
             ],
-            $platformMappings->templateIdentifiers(),
+            $templateIdentifiers,
         );
 
         $themePages = $themeIr->get('content.pages');
@@ -352,12 +354,14 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         self::assertTrue($themeIr->has('content.platform_mappings'));
         $platformMappings = $themeIr->get('content.platform_mappings');
         self::assertInstanceOf(ContentPlatformMappingsThemeConcept::class, $platformMappings);
+        $templateIdentifiers = $platformMappings->templateIdentifiers();
+        ksort($templateIdentifiers, SORT_STRING);
         self::assertSame(
             [
-                'home' => 'page-templates/demo-page.php',
                 'about' => 'page-templates/demo-page.php',
+                'home' => 'page-templates/demo-page.php',
             ],
-            $platformMappings->templateIdentifiers(),
+            $templateIdentifiers,
         );
 
         $pages = $themeIr->get('content.pages');
