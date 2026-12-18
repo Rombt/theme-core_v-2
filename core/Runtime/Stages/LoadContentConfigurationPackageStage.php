@@ -13,6 +13,8 @@ use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageDiscove
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageLoader;
 use Rombt\ThemeCore\ContentData\Configuration\ContentPackageFormatVersion;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Contracts\StageInterface;
 use Rombt\ThemeCore\Runtime\Result\StageResult;
@@ -83,6 +85,15 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
             $context->session()->setResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE, $contentPackage);
             return new StageResult(success: true);
         } catch (Throwable $exception) {
+            $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+            if ($diagnostics instanceof DiagnosticsService) {
+                $diagnostics->create(
+                    DiagnosticLevel::ERROR,
+                    $exception->getMessage(),
+                    new DiagnosticContext(['stage' => 'content_package_loading']),
+                    ['exception' => $exception::class],
+                );
+            }
             return new StageResult(success: false, error: $exception);
         }
     }

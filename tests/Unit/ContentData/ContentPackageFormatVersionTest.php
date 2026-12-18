@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rombt\ThemeCore\Tests\Unit\ContentData;
+namespace Tests\Unit\ContentData;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;

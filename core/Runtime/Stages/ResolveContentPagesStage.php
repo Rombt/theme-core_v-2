@@ -10,6 +10,8 @@ use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage;
 use Rombt\ThemeCore\ContentData\Mapping\ContentCompositionMappingResolver;
 use Rombt\ThemeCore\ContentData\ThemeIR\ContentPagesThemeConcept;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\ThemeComponents\ComponentId;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentCollection;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
@@ -92,6 +94,15 @@ final readonly class ResolveContentPagesStage implements StageInterface
             );
             return new StageResult(success: true);
         } catch (Throwable $exception) {
+            $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+            if ($diagnostics instanceof DiagnosticsService) {
+                $diagnostics->create(
+                    DiagnosticLevel::ERROR,
+                    $exception->getMessage(),
+                    new DiagnosticContext(['stage' => 'content_page_mapping']),
+                    ['exception' => $exception::class],
+                );
+            }
             return new StageResult(success: false, error: $exception);
         }
     }
