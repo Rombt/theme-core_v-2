@@ -107,7 +107,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
             ]),
         );
         $composition = new Composition(
-            'index',
+            'page-index',
             new CompositionType('template'),
             null,
             Rendering::Template,
@@ -132,8 +132,8 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         }
 
         self::assertCount(2, $resolved);
-        self::assertSame('index', $resolved['home']->compositionId());
-        self::assertSame('index', $resolved['about']->compositionId());
+        self::assertSame('page-index', $resolved['home']->compositionId());
+        self::assertSame('page-index', $resolved['about']->compositionId());
 
         $homeInputs = [];
         foreach ($resolved['home']->inputs() as $input) {
@@ -249,7 +249,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
                 new NodeInputDefinition('content', 'formatted_content', false),
             ]),
         );
-        $composition = new Composition('index', new CompositionType('template'), null, Rendering::Template);
+        $composition = new Composition('page-index', new CompositionType('template'), null, Rendering::Template);
         $composition->setDefaultChildren(new CompositionNodeCollection([
             new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
         ]));
