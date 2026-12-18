@@ -58,3 +58,23 @@ consumed by the appropriate dedicated mechanism.
 
 The distinction is semantic and must not be inferred from the presence or
 absence of a registered builder.
+
+Domain registration and component routing
+=========================================
+
+DomainRegistry registration is a separate requirement from component
+classification. PackageLoader must be able to resolve every domain ID
+declared by a Theme Configuration Package, including configuration-only
+domains.
+
+ThemeComponentDomainInterface controls only whether a loaded domain is
+passed to ThemeComponentBuilderRegistry. It does not register the domain
+for loading and does not make its registration optional.
+
+Therefore PageCompositionAssignmentsConfiguration and
+ContentCompositionMappingsConfiguration must both have DomainRegistration
+entries in the DomainRegistry used by PackageLoader, even though neither
+implements ThemeComponentDomainInterface and neither has a component builder.
+
+A test or custom bootstrap that constructs its own DomainRegistry must
+include the registrations required by the Theme Package it loads.

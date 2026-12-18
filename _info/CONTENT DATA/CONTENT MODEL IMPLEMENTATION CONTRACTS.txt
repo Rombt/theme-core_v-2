@@ -909,3 +909,43 @@ Pipeline/E2E verification:
 Дополнительно проверяются PHP warnings, Diagnostic Report и итоговый
 Build Status. Stage 5 не считается закрытым до выполнения этих проверок
 в рабочем окружении проекта и подтверждения результата.
+
+
+======================================================================
+24. THEME DOMAIN REGISTRATION AND FULL PIPELINE TEST HARNESS
+======================================================================
+
+Configuration-domain registration and Theme Component classification
+are independent responsibilities.
+
+PackageLoader resolves every domain ID declared by the Theme Package
+through DomainRegistry. Consequently, Page Composition Assignments and
+Content Composition Mappings must be registered in the DomainRegistry
+used to load a package whenever those domains may be present.
+
+ThemeComponentDomainInterface has a narrower responsibility: it marks
+only those loaded configuration values that must be passed to
+ThemeComponentBuilderRegistry. Configuration-only domains remain
+registered and available to their dedicated pipeline stages, but are
+excluded from component building.
+
+A test that constructs its own DomainRegistry must register both
+page-composition-assignments and content-composition-mappings with
+their configuration classes and validators. Omitting those registrations
+causes package loading to fail before Compiler Pipeline execution.
+
+The full lifecycle test harness must preserve the production ordering
+for Content Data stages:
+
+1. LoadContentConfigurationPackageStage before Theme Components.
+2. BuildThemeComponentsStage.
+3. ResolveContentPagesStage after Theme Components are available.
+4. BuildThemeIRStage after Content Pages resolution.
+
+This ensures the test harness exercises the same Content Data hand-off
+between package loading, component construction, page resolution and
+Theme IR construction instead of merely loading the Theme Package.
+
+The marker interface must not be used as a substitute for DomainRegistry
+registration, and configuration-only domains must not be given artificial
+ThemeComponentBuilder implementations.

@@ -33,6 +33,10 @@ use Rombt\ThemeCore\Runtime\Session\BuildSessionFactory;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use Rombt\ThemeCore\ThemeConfiguration\DomainRegistration;
 use Rombt\ThemeCore\ThemeConfiguration\DomainRegistry;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\PageCompositionAssignments\PageCompositionAssignmentsConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\PageCompositionAssignments\PageCompositionAssignmentsValidator;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\ContentCompositionMappings\ContentCompositionMappingsConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\ContentCompositionMappings\ContentCompositionMappingsValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\AssetsConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\AssetsValidator;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
@@ -79,6 +83,8 @@ use Rombt\ThemeCore\Artifacts\Generators\CompositionArtifactGenerator;
 use Rombt\ThemeCore\Artifacts\Generators\FunctionsPhpArtifactGenerator;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeIRStage;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
+use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
+use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
 use Rombt\ThemeCore\ThemeComponents\Preparation\ThemeComponentResourcePreparer;
@@ -175,6 +181,16 @@ final class FullLifecycleTest extends TestCase
                         id: new DomainId('compositions'),
                         domainClass: CompositionsConfiguration::class,
                         validator: new CompositionsValidator(),
+                    ),
+                    'page-composition-assignments' => new DomainRegistration(
+                        id: new DomainId('page-composition-assignments'),
+                        domainClass: PageCompositionAssignmentsConfiguration::class,
+                        validator: new PageCompositionAssignmentsValidator(),
+                    ),
+                    'content-composition-mappings' => new DomainRegistration(
+                        id: new DomainId('content-composition-mappings'),
+                        domainClass: ContentCompositionMappingsConfiguration::class,
+                        validator: new ContentCompositionMappingsValidator(),
                     ),
                     'queries' => new DomainRegistration(
                         id: new DomainId('queries'),
@@ -306,6 +322,8 @@ final class FullLifecycleTest extends TestCase
         $pipeline = new Pipeline(
             array(
 
+                new LoadContentConfigurationPackageStage(),
+
                 new BuildThemeComponentsStage(
                     new ThemeComponentBuilder(
                         new ThemeComponentBuilderRegistry(
@@ -325,6 +343,8 @@ final class FullLifecycleTest extends TestCase
                     ),
                     new ThemeComponentResourcePreparer(),
                 ),
+
+                new ResolveContentPagesStage(),
 
                 new BuildThemeIRStage(
                     new ThemeIRBuilder(
