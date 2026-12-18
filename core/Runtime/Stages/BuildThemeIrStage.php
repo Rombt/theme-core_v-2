@@ -26,6 +26,12 @@ final readonly class BuildThemeIrStage implements StageInterface
             $themeIr = $this->builder->build($components);
 
             $resources = $context->session()->getResources()->all();
+            $themePackage = $context->session()->package();
+            $themeDomainIds = [];
+            foreach ($themePackage->domains()->all() as $domain) {
+                $themeDomainIds[] = $domain->id()->value();
+            }
+            sort($themeDomainIds, SORT_STRING);
             $resourceKey = SessionKeys::CONTENT_PAGES_THEME_CONCEPT;
             $resourceExists = array_key_exists($resourceKey, $resources);
             $contentPages = $resourceExists ? $resources[$resourceKey] : null;
@@ -35,6 +41,8 @@ final readonly class BuildThemeIrStage implements StageInterface
                     $resourceExists,
                     $contentPages,
                     array_keys($resources),
+                    $themePackage->id()->value(),
+                    $themeDomainIds,
                 );
             }
 
@@ -62,8 +70,13 @@ final readonly class BuildThemeIrStage implements StageInterface
         bool $resourceExists,
         mixed $resource,
         array $resourceKeys,
+        string $themePackageId,
+        array $themeDomainIds,
     ): void {
         $data = [
+            'theme_package_id' => $themePackageId,
+            'theme_domain_ids' => $themeDomainIds,
+            'has_page_composition_assignments' => in_array('page-composition-assignments', $themeDomainIds, true),
             'resource_key' => SessionKeys::CONTENT_PAGES_THEME_CONCEPT,
             'resource_exists' => $resourceExists,
             'resource_type' => $resourceExists ? get_debug_type($resource) : null,
