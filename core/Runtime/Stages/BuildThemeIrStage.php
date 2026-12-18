@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Rombt\ThemeCore\Runtime\Stages;
+namespace Rombt\\ThemeCore\\Runtime\\Stages;
 
 use Throwable;
-use Rombt\ThemeCore\Application\Application;
-use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
-use Rombt\ThemeCore\ContentData\ThemeIR\ContentPagesThemeConcept;
-use Rombt\ThemeCore\ThemeIR\Contracts\ThemeIrBuilderInterface;
-use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
-use Rombt\ThemeCore\Runtime\Contracts\StageInterface;
-use Rombt\ThemeCore\Runtime\Result\StageResult;
-use Rombt\ThemeCore\Runtime\Session\SessionKeys;
+use Rombt\\ThemeCore\\Application\\Application;
+use Rombt\\ThemeCore\\ContentData\\ThemeIR\\ContentPagesThemeConcept;
+use Rombt\\ThemeCore\\ThemeIR\\Contracts\\ThemeIrBuilderInterface;
+use Rombt\\ThemeCore\\Runtime\\Context\\ExecutionContext;
+use Rombt\\ThemeCore\\Runtime\\Contracts\\StageInterface;
+use Rombt\\ThemeCore\\Runtime\\Result\\StageResult;
+use Rombt\\ThemeCore\\Runtime\\Session\\SessionKeys;
 
 final readonly class BuildThemeIrStage implements StageInterface
 {
@@ -24,21 +23,25 @@ final readonly class BuildThemeIrStage implements StageInterface
     {
         try {
             $components = $context->session()->getResource(SessionKeys::THEME_COMPONENTS);
-
-            // !! log !!
-            $logger = $app->getContext()->get(ApplicationContextKeys::LOGGER);
-            // $logger->dump('BuildThemeIrStage    $components = ');
-            // $logger->dump($components);
-
             $themeIr = $this->builder->build($components);
-            $contentPages = $context->session()->getResource(SessionKeys::CONTENT_PAGES_THEME_CONCEPT);
+
+            $resources = $context->session()->getResources()->all();
+            $resourceKey = SessionKeys::CONTENT_PAGES_THEME_CONCEPT;
+            $resourceExists = array_key_exists($resourceKey, $resources);
+            $contentPages = $resourceExists ? $resources[$resourceKey] : null;
+
+            if (getenv('THEME_CORE_DUMP_CONTENT_PAGES') === '1') {
+                $this->dumpContentPagesResource(
+                    $resourceExists,
+                    $contentPages,
+                    array_keys($resources),
+                );
+            }
+
             if ($contentPages instanceof ContentPagesThemeConcept) {
                 $themeIr->add($contentPages);
-
-                if (getenv('THEME_CORE_DUMP_CONTENT_PAGES') === '1') {
-                    $this->dumpContentPages($contentPages);
-                }
             }
+
             $context->session()->setResource(SessionKeys::THEME_IR, $themeIr);
 
             return new StageResult(
@@ -52,36 +55,52 @@ final readonly class BuildThemeIrStage implements StageInterface
         }
     }
 
-    private function dumpContentPages(ContentPagesThemeConcept $concept): void
-    {
-        $pages = [];
+    /**
+     * @param list<string> $resourceKeys
+     */
+    private function dumpContentPagesResource(
+        bool $resourceExists,
+        mixed $resource,
+        array $resourceKeys,
+    ): void {
+        $data = [
+            'resource_key' => SessionKeys::CONTENT_PAGES_THEME_CONCEPT,
+            'resource_exists' => $resourceExists,
+            'resource_type' => $resourceExists ? get_debug_type($resource) : null,
+            'session_resource_keys' => $resourceKeys,
+        ];
 
-        foreach ($concept->pages() as $page) {
-            $inputs = [];
+        if ($resource instanceof ContentPagesThemeConcept) {
+            $pages = [];
 
-            foreach ($page->inputs() as $input) {
-                $inputs[] = [
-                    'path' => $input->path(),
-                    'node_id' => $input->nodeId(),
-                    'input_id' => $input->inputId(),
-                    'value' => $input->value(),
-                    'source_field' => $input->sourceField(),
+            foreach ($resource->pages() as $page) {
+                $inputs = [];
+
+                foreach ($page->inputs() as $input) {
+                    $inputs[] = [
+                        'path' => $input->path(),
+                        'node_id' => $input->nodeId(),
+                        'input_id' => $input->inputId(),
+                        'value' => $input->value(),
+                        'source_field' => $input->sourceField(),
+                    ];
+                }
+
+                $pages[] = [
+                    'object_id' => $page->objectId(),
+                    'content_type' => $page->contentType(),
+                    'composition_id' => $page->compositionId(),
+                    'inputs' => $inputs,
                 ];
             }
 
-            $pages[] = [
-                'object_id' => $page->objectId(),
-                'content_type' => $page->contentType(),
-                'composition_id' => $page->compositionId(),
-                'inputs' => $inputs,
-            ];
+            $data['concept_id'] = $resource->id();
+            $data['page_count'] = count($pages);
+            $data['pages'] = $pages;
         }
 
         $json = json_encode(
-            [
-                'theme_ir_concept' => $concept->id(),
-                'pages' => $pages,
-            ],
+            $data,
             JSON_PRETTY_PRINT
                 | JSON_UNESCAPED_SLASHES
                 | JSON_UNESCAPED_UNICODE
@@ -90,8 +109,8 @@ final readonly class BuildThemeIrStage implements StageInterface
 
         fwrite(
             STDERR,
-            PHP_EOL . "=== CONTENT PAGES IN THEME IR ===" . PHP_EOL
-                . ($json === false ? 'Unable to encode Content Pages Theme IR.' : $json)
+            PHP_EOL . "=== CONTENT PAGES SESSION RESOURCE ===" . PHP_EOL
+                . ($json === false ? 'Unable to encode Content Pages session resource.' : $json)
                 . PHP_EOL,
         );
     }
