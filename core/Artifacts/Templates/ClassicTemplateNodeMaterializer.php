@@ -130,7 +130,17 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             return new TemplateMaterializationResult('');
         }
 
-        switch ($node->rendering()->value) {
+        $rendering = $node->rendering();
+
+        if ($rendering === null) {
+            return $this->materializationError(
+                $node,
+                $templateIdentity,
+                'Template node has no Rendering.',
+            );
+        }
+
+        switch ($rendering->value) {
             case 'inline':
                 return $this->materializeResourceNode(
                     $node,
@@ -174,7 +184,7 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
                     $templateIdentity,
                     sprintf(
                         'Unsupported Classic rendering "%s".',
-                        $node->rendering()->value,
+                        $rendering->value,
                     ),
                 );
         }
@@ -350,7 +360,7 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
                 'template' => TemplateDiagnosticData::templateIdentity($templateIdentity),
                 'node' => TemplateDiagnosticData::node($node),
                 'resource' => $node->resource()?->value(),
-                'rendering' => $node->rendering()->value,
+                'rendering' => $node->rendering()?->value,
                 'architecture' => 'classic',
             ],
         );

@@ -949,3 +949,32 @@ Theme IR construction instead of merely loading the Theme Package.
 The marker interface must not be used as a substitute for DomainRegistry
 registration, and configuration-only domains must not be given artificial
 ThemeComponentBuilder implementations.
+
+
+======================================================================
+25. OPTIONAL RENDERING FOR CONTENT MAPPING NODES
+======================================================================
+
+Rendering is optional in the Node and Composition contracts and remains
+nullable when represented by TemplateNode in Theme IR.
+
+A Node may exist in a Composition Tree as a logical target for
+Content-to-Composition Mapping. Its Node Inputs define the values that
+Content Data supplies; the Node does not need to declare an Artifact
+Rendering merely to participate in tree construction and input mapping.
+
+TemplateTreeBuilder must preserve an absent Rendering value. Mapping
+resolution must not invent a Rendering value or assign a default such as
+inline, because that would add materialization semantics not declared by
+the Theme Configuration Package.
+
+Artifact materializers remain responsible for Rendering semantics.
+A Classic node that is actually materialized without Rendering produces
+a diagnostic error. A root template selected for Classic artifact
+generation must have a Rendering value. Block materialization checks
+Rendering only when it needs to identify a special template-part
+rendering; an absent value is not dereferenced.
+
+This separation allows Content Data mapping to use the existing resolved
+Composition Tree without requiring every logical Node Input target to
+become an independently materialized artifact.

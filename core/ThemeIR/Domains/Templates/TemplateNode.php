@@ -20,7 +20,7 @@ final readonly class TemplateNode
         private TemplateNodeType $type,
         private ?Resource $resource,
         private ?FunctionDefinition $function,
-        private Rendering $rendering,
+        private ?Rendering $rendering,
         private ?int $slot,
         private array $children = [],
         private bool $resourceSkipped = false,
@@ -58,7 +58,7 @@ final readonly class TemplateNode
         return $this->function;
     }
 
-    public function rendering(): Rendering
+    public function rendering(): ?Rendering
     {
         return $this->rendering;
     }

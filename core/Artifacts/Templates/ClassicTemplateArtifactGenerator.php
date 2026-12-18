@@ -76,6 +76,13 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
 
                 $content = $this->renderer->render($template);
                 $pageTemplateName = $template->pageTemplateName();
+                $rootRendering = $template->tree()->roots()[0]->rendering();
+
+                if ($rootRendering === null) {
+                    throw new \LogicException(
+                        sprintf('Root template "%s" must define Rendering.', $identity),
+                    );
+                }
 
                 if ($pageTemplateName !== null) {
                     $content = $this->pageTemplateHeader($pageTemplateName) . $content;
@@ -93,7 +100,7 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                         destination: $this->pathResolver->templateDestination(
                             $identity,
                             $template->pageTemplateFile(),
-                            $template->tree()->roots()[0]->rendering()->value,
+                            $rootRendering->value,
                         ),
                         content: $content,
                         metadata: [
@@ -234,7 +241,11 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
             return;
         }
 
-        $rendering = $node->rendering()->value;
+        $rendering = $node->rendering()?->value;
+
+        if ($rendering === null) {
+            return;
+        }
         $destination = $this->pathResolver->specialRenderingDestination($rendering);
         $resourceId = $resource->value();
 
@@ -269,7 +280,7 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
         TemplateNode $node,
     ): bool {
         return in_array(
-            $node->rendering()->value,
+            $node->rendering()?->value,
             ['search-form', 'comments'],
             true,
         ) && $node->resource() !== null;
@@ -303,7 +314,7 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
             'node' => $node,
             'resource' => $node->resource()?->value(),
             'type' => $type,
-            'rendering' => $node->rendering()->value,
+            'rendering' => $node->rendering()?->value,
             'architecture' => 'classic',
         ];
 

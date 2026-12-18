@@ -169,7 +169,7 @@ final readonly class BlockTemplateArtifactGenerator implements ArtifactGenerator
         TemplateNode $node,
         string $resourceId,
     ): string {
-        return match ($node->rendering()->value) {
+        return match ($node->rendering()?->value) {
             'header' => $this->pathResolver->templatePartDestination(
                 'header',
             ),
@@ -188,7 +188,7 @@ final readonly class BlockTemplateArtifactGenerator implements ArtifactGenerator
         TemplateNode $node,
     ): bool {
         return in_array(
-            $node->rendering()->value,
+            $node->rendering()?->value,
             [
                 'template-part',
                 'header',

@@ -161,6 +161,41 @@ final class TemplateTreeBuilderTest extends TestCase
         ))->build($root);
     }
 
+
+    public function testAllowsNodeWithoutRenderingInCompositionTree(): void
+    {
+        $node = new \Rombt\ThemeCore\ThemeComponents\Domains\Nodes\Node(
+            'page-content',
+            new \Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodeType('content'),
+            null,
+            'Page Content',
+        );
+
+        $root = new Composition(
+            'index',
+            new CompositionType('template'),
+            'index',
+            Rendering::Template,
+        );
+        $root->setDefaultChildren(new CompositionNodeCollection([
+            new CompositionNode(
+                'page-content-instance',
+                'page-content',
+                null,
+                null,
+                new CompositionNodeCollection(),
+            ),
+        ]));
+
+        $tree = (new TemplateTreeBuilder(
+            new NodeCollection([$node]),
+            new CompositionCollection(),
+            new NodeFunctionDefinitionCollection(),
+        ))->build($root);
+
+        self::assertNull($tree->roots()[0]->children()[0]->rendering());
+    }
+
     private function compositionChild(
         string $id,
         string $compositionId,

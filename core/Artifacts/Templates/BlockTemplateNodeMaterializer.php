@@ -217,7 +217,7 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
         TemplateNode $node,
     ): bool {
         return in_array(
-            $node->rendering()->value,
+            $node->rendering()?->value,
             [
                 'header',
                 'footer',

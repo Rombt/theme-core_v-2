@@ -32,7 +32,6 @@ final class ContentCompositionMappingResolverTest extends TestCase
     {
         $node = new Node(
             id:'hero', type:new NodeType('template'), resource:null, name:'Hero',
-            rendering:Rendering::Inline,
             inputs:new NodeInputCollection([new NodeInputDefinition('title','string',true)]),
         );
         $root = new Composition('homepage',new CompositionType('template'),null,Rendering::Template);
