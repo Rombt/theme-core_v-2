@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–5 ВЫПОЛНЕНЫ; ЭТАП 6 РЕАЛИЗОВАН, ОЖИДАЕТ ПОВТОРНОЙ ПОЛНОЙ ПРОВЕРКИ
+Статус: ЭТАПЫ 1–5 ВЫПОЛНЕНЫ; ЭТАП 6 РЕАЛИЗОВАН, ИСПРАВЛЕНИЕ ИНТЕГРАЦИОННЫХ ТЕСТОВ ОЖИДАЕТ ПРОВЕРКИ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -484,16 +484,17 @@ WP_Post и не записывает _wp_page_template. Запись метад�
 остаются внешними задачами. Content-to-Composition Mapping остаётся
 отдельным механизмом.
 
-Код, тесты и документация внесены в Git. Первый локальный полный
-запуск 18.12.2026 выявил два сбоя в ContentPackageMappingIntegrationTest:
-оба теста вручную создавали Composition с ID index, тогда как
-Page Composition Assignments и Content-to-Composition Mappings
-используют выделенную Composition page-index. Это была устаревшая
-тестовая фикстура: production stages и mappings менять не требуется.
-Оба теста приведены к page-index; проверка совместного использования
-одной Page Composition сохранена. После изменения требуется повторный
-полный запуск PHPUnit. До его подтверждения этап остаётся реализованным,
-но не закрытым.
+Код, тесты и документация внесены в Git. Полный запуск 18.12.2026
+выявил, что два интеграционных теста не выполняли обязательный
+ValidateContentPlatformMappingsStage перед BuildThemeIrStage.
+Исправления ограничены тестами: в прямом сценарии добавлен вызов
+платформенного этапа с WordPressPlatformProvider и проверка
+content.platform_mappings в Theme IR; в Pipeline-сценарии этап
+включён в фактическом порядке Compiler Pipeline — после построения
+Theme Components и до ResolveContentPagesStage. Тестовые Composition
+объявляют page_template.file, необходимый WordPress Classic mapping.
+Production-код не изменялся. Полный PHPUnit требуется запустить повторно;
+до подтверждения результата этап остаётся реализованным, но не закрытым.
 
 ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ
 
@@ -717,14 +718,14 @@ Constitution и актуальными контрактами целевой п�
 9. ТЕКУЩАЯ ТОЧКА РАБОТЫ
 ======================================================================
 
-Этапы 1–5 плана выполнены и закрыты. Этап 6 реализован; после первого полного локального запуска выявлена несогласованность двух интеграционных тестовых фикстур с выделенной Page Composition. Фикстуры скорректированы; этап ожидает повторного полного локального PHPUnit-набора.
+Этапы 1–5 плана выполнены и закрыты. Этап 6 реализован. После полного локального запуска выявлено отсутствие обязательного ValidateContentPlatformMappingsStage в двух тестовых сценариях. Тесты исправлены; этап ожидает повторного полного локального PHPUnit-набора.
 
 Статус Этапа 1 — ВЫПОЛНЕН.
 Статус Этапа 2 — ВЫПОЛНЕН.
 Статус Этапа 3 — ВЫПОЛНЕН.
 Статус Этапа 4 — ВЫПОЛНЕН.
 Статус Этапа 5 — ВЫПОЛНЕН.
-Статус Этапа 6 — РЕАЛИЗОВАН; после исправления интеграционных фикстур ожидает повторного локального запуска PHPUnit.
+Статус Этапа 6 — РЕАЛИЗОВАН; после исправления интеграционных тестов ожидает повторного локального запуска PHPUnit.
 
 Этап 1 сформировал минимальную универсальную модель Content Data,
 контракты Content Configuration Package, Content Model, Field Types,
@@ -927,7 +928,9 @@ Stage 5 закрыт после полного PHPUnit-набора и анал�
   доменов, успешное разрешение, передача данных в Theme IR.
 - Integration: реальные tc2-demo-content и конфигурации Assignments /
   Mappings из tc2-test; обе страницы должны разрешаться в Composition
-  index с независимыми Node Input values.
+  page-index с независимыми Node Input values; Pipeline должен выполнять
+  ValidateContentPlatformMappingsStage после построения Theme Components
+  и до ResolveContentPagesStage.
 - Pipeline/E2E: фактический порядок stages, состояние Build Session,
   содержимое Theme IR, ошибки сборки и отсутствие Demo Content
   в выходных артефактах.
