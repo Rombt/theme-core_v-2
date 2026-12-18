@@ -17,6 +17,7 @@ use Rombt\ThemeCore\ContentData\Mapping\ContentCompositionMappingResolver;
 use Rombt\ThemeCore\ContentData\Objects\ContentObject;
 use Rombt\ThemeCore\ContentData\Objects\ContentObjectCollection;
 use Rombt\ThemeCore\ContentData\ThemeIR\ContentPagesThemeConcept;
+use Rombt\ThemeCore\ContentData\ThemeIR\ContentPlatformMappingsThemeConcept;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticCollector;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticReportBuilder;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
@@ -185,6 +186,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         $session = $this->session($this->themePackage(true, true));
         $concept = new ContentPagesThemeConcept([]);
         $session->setResource(SessionKeys::CONTENT_PAGES_THEME_CONCEPT, $concept);
+        $session->setResource(SessionKeys::CONTENT_PLATFORM_MAPPINGS_THEME_CONCEPT, new ContentPlatformMappingsThemeConcept(['home' => 'page-templates/home.php']));
 
         $result = (new BuildThemeIrStage($this->themeIrBuilder()))->execute($this->context($session), new Application());
 
@@ -193,6 +195,8 @@ final class ContentDataPipelineStagesTest extends TestCase
         self::assertInstanceOf(ThemeIR::class, $themeIr);
         self::assertTrue($themeIr->has('content.pages'));
         self::assertSame($concept, $themeIr->get('content.pages'));
+        self::assertTrue($themeIr->has('content.platform_mappings'));
+        self::assertSame(['home' => 'page-templates/home.php'], $themeIr->get('content.platform_mappings')->templateIdentifiers());
     }
 
     public function testBuildThemeIrAllowsThemesWithoutContentAssignments(): void
@@ -203,6 +207,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Stage execution failed.');
         self::assertInstanceOf(ThemeIR::class, $session->getResource(SessionKeys::THEME_IR));
         self::assertFalse($session->getResource(SessionKeys::THEME_IR)->has('content.pages'));
+        self::assertFalse($session->getResource(SessionKeys::THEME_IR)->has('content.platform_mappings'));
     }
 
     public function testBuildThemeIrRejectsOrphanedContentPagesConcept(): void

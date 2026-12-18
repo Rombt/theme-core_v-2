@@ -13,5 +13,6 @@ return [
     'format_version' => 1,
     'domains' => [
         'content-model' => 'domains/content-model.php',
+        'platform-extensions' => 'domains/platform-extensions.php',
     ],
 ];

@@ -73,6 +73,7 @@ use Rombt\ThemeCore\Runtime\Stages\BuildThemeIRStage;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
 use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
+use Rombt\ThemeCore\Runtime\Stages\ValidateContentPlatformMappingsStage;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\ContentCompositionMappings\ContentCompositionDomainRegistryFactory;
 use Rombt\ThemeCore\ThemeConfiguration\SelectedPackageProvider;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
@@ -323,6 +324,8 @@ $pipeline = new Pipeline(
             ),
             new ThemeComponentResourcePreparer(),
         ),
+
+        new ValidateContentPlatformMappingsStage($platformProvider),
 
         new ResolveContentPagesStage(),
 

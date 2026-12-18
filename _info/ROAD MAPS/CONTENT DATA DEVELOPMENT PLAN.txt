@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–5 ВЫПОЛНЕНЫ
+Статус: ЭТАПЫ 1–5 ВЫПОЛНЕНЫ; ЭТАП 6 РЕАЛИЗОВАН, ОЖИДАЕТ ПОЛНОЙ ПРОВЕРКИ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -454,42 +454,39 @@ Compiler Pipeline может детерминированно использов
 часть Content Model Definition для подготовки темы и её артефактов,
 не выполняя импорт данных в CMS.
 
-ЭТАП 6. PLATFORM MAPPING ДЛЯ PAGE
+ЭТАП 6. PLATFORM MAPPING ДЛЯ PAGE — РЕАЛИЗОВАНО
 
-Цель:
+Реализована Classic-only интеграция универсального Content Type page
+с WordPress Page.
 
-Определить, как универсальная модель Page используется на конкретной
-целевой CMS. Первой целевой реализацией является WordPress.
+- Добавлен специализированный ContentDataPlatformProviderInterface,
+  не расширяющий общий PlatformProviderInterface.
+- WordPressPlatformProvider проверяет mappings page -> page,
+  page.title -> post_title, page.content -> post_content,
+  page.parent -> hierarchical.
+- Проверяется Content Model: title/string, content/formatted_content,
+  parent/many-to-one self-relationship.
+- Добавлен ValidateContentPlatformMappingsStage после
+  BuildThemeComponentsStage и перед ResolveContentPagesStage.
+- Classic page_template.file проверяется через
+  ClassicTemplatePathResolver.
+- object_id -> template identifier сохраняется отдельно в
+  ContentPlatformMappingsThemeConcept (content.platform_mappings).
+- BuildThemeIrStage проверяет наличие обоих Content Theme Concepts
+  и добавляет их в Theme IR.
+- Тестовый Content Package дополнен WordPress Platform Extensions;
+  тестовая Page Composition отделена от fallback Composition index.
+- Добавлены unit tests для Provider, Stage и Theme IR integration.
 
-Работы:
+Block architecture не изменялась. Compiler Pipeline не создаёт
+WP_Post и не записывает _wp_page_template. Запись метаданных,
+разрешение WP_Post.ID для parent, импорт HTML и Provisioning
+остаются внешними задачами. Content-to-Composition Mapping остаётся
+отдельным механизмом.
 
-1. Проверить capabilities WordPress Platform Provider, необходимые
-   для поддержки Page.
-2. Определить сопоставление универсального Page с нативной моделью
-   страниц WordPress.
-3. Определить сопоставление универсальных полей с нативными
-   полями и механизмами доступа к данным.
-4. Определить обработку иерархии и связей.
-5. Определить связь Page-to-Composition Assignment с механизмами
-   выбора и применения представления на WordPress.
-6. Определить необходимые платформенные mappings и артефакты.
-7. Определить диагностику неподдерживаемых возможностей и
-   несовместимых определений.
-8. Сохранить универсальные Content Data contracts независимыми
-   от WordPress API.
-9. Не смешивать Platform Mapping с Content-to-Composition Mapping.
-
-Ожидаемый результат:
-
-- согласованный WordPress mapping для Page;
-- необходимые реализации в WordPress Platform Provider;
-- тесты соответствия универсальной модели платформенной реализации.
-
-Критерий завершения:
-
-Модель Page может быть использована при подготовке WordPress-ориентированных
-артефактов, а CMS-specific детали остаются внутри соответствующей
-платформенной реализации.
+Код, тесты и документация внесены в Git. Полный PHPUnit-набор
+не запускался в удалённой среде; до локального подтверждения
+результата этап считается реализованным, но не закрытым.
 
 ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ
 
@@ -713,13 +710,14 @@ Constitution и актуальными контрактами целевой п�
 9. ТЕКУЩАЯ ТОЧКА РАБОТЫ
 ======================================================================
 
-Этапы 1–5 плана выполнены и закрыты.
+Этапы 1–5 плана выполнены и закрыты. Этап 6 реализован в коде, но ожидает подтверждения полного локального PHPUnit-набора.
 
 Статус Этапа 1 — ВЫПОЛНЕН.
 Статус Этапа 2 — ВЫПОЛНЕН.
 Статус Этапа 3 — ВЫПОЛНЕН.
 Статус Этапа 4 — ВЫПОЛНЕН.
 Статус Этапа 5 — ВЫПОЛНЕН.
+Статус Этапа 6 — РЕАЛИЗОВАН; полная проверка ожидает локального запуска PHPUnit.
 
 Этап 1 сформировал минимальную универсальную модель Content Data,
 контракты Content Configuration Package, Content Model, Field Types,

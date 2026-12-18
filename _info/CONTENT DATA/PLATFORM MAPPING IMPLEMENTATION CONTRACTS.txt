@@ -1,0 +1,51 @@
+PLATFORM MAPPING IMPLEMENTATION CONTRACTS
+=========================================
+
+Platform Mapping describes the representation of universal Content Data
+by a target platform. It is separate from Content-to-Composition Mapping,
+which transfers Content Object values into Composition Node Inputs.
+
+ContentDataPlatformProviderInterface is separate from the generic
+PlatformProviderInterface. It validates Platform Extensions against the
+Content Model and resolves a platform-specific Composition template
+identifier. Validation returns structured DiagnosticEntry errors.
+Missing/unsupported mappings are fatal regardless of build.strict.
+
+WordPress Page mappings:
+
+    'wordpress' => [
+        'content_types' => ['page' => ['native_type' => 'page']],
+        'fields' => ['page' => [
+            'title' => ['native_name' => 'post_title'],
+            'content' => ['native_name' => 'post_content'],
+        ]],
+        'relationships' => ['page.parent' => ['native_relation' => 'hierarchical']],
+    ]
+
+The universal model remains page.title (string, required),
+page.content (formatted_content, optional), page.parent (optional
+many-to-one relationship to page). The content mapping is required
+even when an object omits its optional value. formatted_content points
+to an HTML resource in the Content Configuration Package.
+
+For Classic, an assigned Composition declares page_template.name and
+page_template.file. The latter is a relative PHP path under
+page-templates/ and is validated by ClassicTemplatePathResolver.
+WordPress Platform Provider returns that path as the platform template
+identifier, e.g. page-templates/landing.php. External Provisioning may
+write it to _wp_page_template. Compiler Pipeline does not write CMS data.
+
+ValidateContentPlatformMappingsStage runs after
+BuildThemeComponentsStage and before ResolveContentPagesStage.
+Without page-composition-assignments it does nothing. With assignments
+it validates the Content Model and Platform Extensions and resolves
+the assigned Composition template for each Content Object.
+
+The result is stored in ContentPlatformMappingsThemeConcept with ID
+content.platform_mappings. templateIdentifiers maps object_id to the
+platform template identifier. It is separate from content.pages and
+does not change ContentCompositionMappingResult or universal contracts.
+
+Scope is WordPress Classic only. Block architecture, other CMS
+providers, WordPress database operations, post creation, resource
+import and Provisioning Execution are outside this stage.

@@ -10,7 +10,7 @@ return [
     'mappings' => [
         'tc2-demo-content' => [
             'page' => [
-                'index' => [
+                'page-index' => [
                     [
                         'source' => 'title',
                         'target' => [

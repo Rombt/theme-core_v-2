@@ -12,10 +12,10 @@ return [
     'content_package' => 'tc2-demo-content',
     'assignments' => [
         'home' => [
-            'composition' => 'index',
+            'composition' => 'page-index',
         ],
         'about' => [
-            'composition' => 'index',
+            'composition' => 'page-index',
         ],
     ],
 ];
