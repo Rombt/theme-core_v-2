@@ -17,6 +17,14 @@ The package is intentionally based on the visible starter experience of Temforge
 - `design-system.php`: intentionally empty. Design System is not part of this implementation step.
 - `integrations.php`: empty; no external integration is assumed.
 
+## Composition Resource slots
+
+A child declared in a Composition with `slot = N` is materialized at the `@slot_N` marker in that Composition's Resource. Every slot used by a child must have exactly one matching marker in the immediate parent's Resource. A missing marker or a repeated marker is an ERROR in both strict and soft build modes.
+
+The `index` Composition assigns `page-content` to slot `5`; therefore `resources/components/index/classic.php` places `@slot_5` inside `<main>`. The header and footer Compositions similarly use their declared slot markers.
+
+The integration regression test `tests/Integration/Artifacts/CompositionResourceSlotContractTest.php` checks that every child slot declared by the `tc2-test` Compositions has exactly one corresponding Resource marker.
+
 ## Content Configuration Package
 
 The sample Content Configuration Package is located at `config/content/tc2-demo-content`. The project-level `content.packages_path` setting points to `config/content`.
@@ -43,7 +51,7 @@ The build has two distinct stages because Theme Core v2 consumes ready Assets an
    php bin/console.php
    ```
 
-The Theme Core v2 output includes the standard Classic theme artifacts (`style.css`, `index.php`, `header.php`, `footer.php`, `functions.php`) and the declared Assets. Run the Temforge build before the Theme Core build; the CSS/JS output files are generated, not checked into the starter package.
+The Theme Core v2 output includes the standard Classic theme artifacts (`style.css`, `index.php`, `header.php`, `footer.php`, `functions.php`) and the declared Assets. Run the Temforge build before the Theme Core build; the CSS/JS output files are generated, not checked into the starter package. If the Theme Core diagnostic build is run before Temforge has generated them, the missing CSS/JS files are reported as Asset warnings; these warnings do not indicate missing Content Data or Composition configuration.
 
 ## Resource and Asset paths
 

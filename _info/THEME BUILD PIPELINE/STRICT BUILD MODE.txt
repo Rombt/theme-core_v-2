@@ -118,8 +118,13 @@ The following slot violations remain ERROR diagnostics in both modes:
 
 - A child requires slot placement but has no slot assignment.
 - A child is assigned to a slot that is not declared in its immediate
-  parent's Resource.
+  parent's Resource; each child slot must match exactly one marker there.
 - The same `@slot_N` marker is declared more than once in one Resource.
+
+This validation is performed by TemplateSlotMaterializer when it processes
+an immediate parent and its children. The `tc2-test` integration fixture also
+has a regression test that compares Composition child-slot declarations
+with the markers in their corresponding Classic Resources.
 
 Multiple children assigned to the same slot remain supported and are
 materialized in their declaration order. The strict setting does not change
