@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes;
 
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\ConfigurationDomainInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemeComponentDomainInterface;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\Definitions\FunctionDefinition;
 
-final readonly class NodesConfiguration implements ConfigurationDomainInterface
+final readonly class NodesConfiguration implements ThemeComponentDomainInterface
 {
     private NodeCollection $nodes;
 

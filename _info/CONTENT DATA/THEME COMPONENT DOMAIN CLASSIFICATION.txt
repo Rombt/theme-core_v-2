@@ -1,0 +1,60 @@
+THEME CORE V2
+THEME CONFIGURATION DOMAIN CLASSIFICATION
+
+Purpose
+=======
+
+A Theme Configuration Package may contain different kinds of configuration
+domains. Not every domain produces a Theme Component.
+
+ConfigurationDomainInterface is the common contract for loaded configuration
+domain values. ThemeComponentDomainInterface is the explicit marker contract
+for domains whose configuration is consumed by ThemeComponentBuilder.
+
+ThemeComponentBuilderRegistry processes only ConfigurationDomain instances
+whose configuration implements ThemeComponentDomainInterface.
+
+For marked domains, builder lookup remains strict: if no registered
+ThemeComponentBuilder supports the domain, the build fails with an explicit
+exception. This prevents a missing component builder from being silently
+ignored.
+
+Domains that do not implement the marker remain available in the
+ThemeConfigurationPackage and are handled by their dedicated pipeline stages
+or other consumers. They are not passed to ThemeComponentBuilderRegistry.
+
+Current component-producing domains
+===================================
+
+The following configuration domain classes implement
+ThemeComponentDomainInterface:
+
+- NodesConfiguration
+- TemplatesConfiguration
+- CompositionsConfiguration
+- AssetsConfiguration
+- StaticResourcesConfiguration
+- DesignSystemsConfiguration
+- IntegrationsConfiguration
+- FunctionsConfiguration
+
+PageCompositionAssignmentsConfiguration and
+ContentCompositionMappingsConfiguration are configuration-only domains.
+They do not produce Theme Components and therefore do not implement the
+marker interface.
+
+Extension rule
+==============
+
+When a new Configuration Domain is introduced, its owner must explicitly
+decide whether it produces Theme Components.
+
+If it does, its configuration class must implement
+ThemeComponentDomainInterface and a matching ThemeComponentBuilder must be
+registered.
+
+If it does not, it implements ConfigurationDomainInterface only and is
+consumed by the appropriate dedicated mechanism.
+
+The distinction is semantic and must not be inferred from the presence or
+absence of a registered builder.

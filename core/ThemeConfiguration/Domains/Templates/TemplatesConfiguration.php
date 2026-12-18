@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Rombt\ThemeCore\ThemeConfiguration\Domains\Templates;
 
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\ConfigurationDomainInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemeComponentDomainInterface;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\IrExportableInterface;
 
 final readonly class TemplatesConfiguration implements
-    ConfigurationDomainInterface
+    ThemeComponentDomainInterface
 {
     private TemplateCollection $templates;
 

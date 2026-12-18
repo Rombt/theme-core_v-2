@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Rombt\ThemeCore\ThemeConfiguration\Domains\Functions;
 
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\ConfigurationDomainInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemeComponentDomainInterface;
 
-final readonly class FunctionsConfiguration implements ConfigurationDomainInterface
+final readonly class FunctionsConfiguration implements ThemeComponentDomainInterface
 {
     private FunctionDefinitionCollection $functions;
 

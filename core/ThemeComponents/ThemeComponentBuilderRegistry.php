@@ -46,6 +46,10 @@ final readonly class ThemeComponentBuilderRegistry
         ThemeConfigurationPackage $package,
     ): iterable {
         foreach ($package->domains()->all() as $domain) {
+            if (!$domain->configuration() instanceof ThemeComponentDomainInterface) {
+                continue;
+            }
+
             yield [
                 'builder' => $this->builderFor($domain),
                 'domain' => $domain,

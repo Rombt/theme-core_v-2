@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations;
 
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\ConfigurationDomainInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemeComponentDomainInterface;
 
-final readonly class IntegrationsConfiguration implements ConfigurationDomainInterface
+final readonly class IntegrationsConfiguration implements ThemeComponentDomainInterface
 {
     /** @param array<array-key, mixed> $integrations */
     public function __construct(private array $integrations)

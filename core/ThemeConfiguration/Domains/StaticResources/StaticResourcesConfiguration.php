@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources;
 
-use Rombt\ThemeCore\ThemeConfiguration\Contracts\ConfigurationDomainInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemeComponentDomainInterface;
 
-final readonly class StaticResourcesConfiguration implements ConfigurationDomainInterface
+final readonly class StaticResourcesConfiguration implements ThemeComponentDomainInterface
 {
     /** @var list<StaticResource> */
     private array $resources;
