@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–5 ВЫПОЛНЕНЫ; ЭТАП 6 РЕАЛИЗОВАН, ИСПРАВЛЕНИЯ ТЕСТОВ ВНЕСЕНЫ, ОЖИДАЕТСЯ ПОВТОРНАЯ ПРОВЕРКА
+Статус: ЭТАПЫ 1–6 ВЫПОЛНЕНЫ И ЗАКРЫТЫ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -411,7 +411,7 @@ Page описывается универсальной моделью Content Da
 
 Критерий завершения выполнен. Этап 4 закрыт.
 
-ЭТАП 5. ИНТЕГРАЦИЯ CONTENT DATA В COMPILER PIPELINE
+ЭТАП 5. ИНТЕГРАЦИЯ CONTENT DATA В COMPILER PIPELINE — ВЫПОЛНЕН
 
 Цель:
 
@@ -454,7 +454,7 @@ Compiler Pipeline может детерминированно использов
 часть Content Model Definition для подготовки темы и её артефактов,
 не выполняя импорт данных в CMS.
 
-ЭТАП 6. PLATFORM MAPPING ДЛЯ PAGE — РЕАЛИЗОВАНО
+ЭТАП 6. PLATFORM MAPPING ДЛЯ PAGE — ВЫПОЛНЕН
 
 Реализована Classic-only интеграция универсального Content Type page
 с WordPress Page.
@@ -485,14 +485,25 @@ WP_Post и не записывает _wp_page_template. Запись метад�
 отдельным механизмом.
 
 После включения обязательного ValidateContentPlatformMappingsStage
-в оба интеграционных сценария полный запуск 18.12.2026 выявил только
-различие порядка ключей в результатах templateIdentifiers():
-состав соответствий совпадает, но порядок определяется обходом
-назначений и не является частью контракта. В обоих тестах сравнение
-приведено к детерминированному порядку ключей через ksort перед
-assertSame. Production-код не изменялся. Требуется повторный полный
-запуск PHPUnit; до подтверждения результата этап остаётся
-реализованным, но не закрытым.
+в оба интеграционных сценария выявилось различие порядка ключей
+в результатах templateIdentifiers(). Порядок ключей не является
+частью контракта, поэтому в обоих тестах сравнение нормализовано
+через ksort перед assertSame. Production-код не изменялся.
+
+Полный запуск PHPUnit 18.12.2026 после исправлений:
+
+- 245 тестов, 621 assertions — OK;
+- failures и errors отсутствуют;
+- Diagnostic Report: 2 WARNING, 0 ERROR, 0 CRITICAL;
+- Build Status: completed_with_warnings.
+
+Оба WARNING относятся к отсутствующим CSS/JS fixture-файлам
+в тестовой теме tc2-test:
+- resources/assets/style/index/classic/main-style.css;
+- resources/assets/script/index/classic/main-scripts.js.
+
+Эти предупреждения не являются ошибками PHPUnit и не блокируют
+завершение этапа. Этап 6 выполнен и закрыт.
 
 ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ
 
@@ -716,14 +727,14 @@ Constitution и актуальными контрактами целевой п�
 9. ТЕКУЩАЯ ТОЧКА РАБОТЫ
 ======================================================================
 
-Этапы 1–5 плана выполнены и закрыты. Этап 6 реализован. После выполнения обязательного ValidateContentPlatformMappingsStage в тестах выявлено, что порядок ключей templateIdentifiers() не гарантирован контрактом. Тестовые ожидания нормализованы сортировкой ключей; требуется повторный полный PHPUnit-набор.
+Этапы 1–6 плана выполнены и закрыты. Этап 6 подтверждён полным запуском PHPUnit 18.12.2026: 245 тестов, 621 assertions, без failures и errors. Диагностический отчёт содержит два WARNING об отсутствующих CSS/JS fixture-файлах в тестовой теме tc2-test; ERROR и CRITICAL отсутствуют, Build Status — completed_with_warnings.
 
 Статус Этапа 1 — ВЫПОЛНЕН.
 Статус Этапа 2 — ВЫПОЛНЕН.
 Статус Этапа 3 — ВЫПОЛНЕН.
 Статус Этапа 4 — ВЫПОЛНЕН.
 Статус Этапа 5 — ВЫПОЛНЕН.
-Статус Этапа 6 — РЕАЛИЗОВАН; исправления тестов внесены, ожидается повторный локальный запуск PHPUnit.
+Статус Этапа 6 — ВЫПОЛНЕН И ЗАКРЫТ.
 
 Этап 1 сформировал минимальную универсальную модель Content Data,
 контракты Content Configuration Package, Content Model, Field Types,
@@ -938,21 +949,18 @@ Stage 5 закрыт после полного PHPUnit-набора и анал�
 
     vendor/bin/phpunit --display-warnings
 
-Результат полного запуска PHPUnit 18.12.2026 после предыдущих
-исправлений Stage 6:
+Результат полного запуска PHPUnit 18.12.2026 после исправления
+порядка ключей в интеграционных assertions:
 
-- 245 тестов, 614 assertions;
-- 2 failures в двух интеграционных проверках templateIdentifiers():
-  совпадающие соответствия возвращались в другом порядке ключей;
-- ошибок выполнения PHPUnit нет;
-- diagnostic ERROR и CRITICAL отсутствуют;
-- Build Status: completed_with_warnings;
-- зафиксированы два диагностических WARNING: отсутствуют
-  theme-style CSS и theme-script JS файлы, генерируемые Temforge.
+- 245 тестов, 621 assertions — OK;
+- failures и errors отсутствуют;
+- Diagnostic Report: 2 WARNING, 0 ERROR, 0 CRITICAL;
+- Build Status: completed_with_warnings.
 
-Эти предупреждения относятся к отсутствующим результатам сборки
-Temforge и не свидетельствуют об ошибках Content Data или Compiler
-Pipeline. Они не блокируют завершение Этапа 5.
+Предупреждения относятся к отсутствующим CSS/JS fixture-файлам
+в тестовой теме tc2-test (main-style.css и main-scripts.js).
+Они не являются ошибками PHPUnit и не блокируют завершение
+интеграции Content Data в Compiler Pipeline.
 
 Все обязательные Pipeline invariants и сценарии интеграции закреплены
 регрессионными тестами, включая передачу Content Pages в Theme IR,
