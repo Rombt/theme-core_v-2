@@ -10,6 +10,8 @@ final class SessionKeys
     public const SELECTED_PACKAGE = 'theme.selected_package';
     public const LOADED_PACKAGE = 'theme.loaded_package';
     public const VALIDATED_PACKAGE = 'theme.validated_package';
+    public const CONTENT_CONFIGURATION_PACKAGE = 'content.configuration_package';
+    public const CONTENT_PAGES_THEME_CONCEPT = 'content.pages_theme_concept';
     public const THEME_COMPONENTS = 'theme.components';
     public const THEME_IR = 'theme.ir';
     public const THEME_BUILD_PATHS = 'theme.build_paths';

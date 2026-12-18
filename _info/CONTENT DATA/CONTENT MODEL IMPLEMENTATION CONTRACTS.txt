@@ -794,3 +794,48 @@ TemplateTreeBuilder проверяет циклические Composition refere
 - Build Status: success.
 
 Этап 4 считается завершённым.
+
+======================================================================
+12. CONTENT CONFIGURATION PACKAGE FORMAT AND PIPELINE INTEGRATION
+======================================================================
+
+Content Configuration Package format_version is an integer independent
+of the package ID and Theme Package version. Theme Core v2 currently
+supports format_version = 1. Missing, non-integer or unsupported values
+are rejected before loading the package into the build.
+
+The Theme Configuration Package references one Content Configuration
+Package through content_package in the page-composition-assignments
+domain. This reference is not duplicated in the root package.php.
+
+The content.packages_path setting identifies the separate root directory
+containing Content Configuration Packages. Content packages are
+discovered there and resolved by their declared package ID. Theme and
+Content package roots remain independent.
+
+Compiler Pipeline integration:
+- LoadContentConfigurationPackageStage runs before Theme Components
+  are built. It resolves the configured package, checks format_version,
+  loads Content Model and Demo Content, validates Content Objects and
+  records Content Object diagnostics in the common diagnostics collector.
+- ResolveContentPagesStage runs after Theme Components are built. It
+  resolves assignments and mappings against the Composition Tree
+  produced by the existing TemplateTreeBuilder, in deterministic
+  object_id order.
+- BuildThemeIRStage adds the content.pages Theme Concept containing
+  the resolved ContentCompositionMappingResult records.
+
+Theme IR receives resolved page data: object_id, Content Type,
+Composition ID and resolved Node Input values. Content Model
+definitions, raw Demo Content records and mapping configuration remain
+build-time inputs and are not copied into Theme IR as duplicate
+configuration.
+
+Mapping errors are recorded in the shared DiagnosticsService and fail
+the build. Demo Content remains input data only: no CMS runtime
+operations are performed and Demo Content files are not copied as
+ordinary theme artifacts by these stages.
+
+The Content Package format contract is currently version 1. Any future
+incompatible package format change requires an explicit format version
+change and corresponding compatibility implementation.

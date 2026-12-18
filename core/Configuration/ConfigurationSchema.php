@@ -55,6 +55,13 @@ final class ConfigurationSchema
                 ],
             ],
 
+            'content' => [
+                'required' => false,
+                'fields' => [
+                    'packages_path' => ['type' => 'string'],
+                ],
+            ],
+
             'environment' => [
                 'required' => true,
                 'fields' => [

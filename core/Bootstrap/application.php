@@ -71,6 +71,9 @@ use Rombt\ThemeCore\Artifacts\Generators\FunctionsPhpArtifactGenerator;
 // use Rombt\ThemeCore\WordPress\Assets\AssetRegistrationBuilder;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeIRStage;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
+use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
+use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\ContentCompositionMappings\ContentCompositionDomainRegistryFactory;
 use Rombt\ThemeCore\ThemeConfiguration\SelectedPackageProvider;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
@@ -158,7 +161,7 @@ $packageProvider = new SelectedPackageProvider(
     $configuration,
     new RegistryPackageSelector($compositionRuntime->packageRegistry()),
     new PackageLoader(
-        new DomainRegistry(
+        (new ContentCompositionDomainRegistryFactory())->extend(new DomainRegistry(
             array(
                 'templates' => new DomainRegistration(
                     id: new DomainId('templates'),
@@ -216,7 +219,7 @@ $packageProvider = new SelectedPackageProvider(
                     validator: new FunctionsValidator(),
                 ),
             ),
-        ),
+        )),
     ),
 );
 
@@ -299,6 +302,8 @@ $architectureGenerators = $platformProvider->artifactGeneratorFactory()->create(
 $pipeline = new Pipeline(
     array(
 
+        new LoadContentConfigurationPackageStage(),
+
         new BuildThemeComponentsStage(
             new ThemeComponentBuilder(
                 new ThemeComponentBuilderRegistry(
@@ -318,6 +323,8 @@ $pipeline = new Pipeline(
             ),
             new ThemeComponentResourcePreparer(),
         ),
+
+        new ResolveContentPagesStage(),
 
         new BuildThemeIRStage(
             new ThemeIRBuilder(

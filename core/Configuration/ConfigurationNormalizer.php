@@ -72,6 +72,13 @@ final class ConfigurationNormalizer
 
         $configuration['theme'] = $theme;
 
+        $content = $configuration['content'] ?? [];
+        if (!is_array($content)) { $content = []; }
+        if (isset($content['packages_path']) && is_string($content['packages_path'])) {
+            $content['packages_path'] = $this->normalizePath($content['packages_path']);
+        }
+        $configuration['content'] = $content;
+
         return $configuration;
     }
 

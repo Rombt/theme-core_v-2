@@ -30,7 +30,10 @@ final readonly class BuildThemeIrStage implements StageInterface
             // $logger->dump($components);
 
             $themeIr = $this->builder->build($components);
-
+            $contentPages = $context->session()->getResource(SessionKeys::CONTENT_PAGES_THEME_CONCEPT);
+            if ($contentPages instanceof \Rombt\ThemeCore\ContentData\ThemeIR\ContentPagesThemeConcept) {
+                $themeIr->add($contentPages);
+            }
             $context->session()->setResource(SessionKeys::THEME_IR, $themeIr);
 
             return new StageResult(

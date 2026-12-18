@@ -854,3 +854,29 @@ PackageLoader. Новая система загрузки доменов не с
 218 tests, 504 assertions, без PHP warnings и diagnostic entries.
 Полная интеграция результата в Theme IR и Compiler Pipeline остаётся
 задачей Этапа 5.
+
+
+----------------------------------------------------------------------
+ЭТАП 5. ИНТЕГРАЦИЯ CONTENT DATA В COMPILER PIPELINE — РЕАЛИЗАЦИЯ
+----------------------------------------------------------------------
+
+Внесена первичная интеграция Content Configuration Package в
+Compiler Pipeline:
+
+- content.packages_path добавлен в конфигурацию и нормализуется
+  относительно project root;
+- content_package из page-composition-assignments остаётся единственной
+  ссылкой на Content Package;
+- введён обязательный format_version = 1;
+- пакет обнаруживается по ID, загружается отдельным loader и проходит
+  валидацию Content Model и Demo Content;
+- strict mode берётся из Theme Package build.strict;
+- диагностика Content Objects передаётся в общий DiagnosticsService;
+- Content-to-Composition Mapping разрешается после построения Theme
+  Components через существующий TemplateTreeBuilder;
+- результаты передаются в Theme IR как concept content.pages;
+- object_id обрабатываются в лексикографическом порядке;
+- импорт и изменение объектов работающей CMS не выполняются.
+
+Статус: реализация внесена, ожидается локальный запуск PHPUnit и
+проверка сборки. Этап не считается закрытым до подтверждения тестов.
