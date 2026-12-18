@@ -22,5 +22,7 @@ return [
         'assets' => 'assets.php',
         'integrations' => 'integrations.php',
         'functions' => 'functions.php',
+        'page-composition-assignments' => 'page-composition-assignments.php',
+        'content-composition-mappings' => 'content-composition-mappings.php',
     ],
 ];

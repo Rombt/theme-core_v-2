@@ -6,14 +6,22 @@ The package is intentionally based on the visible starter experience of Temforge
 
 ## What is included
 
-- `nodes.php`: atomic Site Logo and Primary Navigation nodes.
-- `compositions.php`: the `index`, `header`, and `footer` compositions. The index template uses Theme Core's Classic `get_header()` / `get_footer()` rendering semantics.
+- `nodes.php`: atomic Site Logo and Primary Navigation nodes, plus the `page-content` Node with `title` and `content` Inputs.
+- `compositions.php`: the `index`, `header`, and `footer` Compositions. The index template contains the page-content Node and uses Theme Core's Classic `get_header()` / `get_footer()` rendering semantics.
+- `page-composition-assignments.php`: assigns the `home` and `about` objects from `tc2-demo-content` to the existing `index` Composition.
+- `content-composition-mappings.php`: maps the page `title` and `content` fields to the corresponding Inputs of the `page-content` Node.
 - `functions.php` and `resources/functions/`: the complete Classic Basic helper set (including the SVG sprite helper) plus WordPress theme setup.
 - `assets.php`: ready CSS, JavaScript, fonts, raster images, and SVG sprite declarations, including Function Requirements for enqueueing CSS/JS.
 - `resources/components/index/`: the page Resource and its own SCSS/JavaScript source files. The frontend source belongs to this Resource; it is not placed in a global `classic/` or `block/` source directory.
 - `resources/components/header/`, `footer/`, `site_logo_01/`, and `primary_navigation_01/`: Classic representations used by the composition tree.
 - `design-system.php`: intentionally empty. Design System is not part of this implementation step.
 - `integrations.php`: empty; no external integration is assumed.
+
+## Content Configuration Package
+
+The sample Content Configuration Package is located at `config/content/tc2-demo-content`. The project-level `content.packages_path` setting points to `config/content`.
+
+Both Demo Content pages deliberately reuse the `index` Composition. The Mapping resolver therefore resolves each object independently against the same Composition tree, with its own field values. This is a build-time architecture/mapping example; it does not import or create pages in a running WordPress installation.
 
 ## Build workflow
 
@@ -56,7 +64,6 @@ temforge create --name "My Theme" --template tc2-conf-package --destination C:\w
 ```
 
 `create` copies the package template; it does not run npm installation or either build stage. Do not place the new package inside an already configured Temforge project before running `create`.
-
 
 ## Theme Core v2 reference
 

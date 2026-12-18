@@ -15,4 +15,18 @@ return [
         'resource' => 'primary_navigation_01',
         'name' => 'Primary Navigation',
     ],
+    'page-content' => [
+        'type' => 'content',
+        'name' => 'Page Content',
+        'inputs' => [
+            'title' => [
+                'type' => 'string',
+                'required' => true,
+            ],
+            'content' => [
+                'type' => 'formatted_content',
+                'required' => false,
+            ],
+        ],
+    ],
 ];
