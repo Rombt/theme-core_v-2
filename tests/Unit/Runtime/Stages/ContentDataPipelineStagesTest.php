@@ -70,7 +70,7 @@ final class ContentDataPipelineStagesTest extends TestCase
             $application,
         );
 
-        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage());
+        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Stage execution failed.');
         $contentPackage = $session->getResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE);
         self::assertInstanceOf(ContentConfigurationPackage::class, $contentPackage);
         self::assertSame('tc2-demo-content', $contentPackage->id()->value());
@@ -93,7 +93,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         );
 
         self::assertFalse($result->isSuccess());
-        self::assertStringContainsString('found 0', $result->getError()?->getMessage());
+        self::assertStringContainsString('found 0', $result->getError()?->getMessage() ?? 'Stage execution failed.');
         self::assertNull($session->getResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE));
     }
 
@@ -115,7 +115,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         $result = (new ResolveContentPagesStage())->execute($this->context($session), new Application());
 
         self::assertFalse($result->isSuccess());
-        self::assertStringContainsString('Content Configuration Package is unavailable', $result->getError()?->getMessage());
+        self::assertStringContainsString('Content Configuration Package is unavailable', $result->getError()?->getMessage() ?? 'Stage execution failed.');
     }
 
     public function testResolveStageFailsWhenMappingsDomainIsMissing(): void
@@ -126,7 +126,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         $result = (new ResolveContentPagesStage())->execute($this->context($session), $this->applicationWithDiagnostics());
 
         self::assertFalse($result->isSuccess());
-        self::assertStringContainsString('Mappings domain is missing', $result->getError()?->getMessage());
+        self::assertStringContainsString('Mappings domain is missing', $result->getError()?->getMessage() ?? 'Stage execution failed.');
     }
 
     public function testResolveStageIsOptionalWhenThemeHasNoAssignmentsAndNoContentPackage(): void
@@ -162,7 +162,7 @@ final class ContentDataPipelineStagesTest extends TestCase
 
         $result = (new ResolveContentPagesStage())->execute($this->context($session), $this->applicationWithDiagnostics());
 
-        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage());
+        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Stage execution failed.');
         $concept = $session->getResource(SessionKeys::CONTENT_PAGES_THEME_CONCEPT);
         self::assertInstanceOf(ContentPagesThemeConcept::class, $concept);
         self::assertCount(1, $concept->pages());
@@ -176,7 +176,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         $result = (new BuildThemeIrStage($this->themeIrBuilder()))->execute($this->context($session), new Application());
 
         self::assertFalse($result->isSuccess());
-        self::assertStringContainsString('resolved Content Pages are unavailable', $result->getError()?->getMessage());
+        self::assertStringContainsString('resolved Content Pages are unavailable', $result->getError()?->getMessage() ?? 'Stage execution failed.');
         self::assertNull($session->getResource(SessionKeys::THEME_IR));
     }
 
@@ -188,7 +188,7 @@ final class ContentDataPipelineStagesTest extends TestCase
 
         $result = (new BuildThemeIrStage($this->themeIrBuilder()))->execute($this->context($session), new Application());
 
-        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage());
+        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Stage execution failed.');
         $themeIr = $session->getResource(SessionKeys::THEME_IR);
         self::assertInstanceOf(ThemeIR::class, $themeIr);
         self::assertTrue($themeIr->has('content.pages'));
@@ -200,7 +200,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         $session = $this->session($this->themePackage(false, false));
         $result = (new BuildThemeIrStage($this->themeIrBuilder()))->execute($this->context($session), new Application());
 
-        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage());
+        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Stage execution failed.');
         self::assertInstanceOf(ThemeIR::class, $session->getResource(SessionKeys::THEME_IR));
         self::assertFalse($session->getResource(SessionKeys::THEME_IR)->has('content.pages'));
     }
@@ -213,7 +213,7 @@ final class ContentDataPipelineStagesTest extends TestCase
         $result = (new BuildThemeIrStage($this->themeIrBuilder()))->execute($this->context($session), new Application());
 
         self::assertFalse($result->isSuccess());
-        self::assertStringContainsString('no Page Composition Assignments domain', $result->getError()?->getMessage());
+        self::assertStringContainsString('no Page Composition Assignments domain', $result->getError()?->getMessage() ?? 'Stage execution failed.');
     }
 
     private function themePackage(bool $withAssignments, bool $withMappings, string $contentPackageId = 'sample-content'): ThemeConfigurationPackage
