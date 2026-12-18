@@ -130,6 +130,10 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             return new TemplateMaterializationResult('');
         }
 
+        if ($node->rendering() === null && $node->resource() === null) {
+            return new TemplateMaterializationResult('');
+        }
+
         $rendering = $node->rendering();
 
         if ($rendering === null) {

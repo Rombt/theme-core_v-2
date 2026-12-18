@@ -969,11 +969,13 @@ inline, because that would add materialization semantics not declared by
 the Theme Configuration Package.
 
 Artifact materializers remain responsible for Rendering semantics.
-A Classic node that is actually materialized without Rendering produces
-a diagnostic error. A root template selected for Classic artifact
-generation must have a Rendering value. Block materialization checks
-Rendering only when it needs to identify a special template-part
-rendering; an absent value is not dereferenced.
+A logical node without Rendering and without a Resource is retained in
+the resolved tree for Content Data mapping but contributes no artifact
+content. A node with a Resource but no Rendering cannot be materialized
+by the Classic renderer and produces a diagnostic error. A root template
+selected for Classic artifact generation must have a Rendering value.
+Block materialization checks Rendering only when it needs to identify a
+special template-part rendering; an absent value is not dereferenced.
 
 This separation allows Content Data mapping to use the existing resolved
 Composition Tree without requiring every logical Node Input target to

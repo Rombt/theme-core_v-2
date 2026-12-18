@@ -55,6 +55,10 @@ final readonly class BlockTemplateNodeMaterializer implements TemplateNodeMateri
             return new TemplateMaterializationResult('');
         }
 
+        if ($node->rendering() === null && $node->resource() === null) {
+            return new TemplateMaterializationResult('');
+        }
+
         if ($this->isTemplatePartReference($node)) {
             return $this->materializeTemplatePartReference($node);
         }
