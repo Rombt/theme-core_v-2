@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–3 ВЫПОЛНЕНЫ; ЭТАП 4 — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ЛОКАЛЬНАЯ ПРОВЕРКА ОЖИДАЕТСЯ
+Статус: ЭТАПЫ 1–4 ВЫПОЛНЕНЫ; ЭТАП 5 — СЛЕДУЮЩИЙ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -382,11 +382,34 @@ Page описывается универсальной моделью Content Da
 - согласованное взаимодействие с существующей Composition model;
 - тесты назначения и передачи данных.
 
-Критерий завершения:
+Реализовано:
 
-Конкретная страница может быть связана с существующей композицией,
-а её данные могут быть переданы элементам композиции без смешивания
-моделей Content Data и Composition.
+- Page-to-Composition Assignment и Content-to-Composition Mapping
+  оформлены отдельными Configuration Domains Theme Configuration
+  Package;
+- Node Definition получил отдельные Input Contracts с type, required,
+  nullable и необязательным default;
+- Mapping разрешается относительно итогового Composition Tree после
+  применения Slot overrides; целевые Node Instances адресуются полным
+  путём;
+- реализованы правила приоритета значений, проверки совместимости
+  типов, null semantics, обязательности и диагностики;
+- результат разрешения Mapping остаётся самостоятельным артефактом;
+  интеграция в Theme IR и Compiler Pipeline не входит в Этап 4;
+- добавлена защита TemplateTreeBuilder от циклических Composition
+  references.
+
+Проверка завершена пользователем 18.12.2026:
+
+- целевые тесты Node Inputs, Assignments, Mappings, Mapping Resolver
+  и TemplateTreeBuilder пройдены;
+- полный PHPUnit: 218 tests, 504 assertions — OK;
+- PHP warnings отсутствуют;
+- Diagnostic Report: No diagnostic entries;
+- DEBUG / INFO / WARNING / ERROR / CRITICAL: 0;
+- Build Status: success.
+
+Критерий завершения выполнен. Этап 4 закрыт.
 
 ЭТАП 5. ИНТЕГРАЦИЯ CONTENT DATA В COMPILER PIPELINE
 
@@ -827,7 +850,7 @@ Content Data развивается от конкретных потребнос
 расширяет существующий DomainRegistry. Полученный реестр передаётся
 PackageLoader. Новая система загрузки доменов не создаётся.
 
-Этап 4 пока не закрыт: необходимо выполнить локальные PHPUnit-тесты,
-проверить обратную совместимость и устранить возможные ошибки.
+Этап 4 завершён и проверен полным PHPUnit-набором:
+218 tests, 504 assertions, без PHP warnings и diagnostic entries.
 Полная интеграция результата в Theme IR и Compiler Pipeline остаётся
 задачей Этапа 5.

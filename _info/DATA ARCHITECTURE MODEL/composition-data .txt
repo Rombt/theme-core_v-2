@@ -480,3 +480,19 @@ Default Node Input применяется также при отсутствии
 Разрешение Mapping формирует самостоятельный результат и диагностику.
 Он предназначен для последующей интеграции с Theme IR. Сам Theme IR
 и Compiler Pipeline на этом этапе не изменяются.
+
+
+--------------------------------------------------
+STAGE 4 IMPLEMENTATION STATUS
+--------------------------------------------------
+
+Page-to-Composition Assignment, Content-to-Composition Mapping и
+Node Input Contracts реализованы как отдельные механизмы. Mapping
+разрешается по полному пути Node Instance в итоговом Composition Tree
+после Slot overrides. Content Data и Composition остаются раздельными
+моделями; результат Mapping resolution пока не включён в Theme IR
+или Compiler Pipeline.
+
+Этап 4 прошёл полный локальный PHPUnit-набор 18.12.2026:
+218 tests, 504 assertions. PHP warnings и diagnostic entries отсутствуют.
+Интеграция результата в Theme IR и Compiler Pipeline относится к Этапу 5.

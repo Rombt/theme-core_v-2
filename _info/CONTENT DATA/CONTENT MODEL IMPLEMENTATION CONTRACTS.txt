@@ -1,8 +1,7 @@
 THEME CORE V2
 CONTENT MODEL IMPLEMENTATION CONTRACTS
 
-Статус: ЭТАПЫ 1–3 — РЕАЛИЗОВАНЫ; РЕАЛИЗАЦИЯ ЭТАПА 4 ДОБАВЛЕНА;
-ЛОКАЛЬНАЯ ПРОВЕРКА ЭТАПА 4 ОЖИДАЕТСЯ
+Статус: ЭТАПЫ 1–4 — РЕАЛИЗОВАНЫ И ПРОВЕРЕНЫ
 Область: Content Configuration Package, Content Model, Content Objects,
 Field Types, Relationships, Platform Extensions
 
@@ -743,3 +742,55 @@ Composition ID и, когда применимо, target path, Node ID, Input ID
 Этап 4 не добавляет значения Content Object в TemplateNode, не
 подключает Content Package к TemplatesThemeIrResolver и не меняет
 Compiler Pipeline. Интеграция результата в Theme IR относится к Этапу 5.
+
+
+======================================================================
+22. STAGE 4 IMPLEMENTATION AND VERIFICATION
+======================================================================
+
+Этап 4 реализован и закрыт.
+
+Page-to-Composition Assignment и Content-to-Composition Mapping
+реализованы как отдельные Configuration Domains Theme Configuration
+Package. Assignment указывает Content Configuration Package ID и
+сопоставляет object_id с Composition ID. Mapping имеет область
+действия Content Package ID + Content Type ID + Composition ID.
+
+Node Definition поддерживает отдельные Input Contracts:
+type, required, nullable и необязательный default. На текущем этапе
+поддерживаются Input types string и formatted_content. Значение
+formatted_content остаётся путём к HTML-ресурсу и не преобразуется
+Mapping Resolver в HTML.
+
+ContentCompositionMappingResolver использует существующий
+TemplateTreeBuilder. Mapping применяется к построенному дереву после
+разрешения Slot overrides. Целевой Node Instance адресуется полным
+путём экземпляра CompositionNode от корня дерева, что различает
+повторно используемые вложенные Composition.
+
+Порядок разрешения значения:
+1. Значение Content Object, если поле присутствует.
+2. Mapping default, если поле отсутствует.
+3. Node Input default, если поле отсутствует и Mapping default не задан.
+4. ERROR, если required Input остаётся без значения.
+
+Явный null не подменяется default и допускается только при
+nullable=true. Автоматические преобразования типов не выполняются.
+Необязательный Input без значения остаётся незаполненным.
+
+Результат Mapping resolution содержит разрешённые Node Input values
+и DiagnosticEntry. Он не добавляется в TemplateNode и не подключается
+к Theme IR или Compiler Pipeline на этом этапе. Такая интеграция
+относится к Этапу 5.
+
+TemplateTreeBuilder проверяет циклические Composition references.
+
+Локальная проверка пользователем 18.12.2026:
+- целевые тесты Этапа 4 пройдены;
+- полный PHPUnit: 218 tests, 504 assertions — OK;
+- PHP warnings отсутствуют;
+- Diagnostic Report: No diagnostic entries;
+- все уровни логирования: 0;
+- Build Status: success.
+
+Этап 4 считается завершённым.
