@@ -26,6 +26,10 @@ return [
         ],
     ],
 
+    'content' => [
+        'packages_path' => 'config/content',
+    ],
+
     'theme' => [
         // 'packages_path' => 'config/themes',
         // 'package' => 'theme_blog_v_1',
