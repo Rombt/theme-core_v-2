@@ -1,8 +1,8 @@
 THEME CORE V2
 CONTENT MODEL IMPLEMENTATION CONTRACTS
 
-Статус: ЭТАПЫ 1 И 2 — РЕАЛИЗОВАНЫ; РЕШЕНИЯ ДЛЯ ЭТАПА 3 — СОГЛАСОВАНЫ;
-РЕАЛИЗАЦИЯ ЭТАПА 3 ЕЩЁ НЕ НАЧАТА
+Статус: ЭТАПЫ 1 И 2 — РЕАЛИЗОВАНЫ; РЕАЛИЗАЦИЯ ЭТАПА 3 ДОБАВЛЕНА;
+ПОЛНОЕ ЗАКРЫТИЕ ЭТАПА 3 ОЖИДАЕТ ПРОВЕРКИ В РАБОЧЕМ ОКРУЖЕНИИ
 Область: Content Configuration Package, Content Model, Content Objects,
 Field Types, Relationships, Platform Extensions
 
@@ -551,28 +551,44 @@ Content Data и Content Object остаются CMS-independent. CMS-specific
 - проверка определений Relationships;
 - междоменная проверка Platform Extensions.
 
-Согласовано для этапа 3, но ещё не реализовано:
-- модель Content Object и её минимальная структура;
-- идентичность object_id и правила уникальности;
-- значения Fields и null semantics;
-- представление и проверка Relationship values;
-- ограничения циклов для page.parent;
-- один необязательный набор Demo Content;
-- обработка ресурсов formatted_content;
-- границы обработки ссылок на медиа и внешние ресурсы; отдельная модель
-  Resource Reference в текущий объём не входит;
-- strict/non-strict диагностика;
-- агрегация ошибок в пределах одного объекта;
-- интеграционные границы обработки Content Objects.
+Реализация Этапа 3:
 
-Формат хранения экземпляров и файловая организация Demo Content
-зафиксированы в разделе 11. Решение по медиа и внешним ресурсам
-зафиксировано в разделе 15.
+- ContentConfigurationPackageLoader загружает Demo Content отдельно
+  от Configuration Domains и принимает strict state вторым аргументом
+  load(); вызывающая сторона передаёт значение, уже определённое
+  контекстом сборки. По умолчанию strict=true для сохранения строгого
+  поведения при вызове без аргумента.
+- При необходимости загрузчику можно передать пользовательский
+  FieldTypeRegistry или готовый ContentObjectValidator.
+- ContentConfigurationPackage::contentObjects() возвращает коллекцию
+  проверенных Content Objects.
+- ContentConfigurationPackage::contentObjectDiagnostics() возвращает
+  предупреждения non-strict проверки ресурсов.
 
-Следующие действия — анализ текущего кода, проектирование реализации
-с учётом этих контрактов, тесты и обновление документации. До этого
-согласованные положения не следует трактовать как уже реализованную
-функциональность.
+Реализовано в коде:
+- модель Content Object и коллекция объектов;
+- загрузка необязательного каталога demo-content/ из отдельных PHP-файлов;
+- проверка имени файла и соответствующего object_id;
+- проверка структуры Content Object, идентичности и уникальности object_id;
+- проверка Content Type, Field Values и null semantics через FieldTypeRegistry;
+- проверка Relationship values, cardinality, required и ссылочной целостности;
+- проверка целевого Content Type;
+- проверка ацикличности page.parent;
+- разрешение formatted_content относительно корня Content Configuration Package;
+- проверка существования, доступности и containment HTML-файлов с учётом symlink;
+- strict/non-strict обработка отсутствующих HTML-файлов;
+- сбор ошибок в пределах одного объекта и доступ к предупреждениям через пакет.
+
+Границы остаются прежними:
+- отдельная модель Resource Reference и дополнительные media Field Types
+  не вводятся;
+- Demo Content Import и операции над работающей CMS не реализуются;
+- strict mode передаётся загрузчику из контекста сборки вызывающей стороной;
+  сам Content Configuration Package не вводит build.strict.
+
+Тесты для загрузчика Demo Content, модели и валидатора Content Objects
+добавлены. Полный набор PHPUnit и статический анализ должны быть выполнены
+в рабочем окружении проекта перед объявлением Этапа 3 закрытым.
 
 ======================================================================
 17. ARCHITECTURAL BOUNDARY

@@ -11,6 +11,7 @@ use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationIntegrityValid
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageDiscovery;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageLoader;
 use Rombt\ThemeCore\ContentData\FieldTypes\FieldTypeRegistry;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use RuntimeException;
 
@@ -66,9 +67,98 @@ final class ContentConfigurationPackageLoaderTest extends TestCase
         $this->createLoader()->load($package);
     }
 
+    public function testLoadsDemoContentAndExposesValidatedObjects(): void
+    {
+        $packagePath = $this->root . DIRECTORY_SEPARATOR . 'pages';
+        mkdir($packagePath);
+        mkdir($packagePath . DIRECTORY_SEPARATOR . 'domains');
+        mkdir($packagePath . DIRECTORY_SEPARATOR . 'demo-content');
+        mkdir($packagePath . DIRECTORY_SEPARATOR . 'pages');
+
+        $configuration = [
+            'id' => 'pages',
+            'domains' => ['content-model' => 'domains/content-model.php'],
+        ];
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'package.php', '<?php return ' . var_export($configuration, true) . ';');
+
+        $model = [
+            'content_types' => [
+                'page' => [
+                    'fields' => [
+                        'title' => ['type' => 'string', 'required' => true],
+                        'content' => ['type' => 'formatted_content', 'required' => false],
+                    ],
+                    'relationships' => [
+                        'parent' => [
+                            'source_type' => 'page',
+                            'target_type' => 'page',
+                            'cardinality' => 'many-to-one',
+                            'required' => false,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'domains' . DIRECTORY_SEPARATOR . 'content-model.php', '<?php return ' . var_export($model, true) . ';');
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'pages' . DIRECTORY_SEPARATOR . 'home.html', '<h1>Home</h1>');
+        $object = [
+            'object_id' => 'home',
+            'content_type' => 'page',
+            'fields' => ['title' => 'Home', 'content' => 'pages/home.html'],
+            'relationships' => ['parent' => null],
+        ];
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'demo-content' . DIRECTORY_SEPARATOR . 'home.php', '<?php return ' . var_export($object, true) . ';');
+
+        $discovered = iterator_to_array((new ContentConfigurationPackageDiscovery())->discover($this->root));
+        $loaded = $this->createLoader()->load($discovered[0]);
+
+        self::assertSame('Home', $loaded->contentObjects()->get('home')->fields()['title']);
+        self::assertCount(1, $loaded->contentObjects());
+        self::assertSame([], $loaded->contentObjectDiagnostics());
+    }
+
+    public function testNonStrictLoadRetainsMissingFormattedContentAsWarning(): void
+    {
+        $packagePath = $this->root . DIRECTORY_SEPARATOR . 'warning-package';
+        mkdir($packagePath);
+        mkdir($packagePath . DIRECTORY_SEPARATOR . 'domains');
+        mkdir($packagePath . DIRECTORY_SEPARATOR . 'demo-content');
+
+        $configuration = [
+            'id' => 'warning-package',
+            'domains' => ['content-model' => 'domains/content-model.php'],
+        ];
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'package.php', '<?php return ' . var_export($configuration, true) . ';');
+        $model = [
+            'content_types' => [
+                'page' => [
+                    'fields' => [
+                        'title' => ['type' => 'string', 'required' => true],
+                        'content' => ['type' => 'formatted_content', 'required' => false],
+                    ],
+                    'relationships' => [],
+                ],
+            ],
+        ];
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'domains' . DIRECTORY_SEPARATOR . 'content-model.php', '<?php return ' . var_export($model, true) . ';');
+        $object = [
+            'object_id' => 'home',
+            'content_type' => 'page',
+            'fields' => ['title' => 'Home', 'content' => 'pages/missing.html'],
+            'relationships' => [],
+        ];
+        file_put_contents($packagePath . DIRECTORY_SEPARATOR . 'demo-content' . DIRECTORY_SEPARATOR . 'home.php', '<?php return ' . var_export($object, true) . ';');
+
+        $discovered = iterator_to_array((new ContentConfigurationPackageDiscovery())->discover($this->root));
+        $loaded = $this->createLoader()->load($discovered[0], false);
+
+        self::assertCount(1, $loaded->contentObjectDiagnostics());
+        self::assertSame(DiagnosticLevel::WARNING, $loaded->contentObjectDiagnostics()[0]->level());
+    }
+
     private function createLoader(): ContentConfigurationPackageLoader
     {
-        $registry = (new ContentConfigurationDomainRegistryFactory(new FieldTypeRegistry()))->create();
+        $registry = (new ContentConfigurationDomainRegistryFactory(FieldTypeRegistry::withBuiltIns()))->create();
 
         return new ContentConfigurationPackageLoader(
             $registry,
