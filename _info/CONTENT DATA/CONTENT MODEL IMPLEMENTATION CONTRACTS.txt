@@ -839,3 +839,73 @@ ordinary theme artifacts by these stages.
 The Content Package format contract is currently version 1. Any future
 incompatible package format change requires an explicit format version
 change and corresponding compatibility implementation.
+
+
+======================================================================
+23. STAGE 5 PIPELINE INVARIANTS AND TEST COVERAGE
+======================================================================
+
+Наличие Page Composition Assignments означает, что интеграция Content
+Data обязательна для данного Theme Configuration Package.
+
+Для такой темы Pipeline обязан:
+- загрузить ровно один Content Configuration Package, указанный через
+  content_package;
+- завершить сборку ошибкой, если пакет отсутствует или не может быть
+  загружен;
+- разрешить Assignments и Mappings после построения Theme Components;
+- сохранить ContentPagesThemeConcept в Build Session;
+- передать концепцию в Theme IR;
+- завершить сборку ошибкой, если ожидаемый результат разрешения
+  отсутствует на входе BuildThemeIrStage.
+
+Для темы без Page Composition Assignments интеграция Content Data
+остаётся необязательной: загрузка пакета и разрешение страниц
+пропускаются. При этом появление Content Package или Content Pages
+Theme Concept без соответствующего Assignment Domain считается
+несогласованным состоянием Pipeline и диагностируется как ошибка.
+
+Покрытие тестами разделяется на три уровня.
+
+Unit tests:
+- отсутствие Assignment Domain и отсутствие Content Package;
+- Assignment Domain без Content Package;
+- Assignment Domain без Mapping Domain;
+- успешное разрешение Content Object в Node Inputs;
+- сохранение ContentPagesThemeConcept в Session;
+- обязательность ContentPagesThemeConcept при построении Theme IR;
+- добавление Content Pages Concept в Theme IR;
+- отсутствие Content Pages Concept для темы без Assignments;
+- отклонение осиротевшего Content Pages Concept.
+
+Integration tests:
+- обнаружение и загрузка tc2-demo-content;
+- проверка format_version;
+- загрузка реальных Demo Content объектов home и about;
+- использование реальных Assignment и Mapping конфигураций tc2-test;
+- разрешение обеих страниц в общую Composition index;
+- проверка отдельных значений title и formatted_content для каждой
+  страницы.
+
+Pipeline/E2E verification:
+- проверка порядка Pipeline Stages;
+- проверка передачи Content Package и Content Pages Theme Concept
+  через Build Session;
+- проверка наличия content.pages в итоговом Theme IR;
+- проверка failed build при отсутствующем обязательном пакете,
+  Mapping или результате разрешения;
+- проверка отсутствия Content Data в Theme IR для темы без Assignments;
+- проверка, что Demo Content не копируется в выходные артефакты и
+  не приводит к операциям над работающей CMS.
+
+Ключевое правило: успешный Build Status не подтверждает интеграцию
+сам по себе. Для темы с Assignments тест обязан проверять фактическое
+наличие content.pages и содержимое разрешённых страниц в Theme IR.
+
+Команда полного набора:
+
+    vendor/bin/phpunit --display-warnings
+
+Дополнительно проверяются PHP warnings, Diagnostic Report и итоговый
+Build Status. Stage 5 не считается закрытым до выполнения этих проверок
+в рабочем окружении проекта и подтверждения результата.

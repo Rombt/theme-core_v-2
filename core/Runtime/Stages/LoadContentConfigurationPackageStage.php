@@ -85,15 +85,18 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
             $context->session()->setResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE, $contentPackage);
             return new StageResult(success: true);
         } catch (Throwable $exception) {
-            $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
-            if ($diagnostics instanceof DiagnosticsService) {
-                $diagnostics->create(
-                    DiagnosticLevel::ERROR,
-                    $exception->getMessage(),
-                    new DiagnosticContext(['stage' => 'content_package_loading']),
-                    ['exception' => $exception::class],
-                );
+            if ($app->hasContext()) {
+                $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+                if ($diagnostics instanceof DiagnosticsService) {
+                    $diagnostics->create(
+                        DiagnosticLevel::ERROR,
+                        $exception->getMessage(),
+                        new DiagnosticContext(['stage' => 'content_package_loading']),
+                        ['exception' => $exception::class],
+                    );
+                }
             }
+
             return new StageResult(success: false, error: $exception);
         }
     }

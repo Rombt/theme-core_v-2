@@ -32,14 +32,37 @@ final readonly class ResolveContentPagesStage implements StageInterface
     public function execute(ExecutionContext $context, Application $app): StageResult
     {
         try {
-            $contentPackage = $context->session()->getResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE);
-            if (!$contentPackage instanceof ContentConfigurationPackage) {
+            $themePackage = $context->session()->package();
+            $assignmentId = new DomainId('page-composition-assignments');
+            $contentPackage = $context->session()->getResource(
+                SessionKeys::CONTENT_CONFIGURATION_PACKAGE,
+            );
+
+            if (!$themePackage->domains()->has($assignmentId)) {
+                if ($contentPackage instanceof ContentConfigurationPackage) {
+                    throw new \RuntimeException(
+                        'A Content Configuration Package was loaded, but the Theme Package has no Page Composition Assignments domain.',
+                    );
+                }
+
                 return new StageResult(success: true);
             }
 
-            $themePackage = $context->session()->package();
-            $assignments = $themePackage->domains()->get(new DomainId('page-composition-assignments'))->configuration();
-            $mappings = $themePackage->domains()->get(new DomainId('content-composition-mappings'))->configuration();
+            if (!$contentPackage instanceof ContentConfigurationPackage) {
+                throw new \RuntimeException(
+                    'Page Composition Assignments are configured, but the Content Configuration Package is unavailable.',
+                );
+            }
+
+            $mappingId = new DomainId('content-composition-mappings');
+            if (!$themePackage->domains()->has($mappingId)) {
+                throw new \RuntimeException(
+                    'Page Composition Assignments are configured, but the Content Composition Mappings domain is missing.',
+                );
+            }
+
+            $assignments = $themePackage->domains()->get($assignmentId)->configuration();
+            $mappings = $themePackage->domains()->get($mappingId)->configuration();
             if (
                 !$assignments instanceof PageCompositionAssignmentsConfiguration
                 || !$mappings instanceof ContentCompositionMappingsConfiguration
@@ -51,6 +74,7 @@ final readonly class ResolveContentPagesStage implements StageInterface
             if (!$components instanceof ThemeComponentCollection) {
                 throw new \RuntimeException('Theme Components are unavailable for Content Mapping resolution.');
             }
+
             $nodesComponent = $this->component($components, 'nodes');
             $compositionsComponent = $this->component($components, 'compositions');
             if (!$nodesComponent instanceof NodesComponent || !$compositionsComponent instanceof CompositionsComponent) {
@@ -92,17 +116,21 @@ final readonly class ResolveContentPagesStage implements StageInterface
                 SessionKeys::CONTENT_PAGES_THEME_CONCEPT,
                 new ContentPagesThemeConcept($results),
             );
+
             return new StageResult(success: true);
         } catch (Throwable $exception) {
-            $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
-            if ($diagnostics instanceof DiagnosticsService) {
-                $diagnostics->create(
-                    DiagnosticLevel::ERROR,
-                    $exception->getMessage(),
-                    new DiagnosticContext(['stage' => 'content_page_mapping']),
-                    ['exception' => $exception::class],
-                );
+            if ($app->hasContext()) {
+                $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+                if ($diagnostics instanceof DiagnosticsService) {
+                    $diagnostics->create(
+                        DiagnosticLevel::ERROR,
+                        $exception->getMessage(),
+                        new DiagnosticContext(['stage' => 'content_page_mapping']),
+                        ['exception' => $exception::class],
+                    );
+                }
             }
+
             return new StageResult(success: false, error: $exception);
         }
     }

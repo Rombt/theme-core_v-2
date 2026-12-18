@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–4 ВЫПОЛНЕНЫ; ЭТАП 5 — СЛЕДУЮЩИЙ
+Статус: ЭТАПЫ 1–4 ВЫПОЛНЕНЫ; ЭТАП 5 — РЕАЛИЗАЦИЯ В ПРОВЕРКЕ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -880,3 +880,55 @@ Compiler Pipeline:
 
 Статус: реализация внесена, ожидается локальный запуск PHPUnit и
 проверка сборки. Этап не считается закрытым до подтверждения тестов.
+
+
+======================================================================
+6. STAGE 5 — PIPELINE VERIFICATION AND REGRESSION COVERAGE
+======================================================================
+
+Реализация интеграции Content Data в Compiler Pipeline находится
+в процессе проверки. Stage 5 не закрывается только на основании
+успешного завершения отдельных Unit tests или Build Status.
+
+Обязательные Pipeline invariants:
+
+1. Если Theme Package содержит page-composition-assignments,
+   Content Package должен быть разрешён и загружен. Отсутствие пакета
+   является ошибкой сборки.
+2. Если Assignment Domain отсутствует, Content Data integration
+   необязательна и соответствующие stages могут пропускать работу.
+3. Если Assignment Domain присутствует, Content Composition Mappings
+   Domain также обязателен.
+4. ResolveContentPagesStage обязан завершить работу ошибкой, если
+   обязательный Content Package, Theme Components, Nodes или
+   Compositions недоступны.
+5. Успешное разрешение сохраняет ContentPagesThemeConcept в Build
+   Session, включая результат для каждого Assignment.
+6. BuildThemeIrStage обязан отклонить отсутствие Content Pages
+   Theme Concept, если Assignment Domain присутствует.
+7. При успешной интеграции Theme IR содержит concept content.pages
+   с фактическими результатами разрешения.
+8. Для темы без Assignments Theme IR не должен содержать content.pages.
+9. Content Package или Content Pages Theme Concept без Assignment
+   Domain является несогласованным состоянием.
+10. Ошибки, препятствующие построению архитектурной модели, приводят
+    к failed build независимо от strict mode.
+
+Тестовые уровни:
+
+- Unit: обязательность ресурсов между stages, обработка отсутствующих
+  доменов, успешное разрешение, передача данных в Theme IR.
+- Integration: реальные tc2-demo-content и конфигурации Assignments /
+  Mappings из tc2-test; обе страницы должны разрешаться в Composition
+  index с независимыми Node Input values.
+- Pipeline/E2E: фактический порядок stages, состояние Build Session,
+  содержимое Theme IR, ошибки сборки и отсутствие Demo Content
+  в выходных артефактах.
+
+Регрессионная команда:
+
+    vendor/bin/phpunit --display-warnings
+
+Stage 5 остаётся открытым до выполнения полного PHPUnit набора,
+проверки PHP warnings и diagnostics, а также проверки фактического
+Theme IR в рабочем окружении.
