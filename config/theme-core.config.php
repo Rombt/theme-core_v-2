@@ -31,19 +31,17 @@ return [
     ],
 
     'theme' => [
-        // 'packages_path' => 'config/themes',
+        'packages_path' => 'config/themes',
         // 'package' => 'theme_blog_v_1',
         // 'resource_package' => 'config\themes\theme_blog_v_1\resources',
         // 'package' => 'theme_blog_v_0',
         // 'resource_package' => 'config\themes\theme_blog_v_0\resources',
-        // 'package' => 'tc2-test',
-        // // 'resource_package' => 'config\themes\tc2-test\resources',
+        'package' => 'tc2-test',
 
 
         // 'packages_path' => 'F:/projects/',               // рабочий ПК
-        'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
-        'package' => 'lusoria',
-        // 'package' => 'tc2-test',
+        // 'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
+        // 'package' => 'lusoria',
         'resource_package' => 'resources',
     ],
 
