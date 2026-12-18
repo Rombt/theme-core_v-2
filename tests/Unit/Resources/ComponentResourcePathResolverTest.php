@@ -129,12 +129,27 @@ final class ComponentResourcePathResolverTest extends TestCase
         }
 
         foreach (new \FilesystemIterator($directory) as $item) {
-            if ($item->isDir() && !$item->isLink()) {
-                $this->removeDirectory($item->getPathname());
+            $path = $item->getPathname();
+
+            // On Windows, directory symlinks must be removed with rmdir(),
+            // not unlink(). Check links before traversing directories so
+            // cleanup never follows a link outside the temporary root.
+            if (is_link($path)) {
+                if (is_dir($path)) {
+                    rmdir($path);
+                } else {
+                    unlink($path);
+                }
+
                 continue;
             }
 
-            unlink($item->getPathname());
+            if (is_dir($path)) {
+                $this->removeDirectory($path);
+                continue;
+            }
+
+            unlink($path);
         }
 
         rmdir($directory);
