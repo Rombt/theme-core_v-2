@@ -31,6 +31,9 @@ use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageLoader;
 use Rombt\ThemeCore\ContentData\Configuration\ContentPackageFormatVersion;
 use Rombt\ThemeCore\ContentData\Mapping\ContentCompositionMappingResolver;
 use Rombt\ThemeCore\ContentData\ThemeIR\ContentPagesThemeConcept;
+use Rombt\ThemeCore\ContentData\ThemeIR\ContentPlatformMappingsThemeConcept;
+use Rombt\ThemeCore\Platform\WordPress\WordPressPlatformProvider;
+use Rombt\ThemeCore\Runtime\Stages\ValidateContentPlatformMappingsStage;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Session\BuildResources;
 use Rombt\ThemeCore\Runtime\Session\BuildSession;
@@ -111,6 +114,8 @@ final class ContentPackageMappingIntegrationTest extends TestCase
             new CompositionType('template'),
             null,
             Rendering::Template,
+            'Demo Page',
+            'page-templates/demo-page.php',
         );
         $composition->setDefaultChildren(new CompositionNodeCollection([
             new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
@@ -162,7 +167,14 @@ final class ContentPackageMappingIntegrationTest extends TestCase
             new BuildResources(),
             new ArtifactCollection(),
         );
-        $session->setResource(SessionKeys::THEME_COMPONENTS, new ThemeComponentCollection());
+        $session->setResource(
+            SessionKeys::THEME_COMPONENTS,
+            new ThemeComponentCollection([
+                new ThemeComponent(new ComponentId('nodes'), new NodesComponent($nodes)),
+                new ThemeComponent(new ComponentId('compositions'), new CompositionsComponent($compositions)),
+            ]),
+        );
+        $session->setResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE, $contentPackage);
         $session->setResource(
             SessionKeys::CONTENT_PAGES_THEME_CONCEPT,
             new ContentPagesThemeConcept(array_values($resolved)),
@@ -178,12 +190,38 @@ final class ContentPackageMappingIntegrationTest extends TestCase
             }
         };
 
-        $stageResult = (new BuildThemeIrStage($builder))->execute($context, new Application());
+        $application = new Application();
+        $application->setContext(new ApplicationContext([
+            ApplicationContextKeys::DIAGNOSTICS => new DiagnosticsService(
+                new DiagnosticCollector(),
+                new DiagnosticReportBuilder(),
+            ),
+        ]));
+
+        $mappingStageResult = (new ValidateContentPlatformMappingsStage(
+            new WordPressPlatformProvider(),
+        ))->execute($context, $application);
+        self::assertTrue(
+            $mappingStageResult->isSuccess(),
+            $mappingStageResult->getError()?->getMessage() ?? 'Platform mapping stage failed.',
+        );
+
+        $stageResult = (new BuildThemeIrStage($builder))->execute($context, $application);
 
         self::assertTrue($stageResult->isSuccess(), $stageResult->getError()?->getMessage() ?? 'Stage execution failed.');
         $themeIr = $session->getResource(SessionKeys::THEME_IR);
         self::assertInstanceOf(ThemeIR::class, $themeIr);
         self::assertTrue($themeIr->has('content.pages'));
+        self::assertTrue($themeIr->has('content.platform_mappings'));
+        $platformMappings = $themeIr->get('content.platform_mappings');
+        self::assertInstanceOf(ContentPlatformMappingsThemeConcept::class, $platformMappings);
+        self::assertSame(
+            [
+                'home' => 'page-templates/demo-page.php',
+                'about' => 'page-templates/demo-page.php',
+            ],
+            $platformMappings->templateIdentifiers(),
+        );
 
         $themePages = $themeIr->get('content.pages');
         self::assertInstanceOf(ContentPagesThemeConcept::class, $themePages);
@@ -249,7 +287,14 @@ final class ContentPackageMappingIntegrationTest extends TestCase
                 new NodeInputDefinition('content', 'formatted_content', false),
             ]),
         );
-        $composition = new Composition('page-index', new CompositionType('template'), null, Rendering::Template);
+        $composition = new Composition(
+            'page-index',
+            new CompositionType('template'),
+            null,
+            Rendering::Template,
+            'Demo Page',
+            'page-templates/demo-page.php',
+        );
         $composition->setDefaultChildren(new CompositionNodeCollection([
             new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
         ]));
@@ -292,6 +337,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
             new Pipeline([
                 new LoadContentConfigurationPackageStage(),
                 $buildComponentsStage,
+                new ValidateContentPlatformMappingsStage(new WordPressPlatformProvider()),
                 new ResolveContentPagesStage(),
                 new BuildThemeIrStage($themeIrBuilder),
             ]),
@@ -303,6 +349,16 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         $themeIr = $session->getResource(SessionKeys::THEME_IR);
         self::assertInstanceOf(ThemeIR::class, $themeIr);
         self::assertTrue($themeIr->has('content.pages'));
+        self::assertTrue($themeIr->has('content.platform_mappings'));
+        $platformMappings = $themeIr->get('content.platform_mappings');
+        self::assertInstanceOf(ContentPlatformMappingsThemeConcept::class, $platformMappings);
+        self::assertSame(
+            [
+                'home' => 'page-templates/demo-page.php',
+                'about' => 'page-templates/demo-page.php',
+            ],
+            $platformMappings->templateIdentifiers(),
+        );
 
         $pages = $themeIr->get('content.pages');
         self::assertInstanceOf(ContentPagesThemeConcept::class, $pages);
