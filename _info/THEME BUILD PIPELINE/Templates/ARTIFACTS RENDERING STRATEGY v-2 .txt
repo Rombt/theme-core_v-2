@@ -359,6 +359,23 @@ Scope clarification:
 
     Rendering определяет способ materialization Node в рамках архитектуры.
 
+    Rendering может отсутствовать у логического Node, который участвует
+        в разрешении структуры и Content-to-Composition Mapping,
+        но не предназначен для самостоятельной материализации.
+
+    Отсутствующий Rendering не получает искусственное значение по умолчанию.
+        Узел без Rendering и без Resource сохраняется в TemplateTree,
+        но не создаёт artifact content. Его descendants не продвигаются
+        автоматически в родительский узел.
+
+    Если Resource присутствует без Rendering, поведение определяется
+        архитектурой: Classic materialization регистрирует ERROR;
+        Block materialization читает Block Resource без обращения
+        к отсутствующему Rendering.
+
+    Корневой Classic Template, выбранный для генерации самостоятельного
+        Template Artifact, обязан иметь Rendering.
+
     Artifacts должен учитывать Rendering при выборе способа представления Node,
         если конкретная архитектура требует специальной обработки.
 

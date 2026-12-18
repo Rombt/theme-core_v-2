@@ -75,7 +75,7 @@ children
 * `nodeId` может быть `null`, если узел является материализованным экземпляром Composition;
 * `compositionId` может быть `null`, если узел является непосредственным Node;
 * `resource` содержит идентификатор ресурса;
-* `rendering` определяет дальнейшую Artifact semantics;
+* `rendering` определяет дальнейшую Artifact semantics и может отсутствовать;
 * `slot` определяет положение узла относительно непосредственного родителя;
 * `children` содержит уже разрешённых дочерних `TemplateNode`.
 
@@ -295,26 +295,29 @@ continue materialization
 
 ---
 
-# 9. STRUCTURAL NODE
+# 9. STRUCTURAL AND LOGICAL NODES
 
-На стадии Artifacts отсутствует специальная семантика:
+Отсутствие Resource само по себе не превращает узел в прозрачный
+контейнер. Artifacts не должен автоматически продвигать children
+такого узла в родителя.
 
+Для Node, используемого как логическая цель Content-to-Composition
+Mapping, допускается сочетание:
 
-resource = null
-→ structural container
+    rendering = null
+    resource = null
 
+Такой Node сохраняется в разрешённом TemplateTree, чтобы Mapping
+мог адресовать его экземпляр и его Inputs. Он не создаёт artifact
+content и пропускается материализатором без ошибки. Его descendants
+не продвигаются в родителя.
 
-Отсутствие Resource не означает, что узел является прозрачным контейнером.
-
-Напротив:
-
-
-resource = null
-→ ERROR
-→ node skipped
-
-
-Children такого узла не должны автоматически перемещаться в его родителя.
+Для остальных случаев отсутствие Resource при необходимости
+материализации остаётся ошибкой согласно разделу MISSING RESOURCE.
+Отсутствующий Rendering не заменяется значением по умолчанию.
+Если Resource присутствует, но Rendering отсутствует, Classic
+materializer регистрирует ERROR; Block materializer использует
+Block Resource согласно Block-стратегии, не разыменовывая Rendering.
 
 ---
 

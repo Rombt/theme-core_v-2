@@ -490,8 +490,17 @@ Page-to-Composition Assignment, Content-to-Composition Mapping и
 Node Input Contracts реализованы как отдельные механизмы. Mapping
 разрешается по полному пути Node Instance в итоговом Composition Tree
 после Slot overrides. Content Data и Composition остаются раздельными
-моделями; результат Mapping resolution пока не включён в Theme IR
-или Compiler Pipeline.
+моделями; результат Mapping resolution на момент завершения Этапа 4
+ещё не был включён в Theme IR или Compiler Pipeline.
+
+При последующей интеграции Mapping в Compiler Pipeline используется
+существующий TemplateTreeBuilder для разрешения итогового дерева.
+Rendering не требуется Node только для того, чтобы Node мог быть
+адресован Mapping: логический Node без Rendering и Resource сохраняется
+в TemplateTree и предоставляет свои Inputs для разрешения значений.
+Такой узел не создаёт Artifact content. Rendering не подменяется
+искусственным значением по умолчанию; семантика материализации
+остаётся ответственностью Artifacts.
 
 Этап 4 прошёл полный локальный PHPUnit-набор 18.12.2026:
 218 tests, 504 assertions. PHP warnings и diagnostic entries отсутствуют.
