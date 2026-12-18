@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\ThemeComponents;
 use RuntimeException;
 use Rombt\ThemeCore\ThemeComponents\Contracts\ThemeComponentBuilderInterface;
 use Rombt\ThemeCore\ThemeConfiguration\ConfigurationDomain;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemeComponentDomainInterface;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 
 final readonly class ThemeComponentBuilderRegistry
