@@ -180,7 +180,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
 
         $stageResult = (new BuildThemeIrStage($builder))->execute($context, new Application());
 
-        self::assertTrue($stageResult->isSuccess(), $stageResult->getError()?->getMessage());
+        self::assertTrue($stageResult->isSuccess(), $stageResult->getError()?->getMessage() ?? 'Stage execution failed.');
         $themeIr = $session->getResource(SessionKeys::THEME_IR);
         self::assertInstanceOf(ThemeIR::class, $themeIr);
         self::assertTrue($themeIr->has('content.pages'));
