@@ -118,6 +118,13 @@ final class ComponentResourcePathResolverTest extends TestCase
         } catch (InvalidArgumentException) {
             self::assertTrue(true);
         } finally {
+            // Remove the directory symlink while its target still exists.
+            // Once the target is removed, is_dir($link) is false on Windows,
+            // but unlink() still cannot remove a directory symlink.
+            if (is_link($link)) {
+                rmdir($link);
+            }
+
             rmdir($outside);
         }
     }
