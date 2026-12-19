@@ -358,7 +358,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         ksort($templateIdentifiers, SORT_STRING);
         self::assertSame(
             [
-                'about' => 'page-templates/demo-page.php',
+                'about' => 'page-templates/about.php',
                 'home' => 'page-templates/demo-page.php',
             ],
             $templateIdentifiers,
