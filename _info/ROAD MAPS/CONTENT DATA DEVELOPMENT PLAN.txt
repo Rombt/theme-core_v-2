@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–6 ВЫПОЛНЕНЫ И ЗАКРЫТЫ; ЭТАП 7 — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ПРОВЕРКА ОЖИДАЕТСЯ
+Статус: ЭТАПЫ 1–7 ВЫПОЛНЕНЫ И ЗАКРЫТЫ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -505,7 +505,7 @@ WP_Post и не записывает _wp_page_template. Запись метад�
 Эти предупреждения не являются ошибками PHPUnit и не блокируют
 завершение этапа. Этап 6 выполнен и закрыт.
 
-ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ПРОВЕРКА ОЖИДАЕТСЯ
+ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ — ВЫПОЛНЕН И ЗАКРЫТ
 
 Цель:
 
@@ -604,9 +604,26 @@ Theme IR или Compiler Pipeline.
   traversal.
 - Уточнить имя и формат параметра package.php, обновить тесты и документацию.
 
-Статус: РЕАЛИЗАЦИЯ ДОБАВЛЕНА. Полный PHPUnit и статический анализ
-не запускались в этом окружении; закрытие этапа требует их выполнения
-и проверки результатов в рабочем окружении проекта.
+Проверка и закрытие этапа:
+
+- Реализация Provisioning Definitions и документация завершены.
+- Исправлены интеграционные тесты Content-to-Composition Mapping:
+  тестовые данные теперь явно задают отдельную Composition page-about
+  для страницы about; ожидания тестов приведены в соответствие
+  с Page-to-Composition Assignments.
+- Полный PHPUnit запущен пользователем 19.12.2026:
+  251 тест, 643 assertions — OK; failures и errors отсутствуют.
+- Диагностический отчёт содержит 2 WARNING и не содержит ERROR
+  или CRITICAL. Предупреждения относятся к отсутствующим fixture-файлам
+  theme-style (main-style.css) и theme-script (main-scripts.js)
+  в тестовой теме tc2-test; Build Status — completed_with_warnings.
+
+На основании реализации, исправления регрессионных тестов,
+актуализации документации и подтверждённого результата полного
+PHPUnit Этап 7 выполнен и закрыт.
+
+Отдельная задача по настраиваемому пути каталога Demo Content,
+перечисленная выше, остаётся вне объёма Этапа 7 и не выполнена.
 
 ЭТАП 8. ВНЕШНЕЕ ИСПОЛНЕНИЕ PROVISIONING
 
@@ -798,7 +815,7 @@ Constitution и актуальными контрактами целевой п�
 Статус Этапа 4 — ВЫПОЛНЕН.
 Статус Этапа 5 — ВЫПОЛНЕН.
 Статус Этапа 6 — ВЫПОЛНЕН И ЗАКРЫТ.
-Статус Этапа 7 — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ПОЛНАЯ ПРОВЕРКА ОЖИДАЕТСЯ.
+Статус Этапа 7 — ВЫПОЛНЕН И ЗАКРЫТ.
 
 Этап 1 сформировал минимальную универсальную модель Content Data,
 контракты Content Configuration Package, Content Model, Field Types,
@@ -1000,8 +1017,9 @@ Stage 5 закрыт после полного PHPUnit-набора и анал�
 - Unit: обязательность ресурсов между stages, обработка отсутствующих
   доменов, успешное разрешение, передача данных в Theme IR.
 - Integration: реальные tc2-demo-content и конфигурации Assignments /
-  Mappings из tc2-test; обе страницы должны разрешаться в Composition
-  page-index с независимыми Node Input values; Pipeline должен выполнять
+  Mappings из tc2-test; каждая страница должна разрешаться в назначенную
+  ей Composition (page-index для home и page-about для about) с
+  независимыми Node Input values; Pipeline должен выполнять
   ValidateContentPlatformMappingsStage после построения Theme Components
   и до ResolveContentPagesStage. Сравнение templateIdentifiers() не
   должно зависеть от порядка обхода назначений.
