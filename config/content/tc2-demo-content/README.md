@@ -38,8 +38,8 @@ HTML reference as required.
 
 ## Theme mapping
 
-The `tc2-test` Theme Configuration Package assigns `about` to
-`page-index` and maps:
+The `tc2-test` Theme Configuration Package assigns `about` to its
+dedicated `page-about` Composition and maps:
 
 - `page.title` to `page-content.title`;
 - `page.content` to `page-content.content`.
