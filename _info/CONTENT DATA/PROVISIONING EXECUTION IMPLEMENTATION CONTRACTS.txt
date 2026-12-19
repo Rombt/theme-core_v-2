@@ -80,7 +80,8 @@ runtime. Он создаёт и обновляет native Pages через WordP
 7. ОГРАНИЧЕНИЯ ПЕРВОЙ РЕАЛИЗАЦИИ
 
 - Реализация не подключена к Compiler Pipeline.
-- Автоматический CLI entrypoint и интеграция с Templix ещё не добавлены.
+- Интеграция с Templix ещё не добавлена; CLI entrypoint bin/provision.php
+  доступен как самостоятельный клиент публичных сервисов.
 - Путь identity map задаёт вызывающая сторона; конфигурационный
   bootstrap для него ещё не определён.
 - Удаление CMS-объектов не выполняется.
@@ -113,9 +114,9 @@ CLI usage:
 
 8. ЛОКАЛЬНАЯ ПРОВЕРКА
 
-Unit-тест identity map:
+Unit-тесты identity map и execution service:
 
-    vendor/bin/phpunit tests/Unit/Provisioning/FileProvisioningIdentityMapTest.php
+    vendor/bin/phpunit tests/Unit/Provisioning
 
 Полный регрессионный набор:
 
@@ -132,3 +133,23 @@ Unit-тест identity map:
     php -l core/Provisioning/Execution/Infrastructure/FileProvisioningIdentityMap.php
     php -l core/Provisioning/Execution/Platform/WordPress/WordPressProvisioningPageExecutor.php
     php -l tests/Unit/Provisioning/FileProvisioningIdentityMapTest.php
+
+
+9. ПОКРЫТИЕ UNIT-ТЕСТАМИ PROVISIONING EXECUTION
+
+ProvisioningExecutionServiceTest проверяет:
+
+- подготовку операции из Content Object и чтение formatted_content;
+- выполнение родительской страницы раньше дочерней независимо
+  от лексикографического порядка Page IDs;
+- передачу native ID родителя в операцию дочерней страницы;
+- повторное выполнение с использованием сохранённого identity mapping;
+- продолжение независимых операций после ошибки чтения ресурса;
+- отказ от выполнения дочерней страницы, если её родитель не создан;
+- восстановление после неопределённого результата, когда CMS-объект
+  уже создан, но identity mapping ещё не сохранён.
+
+Тест reconciliation моделирует поведение CMS executor: при повторе
+он ищет объект по стабильной Provisioning identity и возвращает
+ранее созданный native ID. Это проверяет orchestration contract
+Theme Core, но не заменяет интеграционный тест WordPress API.

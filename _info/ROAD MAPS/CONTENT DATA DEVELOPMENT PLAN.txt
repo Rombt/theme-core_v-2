@@ -690,8 +690,11 @@ Definitions к целевой CMS под управлением Theme Core v2. �
 
 - добавлены публичные сервисы подготовки и исполнения, а также CLI bin/provision.php;
 - путь identity map передаётся через обязательный CLI параметр --state;
-- добавлен Unit-тест FileProvisioningIdentityMap; WordPress integration tests
-  и полный регрессионный PHPUnit должны быть выполнены на локальной среде;
+- добавлены Unit-тесты FileProvisioningIdentityMap и ProvisioningExecutionService;
+  покрыты порядок parent/child, повторное выполнение, частичные ошибки,
+  зависимость от родителя и reconciliation после неопределённого результата;
+- WordPress integration tests и полный регрессионный PHPUnit
+  должны быть выполнены на локальной среде;
 - Shopify/OpenCart executors не реализованы;
 - статус unpublished отображается WordPress executor как draft.
 
