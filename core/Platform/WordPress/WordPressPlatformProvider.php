@@ -52,8 +52,14 @@ final class WordPressPlatformProvider implements PlatformProviderInterface, Cont
     }
     public function resolveCompositionTemplate(Composition $composition): string
     {
-        $file=$composition->pageTemplateFile();
-        if($file===null)throw new \RuntimeException(sprintf('Composition "%s" must declare page_template.file for WordPress Classic Page mapping.',$composition->id()));
+        $file = $composition->pageTemplateFile();
+
+        // Without custom Page Template metadata, use WordPress' standard
+        // Page hierarchy. Only custom templates need an explicit file.
+        if ($file === null) {
+            return 'page.php';
+        }
+
         return (new ClassicTemplatePathResolver())->pageTemplateDestination($file);
     }
     /** @param list<DiagnosticEntry> $errors */

@@ -49,10 +49,15 @@ final class WordPressPlatformProviderTest extends TestCase
         $composition=new Composition('landing',new CompositionType('template'),null,null,'Landing','page-templates/landing.php');
         self::assertSame('page-templates/landing.php',(new WordPressPlatformProvider())->resolveCompositionTemplate($composition));
     }
-    public function testRejectsMissingTemplate(): void
+    public function testResolvesStandardWordPressPageTemplateWhenNoCustomTemplateIsDeclared(): void
     {
-        $this->expectException(\RuntimeException::class);
-        (new WordPressPlatformProvider())->resolveCompositionTemplate(new Composition('landing',new CompositionType('template'),null,null));
+        $provider = new WordPressPlatformProvider();
+
+        $standardPage = new Composition('page', new CompositionType('template'), null, null);
+        $anotherStandardPage = new Composition('article-page', new CompositionType('template'), null, null);
+
+        self::assertSame('page.php', $provider->resolveCompositionTemplate($standardPage));
+        self::assertSame('page.php', $provider->resolveCompositionTemplate($anotherStandardPage));
     }
     public function testRejectsInvalidTemplatePath(): void
     {

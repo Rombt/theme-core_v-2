@@ -38,7 +38,16 @@ and standalone Functions resource paths retain their separate contracts.
 
 ## 2. Classic WordPress Page Templates
 
-A Composition may declare a WordPress Page Template when both `type` and
+A Composition with no `page_template` metadata uses the standard
+WordPress Page template, `page.php`. This is the default and is not an
+error. Multiple Compositions may use this standard template because the
+Content Platform Mapping stores the resolved identifier per Content Object;
+it does not generate a separate template file for each mapping.
+The `page.php` identifier represents the default template selection; it
+must not be written as a custom `_wp_page_template` value. Provisioning
+should leave that metadata unset for the default case.
+
+A custom WordPress Page Template is declared only when both `type` and
 `rendering` are `template`:
 
 ```php
