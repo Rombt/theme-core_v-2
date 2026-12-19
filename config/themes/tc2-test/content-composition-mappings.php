@@ -26,6 +26,22 @@ return [
                         ],
                     ],
                 ],
+                'page-about' => [
+                    [
+                        'source' => 'title',
+                        'target' => [
+                            'path' => ['page-content'],
+                            'input' => 'title',
+                        ],
+                    ],
+                    [
+                        'source' => 'content',
+                        'target' => [
+                            'path' => ['page-content'],
+                            'input' => 'content',
+                        ],
+                    ],
+                ],
             ],
         ],
     ],
