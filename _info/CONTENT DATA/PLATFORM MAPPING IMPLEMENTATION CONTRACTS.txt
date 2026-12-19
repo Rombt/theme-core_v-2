@@ -28,12 +28,30 @@ many-to-one relationship to page). The content mapping is required
 even when an object omits its optional value. formatted_content points
 to an HTML resource in the Content Configuration Package.
 
-For Classic, an assigned Composition declares page_template.name and
-page_template.file. The latter is a relative PHP path under
-page-templates/ and is validated by ClassicTemplatePathResolver.
-WordPress Platform Provider returns that path as the platform template
-identifier, e.g. page-templates/landing.php. External Provisioning may
-write it to _wp_page_template. Compiler Pipeline does not write CMS data.
+For WordPress Classic Page mapping, a Composition may either use the
+standard WordPress Page template or declare an explicit custom Page
+Template:
+
+- Without page_template metadata, the platform template identifier is
+  page.php. This is the normal WordPress Page hierarchy and does not
+  require a custom template declaration.
+- A custom Page Template declares both page_template.name and
+  page_template.file. The latter is a relative PHP path under
+  page-templates/ and is validated by ClassicTemplatePathResolver.
+  The provider returns that path as the platform template identifier,
+  e.g. page-templates/landing.php.
+
+The resolved identifier describes the selected theme
+template; it is not always a value to persist as _wp_page_template.
+External Provisioning should persist a custom path such as
+page-templates/landing.php for a custom template. For the standard
+page.php mapping it should leave the custom-template metadata unset
+(or use WordPress' default representation), allowing the normal Page
+template hierarchy to select page.php. The compiler only resolves the
+mapping; it does not write CMS data or create WordPress Pages. Multiple
+Content Objects may resolve to page.php without creating a generated-file
+destination conflict: this identifier is mapping metadata, not an
+additional template artifact.
 
 ValidateContentPlatformMappingsStage runs after
 BuildThemeComponentsStage and before ResolveContentPagesStage.

@@ -45,7 +45,7 @@ final class ValidateContentPlatformMappingsStageTest extends TestCase
         $app->setContext(new ApplicationContext([ApplicationContextKeys::DIAGNOSTICS=>new DiagnosticsService(new DiagnosticCollector(),new DiagnosticReportBuilder())]));
         return $app;
     }
-    private function session(bool $assigned=true): BuildSession
+    private function session(bool $assigned=true, bool $customTemplate=true): BuildSession
     {
         $themeDomains=[];
         if($assigned)$themeDomains[]=new ConfigurationDomain(new DomainId('page-composition-assignments'),new PageCompositionAssignmentsConfiguration(['content_package'=>'content','assignments'=>['home'=>['composition'=>'landing']]]));
@@ -63,7 +63,9 @@ final class ValidateContentPlatformMappingsStageTest extends TestCase
         $session->setResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE,new ContentConfigurationPackage(new ContentPackageId('content'),'/content',[],new DomainCollection([
             new ConfigurationDomain(new DomainId('content-model'),$model),new ConfigurationDomain(new DomainId('platform-extensions'),$ext),
         ]),new ContentObjectCollection([new ContentObject('home','page',['title'=>'Home'],[])])));
-        $composition=new Composition('landing',new CompositionType('template'),null,null,'Landing','page-templates/landing.php');
+        $composition = $customTemplate
+            ? new Composition('landing', new CompositionType('template'), null, null, 'Landing', 'page-templates/landing.php')
+            : new Composition('landing', new CompositionType('template'), null, null);
         $session->setResource(SessionKeys::THEME_COMPONENTS,new ThemeComponentCollection([new ThemeComponent(new ComponentId('compositions'),new CompositionsComponent(new CompositionCollection([$composition])))]));
         return $session;
     }
@@ -87,6 +89,19 @@ final class ValidateContentPlatformMappingsStageTest extends TestCase
         self::assertInstanceOf(ContentPlatformMappingsThemeConcept::class,$concept);
         self::assertSame(['home'=>'page-templates/landing.php'],$concept->templateIdentifiers());
     }
+    public function testStoresStandardPageTemplateMappingWhenNoCustomTemplateIsDeclared(): void
+    {
+        $session = $this->session(true, false);
+        $result = (new ValidateContentPlatformMappingsStage(new WordPressPlatformProvider()))
+            ->execute($this->context($session), $this->app());
+
+        self::assertTrue($result->isSuccess(), $result->getError()?->getMessage() ?? 'Stage failed');
+        $concept = $session->getResource(SessionKeys::CONTENT_PLATFORM_MAPPINGS_THEME_CONCEPT);
+
+        self::assertInstanceOf(ContentPlatformMappingsThemeConcept::class, $concept);
+        self::assertSame(['home' => 'page.php'], $concept->templateIdentifiers());
+    }
+
     public function testFailsWithoutPlatformExtensions(): void
     {
         $session=$this->session(); $package=$session->getResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE);
