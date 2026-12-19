@@ -93,12 +93,12 @@ runtime. Он создаёт и обновляет native Pages через WordP
 
 CLI usage:
 
-    php bin/provision.php ^
-      --wp-load="D:/path/to/wordpress/wp-load.php" ^
-      --content-packages="D:/path/to/content/packages" ^
-      --content-package="content-package-id" ^
-      --provisioning-packages="D:/path/to/provisioning/packages" ^
-      --provisioning-package="provisioning-package-id" ^
+    php bin/provision.php `
+      --wp-load="D:/path/to/wordpress/wp-load.php" `
+      --content-packages="D:/path/to/content/packages" `
+      --content-package="content-package-id" `
+      --provisioning-packages="D:/path/to/provisioning/packages" `
+      --provisioning-package="provisioning-package-id" `
       --state="D:/path/to/persistent/provisioning-state.json"
 
 Команда рассчитана на Windows PowerShell. Каждый параметр обязателен.
@@ -109,3 +109,26 @@ CLI usage:
 Эти ограничения не означают завершения Stage 8. Этап остаётся
 в работе до появления запускаемого entrypoint, интеграционной
 проверки, регрессионных тестов и окончательной документации.
+
+
+8. ЛОКАЛЬНАЯ ПРОВЕРКА
+
+Unit-тест identity map:
+
+    vendor/bin/phpunit tests/Unit/Provisioning/FileProvisioningIdentityMapTest.php
+
+Полный регрессионный набор:
+
+    vendor/bin/phpunit --display-warnings
+
+Проверка синтаксиса новых PHP-файлов:
+
+    php -l bin/provision.php
+    php -l core/Provisioning/Execution/PreparedProvisioning.php
+    php -l core/Provisioning/Execution/ProvisioningPackagePreparer.php
+    php -l core/Provisioning/Execution/ProvisioningPageOperation.php
+    php -l core/Provisioning/Execution/ProvisioningExecutionReport.php
+    php -l core/Provisioning/Execution/ProvisioningExecutionService.php
+    php -l core/Provisioning/Execution/Infrastructure/FileProvisioningIdentityMap.php
+    php -l core/Provisioning/Execution/Platform/WordPress/WordPressProvisioningPageExecutor.php
+    php -l tests/Unit/Provisioning/FileProvisioningIdentityMapTest.php
