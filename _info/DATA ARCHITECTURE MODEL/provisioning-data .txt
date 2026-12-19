@@ -2,149 +2,220 @@
 PROVISIONING DATA
 ==================================================
 
-Provisioning is the set of declarations describing a desired initial
-state of a site and the separate mechanism for subsequently applying
-those declarations to a target platform.
+1. PURPOSE AND SCOPE
 
-Two responsibilities must be distinguished:
-
-1. Provisioning Definitions — declarative description of the desired
-   initial state, which may include pages and their identities,
-   composition assignments, settings, relationships, resources and
-   other initial site state.
-
-2. Provisioning Execution — applying those definitions to a specific
-   target platform through the capabilities provided by the relevant
-   platform implementation.
-
-Definitions do not install a site or perform operations against a CMS.
-Execution is outside the Compiler Pipeline.
-
-The owner, lifecycle and entrypoint of Provisioning Execution have
-not yet been defined. This responsibility must not automatically be
-assigned to Theme Core, Templix or Temforge.
-
-The CMS remains responsible for its native storage, editing,
-permissions, workflows and runtime lifecycle.
-
-This document describes the target architectural boundary. It does
-not claim that Definitions, mappings or Execution are fully implemented.
-
---------------------------------------------------
-SEPARATE CONCEPTS
---------------------------------------------------
-
-Provisioning is not:
-- a CMS or an alternative CMS;
-- Composition;
-- the runtime lifecycle;
-- a stage of the Compiler Pipeline;
-- synonymous with WordPress XML import or a demo installer.
-
-Examples of pages, demo content, settings and media may be relevant
-to Provisioning Definitions or to operations performed by an executor.
-Their presence alone does not determine the executor or architectural
-boundary.
-
---------------------------------------------------
-1. PROVISIONING DEFINITIONS
---------------------------------------------------
-
-Provisioning Definitions declaratively describe the desired initial
-state of a site.
-
-They may describe:
-- initial site objects and content, where explicitly included;
-- target pages and their identities;
-- page and composition assignments;
-- relationships between objects;
-- initial settings and values;
-- references to resources and media;
-- dependencies and requirements for platform capabilities.
-
-Definitions describe WHAT should be prepared. They do not perform
-operations against the CMS.
-
-The data model used for any included content must be defined by the
-relevant content architecture. This document does not prescribe an
-Entity model or a separate content data model.
-
---------------------------------------------------
-2. PROVISIONING EXECUTION
---------------------------------------------------
-
-Provisioning Execution applies Definitions to a specific target
+Provisioning describes a desired initial state of a site and the
+separate mechanism that may later apply that description to a target
 platform.
 
-Execution may include creating or updating native CMS objects,
-media, relationships, settings and other objects when the required
-capabilities are available through the target platform implementation.
+Two responsibilities remain distinct:
 
-Execution is outside the Compiler Pipeline. It is not part of
-materialization and must not be implemented as a hidden side effect
-of a build.
+- Provisioning Definitions: declarative data describing the target
+  initial state.
+- Provisioning Execution: applying those definitions to a target
+  platform.
 
-The owner, lifecycle, launch interfaces and concrete implementation
-of Provisioning Execution remain undecided. They must not be assigned
-automatically to Templix, Temforge or the Compiler Pipeline.
+Definitions do not install a site and do not perform operations against
+a CMS. Execution is outside the Compiler Pipeline. Its owner, lifecycle
+and entrypoint are not defined by this contract.
 
---------------------------------------------------
-3. PLATFORM BOUNDARY
---------------------------------------------------
+The CMS remains responsible for native storage, editing, permissions,
+workflows and runtime lifecycle.
 
-Universal Definitions must not contain direct dependencies on the
-internal model of a particular CMS.
+2. PROVISIONING CONFIGURATION PACKAGE
 
-Target-CMS-specific mappings and capabilities belong to the
-Platform Provider responsible for that target platform.
+Provisioning Definitions are stored in a dedicated Provisioning
+Configuration Package. They are not part of the Theme Configuration
+Package or the Content Configuration Package.
 
-The Integration Layer remains the architectural boundary for
-integrations with external systems, extensions, APIs and ecosystem
-tools. It must not be treated as a replacement for the Platform
-Provider or as a parallel CMS adapter layer.
+A package has its own stable package ID and references exactly one
+Content Configuration Package by its stable package ID. It does not
+store a filesystem path to the Content Configuration Package.
 
-The CMS remains responsible for its native storage, editing,
-permissions, workflows and runtime lifecycle.
+The initial package format is:
 
---------------------------------------------------
-4. PIPELINE RELATIONSHIP
---------------------------------------------------
+    return [
+        'id' => 'site-initial-state',
+        'format_version' => 1,
+        'content_package' => 'content-package-id',
+        'domains' => [
+            'provisioning-definitions' => 'domains/definitions.php',
+        ],
+    ];
 
-The Compiler Pipeline may produce materialized artifacts and
-declarative outputs required by an external Provisioning executor.
+The package is discovered and loaded independently from the Compiler
+Pipeline. Its domain files use the existing Configuration Domains
+registration, loading and validation infrastructure.
 
-The Pipeline does not launch or orchestrate operations that create
-or modify a site in the CMS.
+The loader receives an already loaded Content Configuration Package.
+It verifies that the referenced package ID matches and resolves all
+Content Object references against that package.
 
-Provisioning Definitions may be validated and normalized as
-architectural inputs if separate contracts provide for that
-processing. Such processing does not make Execution a Pipeline stage.
+3. PROVISIONING DEFINITIONS DOMAIN
 
---------------------------------------------------
-5. RELATIONSHIP WITH THE CONTENT CONFIGURATION PACKAGE
---------------------------------------------------
+The initial implementation provides the
+provisioning-definitions Configuration Domain.
 
-The Content Configuration Package is a separate package referenced
-by the theme configuration package. It contains a content model
-definition and demo content.
+Its configuration contains a pages map. Each map key is a stable,
+package-scoped Provisioning Page ID. Each declaration contains:
 
-This package concept does not, by itself, establish that the content
-package is part of Provisioning Definitions or that demo content
-import is Provisioning Execution.
+- content_object: object_id of the source Content Object;
+- slug: target page slug;
+- status: universal target status.
 
-The relationship between:
-- the content model and demo data in the Content Configuration Package;
-- any initial content declarations in Provisioning Definitions;
-- the mechanism prepared for importing demo content;
+Example:
 
-must be designed explicitly. Until that work is completed, these
-concepts must remain distinct and no shared data model or executor
-must be assumed.
+    return [
+        'pages' => [
+            'home' => [
+                'content_object' => 'home',
+                'slug' => 'home',
+                'status' => 'published',
+            ],
+            'about' => [
+                'content_object' => 'about',
+                'slug' => 'about',
+                'status' => 'draft',
+            ],
+        ],
+    ];
 
---------------------------------------------------
-6. IMPLEMENTATION STATUS
---------------------------------------------------
+The supported universal statuses are published, draft and unpublished.
+The initial slug validation requires a non-empty, trimmed, single URL
+path segment. Further platform-specific restrictions belong to the
+target Platform Provider.
 
-The described model is a target architectural direction. It does not
-mean that Provisioning Definitions, platform mappings or Provisioning
-Execution have been fully implemented in code.
+The Provisioning Page ID is the stable identity of the declaration
+inside its Provisioning Configuration Package. It is distinct from
+the Content Object object_id and from any native CMS identifier.
+Mapping to native CMS identifiers and their persistence belong to
+Provisioning Execution design.
+
+4. RELATIONSHIP WITH CONTENT DATA
+
+The Content Configuration Package remains the source of content
+structure and values. Provisioning Definitions do not duplicate
+Content Object fields or create a second content model.
+
+Each page declaration references one existing Content Object from
+the referenced Content Configuration Package. The referenced object
+must exist and have Content Type page. A Content Object may be used
+by at most one page declaration in a Provisioning Package.
+
+The Content Object supplies the page's content, including its title.
+Provisioning supplies target-state attributes such as slug and status.
+
+Relationships between pages are taken from the existing Content Data
+Relationships. Provisioning does not introduce a second parent or
+page-link model. When a page relationship targets Content Type page,
+its referenced Content Object must also have a page declaration in
+the same Provisioning Package. The existing Content Object validator
+continues to validate relationship integrity and page-parent cycles.
+
+The current Content Configuration Package stores its concrete source
+objects under demo-content/. Provisioning references those existing
+Content Objects as source data. This reference does not make Demo
+Content Import synonymous with Provisioning Execution and does not
+cause an import to run.
+
+5. RELATIONSHIP WITH COMPOSITION
+
+Provisioning Definitions do not contain Composition assignments.
+
+Page-to-Composition Assignment remains owned by the existing
+page-composition-assignments Configuration Domain in the Theme
+Configuration Package. It remains the single source of truth for
+mapping Content Object object_id to Composition ID.
+
+Provisioning and Page Composition Assignments refer to the same
+Content Configuration Package and its object_id values. Their
+references must remain consistent. No duplicate assignment is
+introduced into Provisioning.
+
+Content-to-Composition Mapping remains a separate mechanism and is
+not part of Provisioning Definitions.
+
+6. VALIDATION
+
+The Provisioning package loader and its Configuration Domain validator
+check:
+
+- package format version and supported package keys;
+- required provisioning-definitions domain;
+- valid and unique package-scoped page declaration IDs;
+- supported declaration keys and required values;
+- valid Content Object references;
+- referenced Content Objects exist and have Content Type page;
+- no Content Object is declared by more than one Provisioning page;
+- valid non-empty slug path segments;
+- supported universal statuses;
+- page-to-page Content Data relationships resolve to page declarations;
+- page slugs are unique among declarations with the same parent.
+
+Content Data validation remains responsible for Content Object field
+values, relationship target types and parent-cycle validation.
+
+Universal package validation is independent of a target CMS. Further
+platform-specific validation and capability checks require a selected
+target platform and the corresponding Platform Provider contract.
+They must not introduce CMS-specific fields into the universal
+Provisioning Definitions model.
+
+Invalid package structure, unresolved references and invalid
+declarations are fatal validation errors.
+
+7. DECLARATIVE SEMANTICS AND EXECUTION BOUNDARY
+
+A Provisioning Page ID is stable within its package and is not derived
+from the Content Object ID or a native CMS ID.
+
+This stage defines declaration identity and validates the desired
+initial state. It does not define execution semantics for reapplication,
+updates, conflict resolution, deletion, partial failures or persistence
+of native CMS identifiers. Those concerns belong to the separate
+Provisioning Execution design in Stage 8.
+
+The absence of a declaration does not imply deletion of a CMS object.
+Deletion, if ever supported, must be an explicit execution operation.
+
+Provisioning Definitions:
+
+- are not part of Theme IR;
+- are not a Compiler Pipeline stage;
+- do not create, update or delete CMS objects;
+- do not import Demo Content or media;
+- do not own the CMS runtime lifecycle.
+
+8. RESOURCES AND MEDIA
+
+The current Page Content Type uses formatted_content, which references
+an HTML resource in the Content Configuration Package. Provisioning
+references the Content Object and does not duplicate or directly
+redeclare that resource.
+
+No separate media/resource declaration model is introduced here.
+Independent media identity, resource import and media lifecycle remain
+within the scope of Stage 9.
+
+9. IMPLEMENTATION STATUS
+
+The initial package and domain contracts are implemented under
+core/Provisioning/Configuration:
+
+- ProvisioningPackageId;
+- ProvisioningConfigurationPackageDiscovery;
+- DiscoveredProvisioningConfigurationPackage;
+- ProvisioningConfigurationPackageLoader;
+- ProvisioningConfigurationPackage;
+- ProvisioningDefinitionsConfiguration;
+- ProvisioningDefinitionsValidator;
+- ProvisioningConfigurationDomainRegistryFactory.
+
+The package loader uses the existing DomainRegistry and Configuration
+Domain contracts. It is invoked independently and receives a loaded
+Content Configuration Package for reference validation. No bootstrap
+or Compiler Pipeline integration is introduced.
+
+Provisioning Execution, target-specific capability validation,
+native CMS identity mapping and Demo Content Import remain outside
+this implementation.

@@ -226,3 +226,32 @@ CONTENT MODEL IMPLEMENTATION CONTRACTS.txt. This document remains an
 architectural concept rather than an implementation specification.
 The remaining items above must not be treated as implemented until
 their corresponding work is completed and verified.
+
+
+--------------------------------------------------
+PROVISIONING DEFINITIONS
+--------------------------------------------------
+
+Provisioning Definitions are stored in a separate Provisioning
+Configuration Package. They do not belong to this Content
+Configuration Package and do not turn Demo Content into a CMS import.
+
+A Provisioning Package references this package by its stable package ID.
+Its page declarations reference existing Content Objects by object_id.
+The Content Objects remain the source of page content and title;
+Provisioning declarations add target-state attributes such as slug
+and status.
+
+The fact that the current Content Objects are physically stored under
+demo-content/ does not make Provisioning Definitions synonymous with
+Demo Content Import. Provisioning Definitions describe desired target
+state only. Any import or CMS operation requires a separate executor.
+
+Page-to-Composition assignments remain in the existing Theme
+Configuration Package domain page-composition-assignments. They are
+not copied into Provisioning Definitions.
+
+The initial Provisioning package and definitions contracts are
+documented in _info/DATA ARCHITECTURE MODEL/provisioning-data .txt.
+Provisioning Execution, Demo Content Import, media import and their
+lifecycles remain separate work.

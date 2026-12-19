@@ -505,3 +505,19 @@ Rendering не требуется Node только для того, чтобы 
 Этап 4 прошёл полный локальный PHPUnit-набор 18.12.2026:
 218 tests, 504 assertions. PHP warnings и diagnostic entries отсутствуют.
 Интеграция результата в Theme IR и Compiler Pipeline относится к Этапу 5.
+
+
+--------------------------------------------------
+PROVISIONING AND PAGE COMPOSITION ASSIGNMENTS
+--------------------------------------------------
+
+Provisioning Definitions do not own or duplicate Composition
+assignments. The existing page-composition-assignments Configuration
+Domain in the Theme Configuration Package remains the single source
+of Page-to-Composition Assignment, keyed by Content Object object_id.
+
+A Provisioning Package references the same Content Configuration
+Package and its Content Objects. This allows Provisioning declarations
+and Composition assignments to refer to the same source page without
+introducing a second assignment model. Content-to-Composition Mapping
+remains independent of both.

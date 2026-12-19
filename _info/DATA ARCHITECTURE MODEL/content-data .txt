@@ -361,3 +361,24 @@ and Content Configuration Package contracts are implemented and
 documented separately in CONTENT MODEL IMPLEMENTATION CONTRACTS.txt.
 The remaining open questions above must not be treated as implemented
 until their corresponding work is completed and verified.
+
+
+--------------------------------------------------
+PROVISIONING SOURCE DATA BOUNDARY
+--------------------------------------------------
+
+Provisioning Definitions reference existing Content Objects from the
+referenced Content Configuration Package. They do not duplicate
+Content Object fields or introduce a second content model.
+
+For the current implementation, those source objects are loaded from
+the package's demo-content/ area. This is a source-data location and
+does not make Provisioning Execution synonymous with Demo Content
+Import. Provisioning declarations remain separate from the source
+objects and are loaded independently.
+
+Content Object Relationships remain the source of page-to-page
+relationships, including page.parent. Provisioning validates that
+page-targeting relationships referenced by declared pages resolve to
+page declarations in the same Provisioning Package. It does not
+redeclare those relationships.

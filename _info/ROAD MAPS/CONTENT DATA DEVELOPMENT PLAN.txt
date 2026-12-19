@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–6 ВЫПОЛНЕНЫ И ЗАКРЫТЫ
+Статус: ЭТАПЫ 1–6 ВЫПОЛНЕНЫ И ЗАКРЫТЫ; ЭТАП 7 — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ПРОВЕРКА ОЖИДАЕТСЯ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/cms-independent-content-provisioning
 
@@ -505,35 +505,91 @@ WP_Post и не записывает _wp_page_template. Запись метад�
 Эти предупреждения не являются ошибками PHPUnit и не блокируют
 завершение этапа. Этап 6 выполнен и закрыт.
 
-ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ
+ЭТАП 7. PROVISIONING DEFINITIONS ДЛЯ НАЧАЛЬНОГО СОСТОЯНИЯ — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ПРОВЕРКА ОЖИДАЕТСЯ
 
 Цель:
 
-Согласовать декларативное описание страниц и их назначений
-в составе желаемого начального состояния сайта.
+Описать желаемое начальное состояние сайта декларативно, отдельно
+от Content Data, Theme Configuration и выполнения операций над CMS.
 
-Работы:
+Реализуемый контракт:
 
-1. Определить, какие сведения о страницах должны входить
-   в Provisioning Definitions.
-2. Разделить ссылки на данные Content Configuration Package
-   и самостоятельные декларации начального состояния.
-3. Определить декларативное описание целевых страниц и их
-   идентичности.
-4. Определить назначение композиций страницам.
-5. Определить ссылки и зависимости между объектами.
-6. Определить ссылки на ресурсы и медиа, если они необходимы.
-7. Определить правила валидации и требования к capabilities.
-8. Определить стабильные идентификаторы и декларативную семантику
-   повторного применения, обновления и конфликтов.
-9. Определить, какие данные остаются в Content Configuration Package,
-   какие относятся к Provisioning Definitions, а какие принадлежат
-   нативному lifecycle CMS.
-10. Не отождествлять Provisioning Definitions с Demo Content
-    или Demo Content Import.
-11. Сохранить выполнение Provisioning за пределами Compiler Pipeline.
+1. Provisioning Definitions размещаются в отдельном Provisioning
+   Configuration Package со стабильным ID и format_version = 1.
+2. Пакет ссылается на один Content Configuration Package по его
+   стабильному ID; физический путь не сохраняется.
+3. Декларации страниц находятся в домене provisioning-definitions.
+   Ключ карты pages является стабильным Provisioning Page ID
+   в пределах пакета.
+4. Каждая декларация ссылается на существующий Content Object
+   с Content Type page и задаёт slug и универсальный status.
+   Содержимое и title не дублируются.
+5. Один Content Object может использоваться не более чем одной
+   декларацией страницы в одном Provisioning Package.
+6. Отношения между страницами берутся из Relationships Content Data.
+   Provisioning не дублирует parent или другие page relationships.
+   Все ссылки на объекты типа page должны разрешаться в декларации
+   того же Provisioning Package. Проверка циклов остаётся
+   ответственностью ContentObjectValidator.
+7. Page-to-Composition Assignment не дублируется. Единственным
+   источником назначения остаётся существующий домен
+   page-composition-assignments Theme Configuration Package.
+8. Универсальные статусы: published, draft, unpublished.
+   Slug должен быть непустым URL path segment; дополнительные
+   платформенные ограничения относятся к Platform Provider.
+9. Content Object references, идентичность деклараций, статусы,
+   slug и уникальность slug среди страниц одного родителя
+   проверяются до использования пакета.
+10. Отсутствие декларации не означает удаление объекта CMS.
+    Семантика повторного применения, обновления, конфликтов,
+    удаления и хранения native CMS IDs относится к Этапу 8.
+11. Provisioning Definitions не входят в Theme IR и Compiler Pipeline.
+    Загрузка и валидация выполняются независимо от компиляции.
+12. Provisioning ссылается на Content Objects Content Configuration
+    Package. Это не объединяет Provisioning с Demo Content Import.
+13. Самостоятельная модель media/resources не вводится; использование
+    formatted_content остаётся ответственностью Content Data.
+    Независимая обработка медиа относится к Этапу 9.
+14. Платформенно-зависимые проверки и capabilities выполняются
+    только при наличии выбранной целевой платформы и соответствующего
+    контракта Platform Provider. Они не добавляются в универсальную
+    модель деклараций.
 
-Дополнительная задача, выявленная после закрытия этапа (ЕЩЁ НЕ РЕАЛИЗОВАНА):
+Реализация добавлена:
+
+- отдельный namespace core/Provisioning/Configuration;
+- ProvisioningPackageId и package discovery;
+- отдельный provisioning-definitions Configuration Domain;
+- ProvisioningDefinitionsConfiguration и validator;
+- ProvisioningConfigurationPackageLoader, использующий существующие
+  DomainRegistry / Configuration Domain механизмы;
+- проверка ссылки на уже загруженный Content Configuration Package;
+- проверка ссылок на Content Objects и Content Type page;
+- проверка page-to-page relationships, дублирования Content Object,
+  slug/status и уникальности slug в пределах одного родителя;
+- unit tests для загрузки и основных ошибок целостности.
+
+Загрузка Provisioning Package независима: loader получает уже
+загруженный Content Configuration Package. Bootstrap и Compiler
+Pipeline не изменяются. Provisioning Execution не реализуется.
+
+Ожидаемый результат:
+
+- отдельный Provisioning Configuration Package;
+- стабильные декларации целевых страниц;
+- ссылки на Content Data без дублирования содержимого;
+- повторное использование существующих Relationships и Page
+  Composition Assignments;
+- независимая загрузка и валидация;
+- актуальная документация границ ответственности.
+
+Критерий завершения:
+
+Provisioning Package можно обнаружить, загрузить и проверить
+относительно Content Configuration Package без CMS operations,
+Theme IR или Compiler Pipeline.
+
+Дополнительная задача, не входящая в Этап 7 (ЕЩЁ НЕ РЕАЛИЗОВАНА):
 
 - Предоставить автору Content Configuration Package возможность задавать
   в package.php путь к каталогу Demo Content вместо обязательного
@@ -548,18 +604,9 @@ WP_Post и не записывает _wp_page_template. Запись метад�
   traversal.
 - Уточнить имя и формат параметра package.php, обновить тесты и документацию.
 
-
-Ожидаемый результат:
-
-- согласованная модель Provisioning Definitions для страниц;
-- правила ссылок на Content Data и Composition;
-- правила валидации и декларативной семантики;
-- документация границ ответственности.
-
-Критерий завершения:
-
-Начальное состояние сайта может быть описано декларативно,
-без выполнения операций против CMS в процессе компиляции.
+Статус: РЕАЛИЗАЦИЯ ДОБАВЛЕНА. Полный PHPUnit и статический анализ
+не запускались в этом окружении; закрытие этапа требует их выполнения
+и проверки результатов в рабочем окружении проекта.
 
 ЭТАП 8. ВНЕШНЕЕ ИСПОЛНЕНИЕ PROVISIONING
 
@@ -751,6 +798,7 @@ Constitution и актуальными контрактами целевой п�
 Статус Этапа 4 — ВЫПОЛНЕН.
 Статус Этапа 5 — ВЫПОЛНЕН.
 Статус Этапа 6 — ВЫПОЛНЕН И ЗАКРЫТ.
+Статус Этапа 7 — РЕАЛИЗАЦИЯ ДОБАВЛЕНА, ПОЛНАЯ ПРОВЕРКА ОЖИДАЕТСЯ.
 
 Этап 1 сформировал минимальную универсальную модель Content Data,
 контракты Content Configuration Package, Content Model, Field Types,
