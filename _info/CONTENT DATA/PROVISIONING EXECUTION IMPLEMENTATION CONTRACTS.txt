@@ -1,0 +1,96 @@
+THEME CORE V2
+PROVISIONING EXECUTION IMPLEMENTATION CONTRACTS
+
+Статус: первичная реализация; требует локальной проверки и дальнейшего
+уточнения по результатам тестирования.
+
+1. ВЛАДЕНИЕ И ГРАНИЦЫ
+
+Theme Core v2 владеет Provisioning Execution: подготовкой входных
+данных, порядком операций, хранением соответствий, результатом
+исполнения и координацией повторного запуска.
+
+CMS Platform Executor реализует операции над нативными объектами
+конкретной CMS. Он не владеет жизненным циклом всего Provisioning.
+
+Templix и внешние инструменты могут инициировать исполнение, но не
+содержат бизнес-правила Provisioning. Provisioning Execution не
+является частью Compiler Pipeline.
+
+2. ПОДГОТОВКА
+
+ProvisioningPackagePreparer получает обнаруженные Content и
+Provisioning Configuration Packages и использует существующие
+ContentConfigurationPackageLoader и
+ProvisioningConfigurationPackageLoader. Результат — PreparedProvisioning,
+содержащий согласованную пару загруженных пакетов.
+
+3. КОНТРАКТ ПЛАТФОРМЕННОЙ ОПЕРАЦИИ
+
+ProvisioningPageExecutorInterface определяет:
+- platformId(): идентификатор платформы;
+- upsert(): создание или обновление страницы и возврат native ID.
+
+ProvisioningPageOperation содержит универсальные данные операции:
+идентичность Provisioning Package/Page, ссылку на Content Object,
+slug, status, title, HTML content и native ID родительской страницы.
+
+Реализация платформы обязана при отсутствии переданного native ID
+сначала попытаться найти объект по стабильной Provisioning identity.
+Это позволяет восстановить неопределённый результат после сбоя между
+созданием CMS-объекта и сохранением identity map.
+
+4. СОСТОЯНИЕ И ИДЕНТИЧНОСТЬ
+
+ProvisioningIdentityMapInterface хранит соответствия по тройке:
+platform ID + Provisioning Package ID + Provisioning Page ID.
+
+FileProvisioningIdentityMap — файловая реализация JSON с блокировкой
+межпроцессного доступа и атомарной заменой файла. Путь хранения
+передаётся вызывающей стороной; автоматическое размещение внутри
+Content или Theme Package не выполняется.
+
+5. ПОРЯДОК ИСПОЛНЕНИЯ И ОТКАЗЫ
+
+ProvisioningExecutionService упорядочивает страницы по parent
+relationship: родитель обрабатывается раньше потомка. Для каждой
+страницы он читает formatted_content из Content Configuration Package,
+передаёт операцию платформенному исполнителю и сохраняет native ID.
+
+Ошибка отдельной страницы отражается в отчёте, остальные независимые
+страницы могут быть обработаны. Потомок страницы, родитель которой
+не был создан, получает ошибку зависимости. Отчёт различает
+completed, completed_with_errors и failed.
+
+Повторный запуск использует identity map и стабильную identity
+в платформенном объекте. Отсутствие декларации не приводит к удалению
+CMS-объекта.
+
+6. WORDPRESS
+
+WordPressProvisioningPageExecutor требует уже загруженный WordPress
+runtime. Он создаёт и обновляет native Pages через WordPress API,
+сохраняет служебную Provisioning identity в post meta и использует её
+для reconciliation при повторном запуске.
+
+Текущая реализация отображает published в publish, draft и unpublished
+в draft. Это платформенное отображение; различие draft/unpublished
+в универсальных Definitions пока не сохраняется в WordPress.
+
+7. ОГРАНИЧЕНИЯ ПЕРВОЙ РЕАЛИЗАЦИИ
+
+- Реализация не подключена к Compiler Pipeline.
+- Автоматический CLI entrypoint и интеграция с Templix ещё не добавлены.
+- Путь identity map задаёт вызывающая сторона; конфигурационный
+  bootstrap для него ещё не определён.
+- Удаление CMS-объектов не выполняется.
+- Для файлового identity map требуется надёжное постоянное хранилище,
+  доступное всем процессам, выполняющим Provisioning для сайта.
+- Для WordPress требуется отдельная интеграционная проверка на
+  реальной тестовой установке.
+- Платформенные реализации Shopify/OpenCart не входят в эту первую
+  реализацию; общий контракт допускает их подключение.
+
+Эти ограничения не означают завершения Stage 8. Этап остаётся
+в работе до появления запускаемого entrypoint, интеграционной
+проверки, регрессионных тестов и окончательной документации.

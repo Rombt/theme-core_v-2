@@ -16,8 +16,11 @@ Two responsibilities remain distinct:
   platform.
 
 Definitions do not install a site and do not perform operations against
-a CMS. Execution is outside the Compiler Pipeline. Its owner, lifecycle
-and entrypoint are not defined by this contract.
+a CMS. Execution is owned by Theme Core v2 and remains outside the Compiler
+Pipeline. Theme Core v2 prepares Definitions, coordinates operations,
+maintains execution state and reports results. CMS-specific operations
+are delegated to a platform executor. Templix and external tools may
+initiate execution but do not own its business lifecycle.
 
 The CMS remains responsible for native storage, editing, permissions,
 workflows and runtime lifecycle.
