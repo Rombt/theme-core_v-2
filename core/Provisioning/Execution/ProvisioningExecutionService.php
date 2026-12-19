@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution;
+namespace Rombt\ThemeCore\Provisioning\Execution;
 
-use Rombt\\ThemeCore\\ContentData\\Objects\\ContentObject;
-use Rombt\\ThemeCore\\ContentData\\Objects\\FormattedContentResourceResolver;
-use Rombt\\ThemeCore\\Provisioning\\Execution\\Contracts\\ProvisioningIdentityMapInterface;
-use Rombt\\ThemeCore\\Provisioning\\Execution\\Contracts\\ProvisioningPageExecutorInterface;
+use Rombt\ThemeCore\ContentData\Objects\ContentObject;
+use Rombt\ThemeCore\ContentData\Objects\FormattedContentResourceResolver;
+use Rombt\ThemeCore\Provisioning\Execution\Contracts\ProvisioningIdentityMapInterface;
+use Rombt\ThemeCore\Provisioning\Execution\Contracts\ProvisioningPageExecutorInterface;
 use RuntimeException;
 use Throwable;
 

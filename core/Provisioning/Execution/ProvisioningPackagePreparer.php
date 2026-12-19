@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution;
+namespace Rombt\ThemeCore\Provisioning\Execution;
 
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackageLoader;
-use Rombt\\ThemeCore\\ContentData\\Configuration\\DiscoveredContentConfigurationPackage;
-use Rombt\\ThemeCore\\Provisioning\\Configuration\\DiscoveredProvisioningConfigurationPackage;
-use Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningConfigurationPackageLoader;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageLoader;
+use Rombt\ThemeCore\ContentData\Configuration\DiscoveredContentConfigurationPackage;
+use Rombt\ThemeCore\Provisioning\Configuration\DiscoveredProvisioningConfigurationPackage;
+use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackageLoader;
 
 final readonly class ProvisioningPackagePreparer
 {

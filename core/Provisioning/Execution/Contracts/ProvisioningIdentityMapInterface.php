@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution\\Contracts;
+namespace Rombt\ThemeCore\Provisioning\Execution\Contracts;
 
 interface ProvisioningIdentityMapInterface
 {

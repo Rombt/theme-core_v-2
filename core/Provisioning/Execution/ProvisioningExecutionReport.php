@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution;
+namespace Rombt\ThemeCore\Provisioning\Execution;
 
 final readonly class ProvisioningExecutionReport
 {

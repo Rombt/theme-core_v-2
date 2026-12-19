@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution\\Infrastructure;
+namespace Rombt\ThemeCore\Provisioning\Execution\Infrastructure;
 
 use JsonException;
-use Rombt\\ThemeCore\\Provisioning\\Execution\\Contracts\\ProvisioningIdentityMapInterface;
+use Rombt\ThemeCore\Provisioning\Execution\Contracts\ProvisioningIdentityMapInterface;
 use RuntimeException;
 
 final readonly class FileProvisioningIdentityMap implements ProvisioningIdentityMapInterface
@@ -13,7 +13,7 @@ final readonly class FileProvisioningIdentityMap implements ProvisioningIdentity
     public function __construct(private string $filePath)
     {
         if (trim($filePath) === '') {
-            throw new \\InvalidArgumentException('Provisioning identity map path must not be empty.');
+            throw new \InvalidArgumentException('Provisioning identity map path must not be empty.');
         }
     }
 
@@ -30,7 +30,7 @@ final readonly class FileProvisioningIdentityMap implements ProvisioningIdentity
     public function store(string $platformId, string $provisioningPackageId, string $provisioningPageId, string $nativeId): void
     {
         if ($nativeId === '') {
-            throw new \\InvalidArgumentException('Native CMS identifier must not be empty.');
+            throw new \InvalidArgumentException('Native CMS identifier must not be empty.');
         }
 
         $this->withLock(LOCK_EX, function () use ($platformId, $provisioningPackageId, $provisioningPageId, $nativeId): void {

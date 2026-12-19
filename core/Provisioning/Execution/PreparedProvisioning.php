@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution;
+namespace Rombt\ThemeCore\Provisioning\Execution;
 
-use Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackage;
-use Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningConfigurationPackage;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage;
+use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackage;
 
 final readonly class PreparedProvisioning
 {
@@ -14,7 +14,7 @@ final readonly class PreparedProvisioning
         private ProvisioningConfigurationPackage $provisioningPackage,
     ) {
         if ($contentPackage->id()->value() !== $provisioningPackage->contentPackageId()->value()) {
-            throw new \\InvalidArgumentException('Prepared Provisioning packages reference different Content Configuration Packages.');
+            throw new \InvalidArgumentException('Prepared Provisioning packages reference different Content Configuration Packages.');
         }
     }
 

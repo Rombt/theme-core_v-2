@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Provisioning\\Execution\\Platform\\WordPress;
+namespace Rombt\ThemeCore\Provisioning\Execution\Platform\WordPress;
 
-use Rombt\\ThemeCore\\Provisioning\\Execution\\Contracts\\ProvisioningPageExecutorInterface;
-use Rombt\\ThemeCore\\Provisioning\\Execution\\ProvisioningPageOperation;
+use Rombt\ThemeCore\Provisioning\Execution\Contracts\ProvisioningPageExecutorInterface;
+use Rombt\ThemeCore\Provisioning\Execution\ProvisioningPageOperation;
 use RuntimeException;
 
 final readonly class WordPressProvisioningPageExecutor implements ProvisioningPageExecutorInterface
