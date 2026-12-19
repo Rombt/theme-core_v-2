@@ -120,9 +120,20 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         $composition->setDefaultChildren(new CompositionNodeCollection([
             new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
         ]));
+        $aboutComposition = new Composition(
+            'page-about',
+            new CompositionType('template'),
+            null,
+            Rendering::Template,
+            'About',
+            'page-templates/about.php',
+        );
+        $aboutComposition->setDefaultChildren(new CompositionNodeCollection([
+            new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
+        ]));
 
         $nodes = new NodeCollection([$node]);
-        $compositions = new CompositionCollection([$composition]);
+        $compositions = new CompositionCollection([$composition, $aboutComposition]);
         $resolver = new ContentCompositionMappingResolver(
             new TemplateTreeBuilder($nodes, $compositions, new NodeFunctionDefinitionCollection()),
             $nodes,
@@ -138,7 +149,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
 
         self::assertCount(2, $resolved);
         self::assertSame('page-index', $resolved['home']->compositionId());
-        self::assertSame('page-index', $resolved['about']->compositionId());
+        self::assertSame('page-about', $resolved['about']->compositionId());
 
         $homeInputs = [];
         foreach ($resolved['home']->inputs() as $input) {
@@ -219,7 +230,7 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         ksort($templateIdentifiers, SORT_STRING);
         self::assertSame(
             [
-                'about' => 'page-templates/demo-page.php',
+                'about' => 'page-templates/about.php',
                 'home' => 'page-templates/demo-page.php',
             ],
             $templateIdentifiers,
@@ -300,9 +311,20 @@ final class ContentPackageMappingIntegrationTest extends TestCase
         $composition->setDefaultChildren(new CompositionNodeCollection([
             new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
         ]));
+        $aboutComposition = new Composition(
+            'page-about',
+            new CompositionType('template'),
+            null,
+            Rendering::Template,
+            'About',
+            'page-templates/about.php',
+        );
+        $aboutComposition->setDefaultChildren(new CompositionNodeCollection([
+            new CompositionNode('page-content', 'page-content', null, null, new CompositionNodeCollection()),
+        ]));
         $components = new ThemeComponentCollection([
             new ThemeComponent(new ComponentId('nodes'), new NodesComponent(new NodeCollection([$node]))),
-            new ThemeComponent(new ComponentId('compositions'), new CompositionsComponent(new CompositionCollection([$composition]))),
+            new ThemeComponent(new ComponentId('compositions'), new CompositionsComponent(new CompositionCollection([$composition, $aboutComposition]))),
         ]);
 
         $buildComponentsStage = new class($components) implements StageInterface {
