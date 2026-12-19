@@ -688,10 +688,10 @@ Definitions к целевой CMS под управлением Theme Core v2. �
 
 Ограничения текущей реализации:
 
-- независимый CLI/API entrypoint и wiring ещё не завершены;
-- путь identity map пока передаётся вызывающей стороной;
-- WordPress integration tests и полный регрессионный PHPUnit
-  должны быть выполнены на локальной среде;
+- добавлены публичные сервисы подготовки и исполнения, а также CLI bin/provision.php;
+- путь identity map передаётся через обязательный CLI параметр --state;
+- добавлен Unit-тест FileProvisioningIdentityMap; WordPress integration tests
+  и полный регрессионный PHPUnit должны быть выполнены на локальной среде;
 - Shopify/OpenCart executors не реализованы;
 - статус unpublished отображается WordPress executor как draft.
 

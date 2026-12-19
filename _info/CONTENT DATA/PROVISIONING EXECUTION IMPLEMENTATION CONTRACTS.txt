@@ -91,6 +91,21 @@ runtime. Он создаёт и обновляет native Pages через WordP
 - Платформенные реализации Shopify/OpenCart не входят в эту первую
   реализацию; общий контракт допускает их подключение.
 
+CLI usage:
+
+    php bin/provision.php ^
+      --wp-load="D:/path/to/wordpress/wp-load.php" ^
+      --content-packages="D:/path/to/content/packages" ^
+      --content-package="content-package-id" ^
+      --provisioning-packages="D:/path/to/provisioning/packages" ^
+      --provisioning-package="provisioning-package-id" ^
+      --state="D:/path/to/persistent/provisioning-state.json"
+
+Команда рассчитана на Windows PowerShell. Каждый параметр обязателен.
+Каталоги --content-packages и --provisioning-packages содержат
+подкаталоги пакетов с package.php. --state должен указывать на файл
+постоянного состояния, доступный процессу PHP.
+
 Эти ограничения не означают завершения Stage 8. Этап остаётся
 в работе до появления запускаемого entrypoint, интеграционной
 проверки, регрессионных тестов и окончательной документации.
