@@ -7,12 +7,12 @@ The package is intentionally based on the visible starter experience of Temforge
 ## What is included
 
 - `nodes.php`: atomic Site Logo and Primary Navigation nodes, plus the `page-content` Node with `title` and `content` Inputs.
-- `compositions.php`: the `index`, `page-index`, `header`, and `footer` Compositions. The index template contains the page-content Node and uses Theme Core's Classic `get_header()` / `get_footer()` rendering semantics.
-- `page-composition-assignments.php`: assigns the `home` and `about` objects from `tc2-demo-content` to the `page-index` Composition.
-- `content-composition-mappings.php`: maps the page `title` and `content` fields to the corresponding Inputs of the `page-content` Node.
+- `compositions.php`: the `index`, `page-index`, `page-about`, `header`, and `footer` Compositions. The page Compositions use the shared index Resource and the Classic `get_header()` / `get_footer()` rendering semantics.
+- `page-composition-assignments.php`: assigns `home` to `page-index` and `about` to its dedicated `page-about` Composition.
+- `content-composition-mappings.php`: maps the page `title` and `content` fields to the corresponding Inputs of the `page-content` Node for each page Composition.
 - `functions.php` and `resources/functions/`: the complete Classic Basic helper set (including the SVG sprite helper) plus WordPress theme setup.
 - `assets.php`: ready CSS, JavaScript, fonts, raster images, and SVG sprite declarations, including Function Requirements for enqueueing CSS/JS.
-- `resources/components/index/`: the page Resource and its own SCSS/JavaScript source files. The frontend source belongs to this Resource; it is not placed in a global `classic/` or `block/` source directory.
+- `resources/components/index/`: the shared page Resource and its own SCSS/JavaScript source files. The frontend source belongs to this Resource; it is not placed in a global `classic/` or `block/` source directory.
 - `resources/components/header/`, `footer/`, `site_logo_01/`, and `primary_navigation_01/`: Classic representations used by the composition tree.
 - `design-system.php`: intentionally empty. Design System is not part of this implementation step.
 - `integrations.php`: empty; no external integration is assumed.
@@ -21,15 +21,15 @@ The package is intentionally based on the visible starter experience of Temforge
 
 A child declared in a Composition with `slot = N` is materialized at the `@slot_N` marker in that Composition's Resource. Every slot used by a child must have exactly one matching marker in the immediate parent's Resource. A missing marker or a repeated marker is an ERROR in both strict and soft build modes.
 
-The `index` Composition assigns `page-content` to slot `5`; therefore `resources/components/index/classic.php` places `@slot_5` inside `<main>`. The header and footer Compositions similarly use their declared slot markers.
-
-The integration regression test `tests/Integration/Artifacts/CompositionResourceSlotContractTest.php` checks that every child slot declared by the `tc2-test` Compositions has exactly one corresponding Resource marker.
+The page Compositions assign `page-content` to slot `5`; therefore `resources/components/index/classic.php` places `@slot_5` inside `<main>`. The header and footer Compositions similarly use their declared slot markers.
 
 ## Content Configuration Package
 
 The sample Content Configuration Package is located at `config/content/tc2-demo-content`. The project-level `content.packages_path` setting points to `config/content`.
 
-Both Demo Content pages deliberately reuse the `page-index` Composition. The Mapping resolver therefore resolves each object independently against the same Composition tree, with its own field values. The `about` object supplies its title through `page-content.title` and its complete HTML document fragment through `page-content.content`; that HTML contains the page text and an image reference to `resources/images/about-illustration.svg` in the Content Configuration Package. The image remains part of the formatted HTML and is not a separate Content Model field. This is a build-time architecture/mapping example; it does not import or create pages or media in a running WordPress installation.
+The `home` object uses `page-index`; the `about` object uses its dedicated `page-about` Composition. Both page Compositions currently share the same index Resource and composition tree structure, but have distinct WordPress page-template declarations: `page-templates/demo-page.php` and `page-templates/about.php`.
+
+The `about` object supplies its title through `page-content.title` and its complete HTML document fragment through `page-content.content`; that HTML contains the page text and an image reference to `resources/images/about-illustration.svg` in the Content Configuration Package. The image remains part of the formatted HTML and is not a separate Content Model field. This is a build-time architecture/mapping example; it does not import or create pages or media in a running WordPress installation.
 
 ## Build workflow
 
