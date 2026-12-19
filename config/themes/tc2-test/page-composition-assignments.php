@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Assign Demo Content pages to the theme's existing index Composition.
- *
- * The same Composition is deliberately reused for both page objects.
+ * Assign each Demo Content page to its dedicated page Composition.
  */
 
 return [
@@ -15,7 +13,7 @@ return [
             'composition' => 'page-index',
         ],
         'about' => [
-            'composition' => 'page-index',
+            'composition' => 'page-about',
         ],
     ],
 ];
