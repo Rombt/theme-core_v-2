@@ -980,3 +980,48 @@ special template-part rendering; an absent value is not dereferenced.
 This separation allows Content Data mapping to use the existing resolved
 Composition Tree without requiring every logical Node Input target to
 become an independently materialized artifact.
+
+
+======================================================================
+26. ABOUT PAGE SAMPLE: FORMATTED HTML AND EMBEDDED IMAGE
+======================================================================
+
+The sample Content Configuration Package tc2-demo-content includes the
+Content Object about:
+
+- object_id = about;
+- content_type = page;
+- title = About;
+- content = resources/content/about.html.
+
+The Content Model remains intentionally small. Page has only title
+(string, required) and content (formatted_content, optional). The image
+is not introduced as a separate Page field or Content Type for this
+example.
+
+The HTML resource resources/content/about.html contains the page's
+text and an img element. Its src points to the source image resource
+resources/images/about-illustration.svg in the Content Configuration
+Package. The image is therefore part of the single formatted-content
+value passed to the page-content Node.
+
+The Theme Configuration Package tc2-test already provides the required
+presentation contract:
+
+- page-index Composition contains the page-content Node;
+- page-content declares title and content Inputs;
+- page-composition-assignments assigns about to page-index;
+- content-composition-mappings maps page.title to page-content.title
+  and page.content to page-content.content.
+
+No additional Node Input, Composition, Assignment or Mapping is needed
+for the embedded image.
+
+The image path in the source HTML identifies a package resource; it is
+not a public URL in a running WordPress site. The current Compiler
+Pipeline validates and resolves the formatted-content HTML resource but
+does not import image files into WordPress or rewrite embedded src
+attributes. Those operations belong to the future external Demo Content
+Import / Provisioning mechanism. Until that mechanism is implemented,
+the package demonstrates the complete source content and its mapping,
+not a completed media import into a live CMS.

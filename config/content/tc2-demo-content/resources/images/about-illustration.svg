@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">About page illustration</title>
+  <desc id="desc">A calm abstract landscape with a rising sun, layered mountains, and plants.</desc>
+  <rect width="1200" height="675" fill="#eef2ed"/>
+  <circle cx="900" cy="170" r="92" fill="#e6b66e"/>
+  <path d="M0 430 270 190l250 240Z" fill="#8da69a"/>
+  <path d="m330 430 300-290 310 290Z" fill="#607e78"/>
+  <path d="m760 430 205-210 235 210Z" fill="#a8b9a9"/>
+  <path d="M0 430c170-50 300-15 450 20s300 40 450-5 210-30 300 0v230H0Z" fill="#d0d9c9"/>
+  <path d="M0 525c190-45 345-5 510 28s355 25 690-45v167H0Z" fill="#8da69a"/>
+  <g fill="none" stroke="#425f57" stroke-linecap="round" stroke-width="12">
+    <path d="M145 590v-95m0 42-35-30m35 47 36-35"/>
+    <path d="M1050 590v-110m0 45-38-34m38 55 42-39"/>
+  </g>
+  <g fill="#607e78">
+    <ellipse cx="108" cy="505" rx="25" ry="12" transform="rotate(35 108 505)"/>
+    <ellipse cx="180" cy="519" rx="27" ry="13" transform="rotate(-38 180 519)"/>
+    <ellipse cx="1010" cy="490" rx="28" ry="13" transform="rotate(35 1010 490)"/>
+    <ellipse cx="1095" cy="501" rx="30" ry="14" transform="rotate(-38 1095 501)"/>
+  </g>
+</svg>

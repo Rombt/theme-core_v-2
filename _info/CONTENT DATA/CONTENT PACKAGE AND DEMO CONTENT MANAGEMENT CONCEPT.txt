@@ -117,6 +117,14 @@ This includes:
 The demo site content itself must not be treated as part of the
 generated theme.
 
+A formatted-content value may contain references to image resources stored
+in the Content Configuration Package. Such references remain part of the
+source HTML; they do not become separate Content Model fields merely
+because the HTML contains an image. A target-platform import process must
+resolve those package resources, transfer them to the platform's media
+storage and update the imported HTML references as required by that
+platform. Theme generation alone does not perform those operations.
+
 ======================================================================
 5. PREPARING THE DEMO CONTENT IMPORT MECHANISM
 ======================================================================
@@ -201,7 +209,8 @@ The following matters remain outside the scope of this concept:
 - complete catalogue and implementations of Field Types;
 - complete schemas for individual Content Types;
 - detailed schema and validation of platform extensions;
-- concrete Demo Content format;
+- concrete Demo Content format and the resource-reference convention
+  for embedded media;
 - architecture and executor of the import process;
 - mechanism for starting the import after theme installation;
 - updating, repeated import and data conflict handling.
