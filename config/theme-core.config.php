@@ -27,21 +27,22 @@ return [
     ],
 
     'content' => [
-        'packages_path' => 'config/content',
+        // 'packages_path' => 'config/content',
+        'packages_path' => 'D:/Projects/config_packages/lusoria/config/content',
     ],
 
     'theme' => [
-        'packages_path' => 'config/themes',
+        // 'packages_path' => 'config/themes',
         // 'package' => 'theme_blog_v_1',
         // 'resource_package' => 'config\themes\theme_blog_v_1\resources',
         // 'package' => 'theme_blog_v_0',
         // 'resource_package' => 'config\themes\theme_blog_v_0\resources',
-        'package' => 'tc2-test',
+        // 'package' => 'tc2-test',
 
 
         // 'packages_path' => 'F:/projects/',               // рабочий ПК
-        // 'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
-        // 'package' => 'lusoria',
+        'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
+        'package' => 'lusoria',
         'resource_package' => 'resources',
     ],
 
