@@ -16,8 +16,8 @@ return [
 
         'output' => [
 
-            // 'absolute' => 'F:\web\local.wp\wp-content\themes',   // работа
-            'absolute' => 'D:\web\multisite\wp-content\themes',   // дом
+            // 'absolute' => 'F:\\web\\local.wp\\wp-content\\themes',   // работа
+            'absolute' => 'D:\\web\\multisite\\wp-content\\themes',   // дом
 
             // 'relative' => 'build/themes',
             // 'base' => 'wordpress',
@@ -32,15 +32,15 @@ return [
     ],
 
     'provisioning' => [
-        'packages_path' => 'config/provisioning',
+        'packages_path' => 'D:/Projects/config_packages/lusoria/config/provisioning',
     ],
 
     'theme' => [
         // 'packages_path' => 'config/themes',
         // 'package' => 'theme_blog_v_1',
-        // 'resource_package' => 'config\themes\theme_blog_v_1\resources',
+        // 'resource_package' => 'config\\themes\\theme_blog_v_1\\resources',
         // 'package' => 'theme_blog_v_0',
-        // 'resource_package' => 'config\themes\theme_blog_v_0\resources',
+        // 'resource_package' => 'config\\themes\\theme_blog_v_0\\resources',
         // 'package' => 'tc2-test',
 
 
