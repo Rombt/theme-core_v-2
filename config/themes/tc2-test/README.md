@@ -29,7 +29,7 @@ The sample Content Configuration Package is located at `config/content/tc2-demo-
 
 The `home` object uses `page-index`; the `about` object uses its dedicated `page-about` Composition. Both page Compositions currently share the same index Resource and composition tree structure, but have distinct WordPress page-template declarations: `page-templates/demo-page.php` and `page-templates/about.php`.
 
-The `about` object supplies its title through `page-content.title` and its complete HTML document fragment through `page-content.content`; that HTML contains the page text and an image reference to `resources/images/about-illustration.svg` in the Content Configuration Package. The image remains part of the formatted HTML and is not a separate Content Model field. This is a build-time architecture/mapping example; it does not import or create pages or media in a running WordPress installation.
+The `about` object supplies its title through `page-content.title` and its complete HTML document fragment through `page-content.content`; that HTML contains the page text and a test image reference to `resources/assets/image/index/classic/test_1.jpg` in this Theme Configuration Package. The image remains part of the formatted HTML and is not a separate Content Model field. It is a test fixture for the Stage 8 Demo Content Import media flow; the Compiler Pipeline does not import or create pages or media in a running WordPress installation.
 
 ## Build workflow
 

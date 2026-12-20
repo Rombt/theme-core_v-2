@@ -22,19 +22,21 @@ The `page` Content Type declares:
 The HTML resource contains the page text and an embedded image:
 
 ```html
-<img src="resources/images/about-illustration.svg"
-     alt="Abstract landscape illustration">
+<img src="resources/assets/image/index/classic/test_1.jpg"
+     alt="Demo image used for media import testing">
 ```
 
 The image is deliberately part of the single `formatted_content` value.
 There is no separate image field in the Page Content Type.
 
-The image path identifies a source resource inside this package. It is
-not a public URL for a live WordPress site. The Compiler Pipeline does
-not upload the image to WordPress or rewrite the HTML `src` attribute.
-A future external Demo Content Import / Provisioning implementation
-must transfer the image to the platform's media storage and update the
-HTML reference as required.
+The image path identifies the existing JPEG source asset
+`resources/assets/image/index/classic/test_1.jpg` in the associated
+`tc2-test` Theme Configuration Package. It is a test fixture, not a
+public URL for a live WordPress site and not a file copied into this
+Content Configuration Package. The Compiler Pipeline does not upload
+the image to WordPress or rewrite the HTML `src` attribute. Stage 8
+Demo Content Import work must transfer the referenced file as a
+WordPress Media Attachment and update the HTML reference as required.
 
 ## Theme mapping
 
