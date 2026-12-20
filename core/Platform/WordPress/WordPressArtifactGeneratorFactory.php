@@ -55,6 +55,7 @@ final class WordPressArtifactGeneratorFactory implements PlatformArtifactGenerat
             ),
             new AssetArtifactGenerator(new AssetResourceReader($application, 'classic', $packagePath), new AssetContentRenderer(), new AssetPathResolver(), 'classic'),
             new ClassicFunctionsArtifactGenerator(new ClassicFunctionsContentRenderer($application, $packagePath), new FunctionsPathResolver(), $application),
+            new WordPressDemoContentArtifactGenerator($packagePath, $context->configuration(), 'classic'),
         ];
     }
     /** @return list<ArtifactGeneratorInterface> */

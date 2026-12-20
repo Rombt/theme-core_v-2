@@ -685,61 +685,65 @@ WordPress через One Click Demo Import (OCDI).
    этапа необходимо определить, какие декларативные сведения из них
    действительно нужны для генерации WXR и можно ли их использовать
    без дублирования Content Data.
-10. Существующую реализацию Provisioning Execution нельзя считать
-    целевой архитектурой. До отдельного анализа не удалять её
-    механически: определить, какие подготовительные модели и проверки
-    можно переиспользовать, а какие executor/service/CLI, identity map
-    и связанные контракты следует вывести из целевого решения.
+10. Существующая реализация Provisioning Execution не является
+    целевой архитектурой. Для Stage 8 сохранены пакетная загрузка и
+    валидация Provisioning Definitions; собственные CMS executor,
+    identity map, execution service и CLI выведены из эксплуатации.
+    Фактический WordPress import выполняет OCDI.
 
-Работы:
+Работы и текущий результат:
 
-1. Проанализировать текущие Content Configuration Package,
-   Content Model, Demo Content, Platform Extensions и WordPress
-   Platform Provider; определить соответствие универсальных данных
-   структурам WXR.
-2. Определить поддерживаемый для текущего сценария набор WordPress
-   Content Types, полей, relationships, статусов, иерархий,
-   таксономий и иных сущностей. Не добавлять CMS-specific поля
-   в универсальную модель ради удобства WXR.
-3. Реализовать детерминированный WXR exporter/generator в составе
-   WordPress Platform Provider, включая сериализацию содержимого,
-   идентификаторы, связи, кодировки и валидацию результата.
-4. Определить перенос formatted_content и локальных медиа-ресурсов
-   в WXR в пределах возможностей WordPress importer/OCDI.
-   Не считать, что произвольные файлы пакета автоматически
-   становятся импортируемыми медиа.
-5. Определить структуру поставляемого demo-пакета и регистрацию
-   OCDI demo imports в теме. Включать WXR и только необходимые
-   дополнительные артефакты.
-6. Подготовить widgets JSON/WIE только если тема использует
-   соответствующий механизм и он поддерживается выбранной версией
-   OCDI.
-7. Подготовить Customizer DAT только если тема использует Customizer
-   и соответствующий importer. Для Redux или другого settings
-   framework предусматривать отдельный формат только при фактическом
-   использовании такого framework.
-8. Предусмотреть preview image и метаданные demo, если они требуются
-   согласованным контрактом OCDI.
-9. Реализовать интеграцию темы с OCDI через поддерживаемые hooks/API:
-   регистрация demo, пути к файлам и необходимые действия после
-   импорта. Не включать собственный импортёр.
-10. Проверить перенос страниц, parent hierarchy, relationships,
-    таксономий, медиа, меню, widgets, настроек темы и назначения
-    статической главной страницы. Для каждого элемента зафиксировать,
-    каким именно механизмом он переносится.
-11. Проверить пользовательский сценарий: установка темы, установка
-    и активация OCDI, обнаружение demo, запуск импорта администратором
-    и получение ожидаемого содержимого.
-12. Проверить повторный запуск и частичное завершение в пределах
-    фактических гарантий OCDI и используемых WordPress importer
-    mechanisms. Не вводить собственные identity map/reconciliation
-    engine без отдельной доказанной потребности.
-13. Проверить Multisite: импорт в разные сайты сети, контекст blog_id,
-    изоляцию данных и повторный импорт на каждом сайте.
-14. Добавить Unit, Integration и end-to-end тесты генерации пакета
-    и OCDI integration; документировать ручные проверки на реальном WP.
-15. Актуализировать документацию Content Data, Platform Provider,
-    WordPress integration и пользовательскую инструкцию импорта.
+1. Анализ Content Configuration Package, Content Model, Demo Content,
+   Platform Extensions, WordPress Platform Provider и актуального
+   контракта OCDI выполнен.
+2. Текущий scope ограничен WordPress Pages, page.parent hierarchy,
+   slug/status, Composition Page Templates и локальными изображениями,
+   используемыми в HTML. Таксономии, записи, CPT и продукты не входят
+   в текущую демонстрационную конфигурацию.
+3. Реализован детерминированный WXR generator: UTF-8/XML escaping,
+   CDATA, стабильные GUID и post IDs, порядок страниц по parent,
+   статусы, иерархия и _wp_page_template для custom Page Templates.
+4. Реализовано разрешение локальных Theme Image Assets из HTML
+   formatted_content. В WXR добавляются attachment items; HTML src
+   получает маркер theme asset URL и wp-image-{source_attachment_id}.
+   Включены форматы JPEG, PNG, GIF и WebP. SVG не конвертируется и
+   не импортируется этим механизмом.
+5. Реализованы статические артефакты ocdi/demo-content.xml и
+   ocdi/ocdi-integration.php. XML перед импортом копируется во
+   временный файл в uploads текущего WordPress site, где маркер
+   заменяется действительным URL активной темы.
+6. Widgets JSON/WIE не генерируется: текущая тема не объявляет
+   используемые widget instances.
+7. Customizer DAT и Redux файлы не генерируются: эти механизмы
+   не используются текущей тестовой темой.
+8. Preview image не генерируется: текущая конфигурация регистрирует
+   один вариант demo import, а preview image для этого сценария
+   не требуется.
+9. Генерация OCDI integration реализована через local_import_file,
+   ocdi/import_files и ocdi/after_import. После импорта назначаются
+   явная front_page и настроенное menu location.
+10. Подготовлена проверка Pages, parent hierarchy, статусов,
+    Page Templates и Media Attachments через WXR. Таксономии и другие
+    сущности зафиксированы как неиспользуемые в текущем scope.
+11. Реализован pipeline сценарий: Theme Package явно выбирает
+    Provisioning Package через demo_import.provisioning_package;
+    Provisioning Package загружается и проверяется до генерации IR
+    artifacts. Генераторы получают Build Session с уже загруженными
+    Content и Provisioning Packages.
+12. Семантика повтора и ошибок документирована: стабильные GUID
+    позволяют WordPress Importer пропускать уже импортированные записи,
+    но не обеспечивают upsert; OCDI/WXR import не является транзакцией
+    и не гарантирует rollback частично созданных данных.
+13. Мультисайтовая изоляция заложена в работу в контексте текущего
+    WordPress site; временные файлы и transient state разделены по
+    blog_id. Реальная проверка на Multisite ещё требуется.
+14. Добавлены Unit tests WXR serialization, package generation,
+    media resolution, OCDI hooks и front_page declaration. Полный
+    PHPUnit и E2E проверка на реальном WordPress ещё требуют запуска
+    в рабочем окружении.
+15. Актуализируются архитектурные контракты, package README,
+    пользовательская инструкция импорта и этот план.
+
 
 Ожидаемый результат:
 
@@ -766,10 +770,15 @@ WordPress через One Click Demo Import (OCDI).
 
 Статус:
 
-Этап перепроектирован. Реализация WXR generation и OCDI integration
-ещё не начата. Ранее созданный Provisioning Execution относится
-к прежнему направлению и требует отдельного решения о переиспользовании
-или выводе из эксплуатации.
+Реализация WXR generation, Theme Assets Media Attachments, статического
+demo-пакета, OCDI integration и Pipeline wiring внесена в код проекта.
+Старый Provisioning CMS-operation engine и CLI удалены; package discovery,
+loader и validation сохранены.
+
+Этап остаётся В РАБОТЕ до запуска полного PHPUnit, проверки сгенерированного
+пакета на реальной WordPress установке, проверки повторного/частичного
+импорта и Multisite. Результаты ручных проверок должны быть подтверждены
+пользователем; только после этого Stage 8 может быть закрыт.
 
 ЭТАП 9. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 

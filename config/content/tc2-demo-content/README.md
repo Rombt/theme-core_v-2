@@ -33,10 +33,12 @@ The image path identifies the existing JPEG source asset
 `resources/assets/image/index/classic/test_1.jpg` in the associated
 `tc2-test` Theme Configuration Package. It is a test fixture, not a
 public URL for a live WordPress site and not a file copied into this
-Content Configuration Package. The Compiler Pipeline does not upload
-the image to WordPress or rewrite the HTML `src` attribute. Stage 8
-Demo Content Import work must transfer the referenced file as a
-WordPress Media Attachment and update the HTML reference as required.
+Content Configuration Package. The Compiler Pipeline does not upload the image to WordPress or
+mutate the source HTML. During Stage 8 demo package generation, the
+WordPress Platform Provider resolves this registered Theme Image Asset,
+emits a WXR Media Attachment and rewrites only the generated WXR HTML
+reference. The source Content Object and its formatted-content resource
+remain unchanged and CMS-independent.
 
 ## Theme mapping
 
@@ -48,3 +50,11 @@ dedicated `page-about` Composition and maps:
 
 The Content Configuration Package provides source content. It does not
 create pages or media in a running CMS.
+
+
+## WordPress Demo Content Import
+
+The current WXR demo import supports WordPress Pages and local Theme
+Image Assets referenced by img[src] in formatted content. The test
+JPEG is imported as a WordPress Media Attachment through OCDI.
+No SVG conversion or general-purpose media model is implemented.

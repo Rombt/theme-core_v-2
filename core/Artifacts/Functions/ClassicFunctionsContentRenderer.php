@@ -71,12 +71,22 @@ final readonly class ClassicFunctionsContentRenderer implements FunctionsContent
             $contents[] = $this->normalizeResourceContent($content);
         }
 
+        $demoImportBootstrap = <<<'PHP'
+$themeCoreOCDIIntegration = __DIR__ . '/ocdi/ocdi-integration.php';
+if (is_readable($themeCoreOCDIIntegration)) {
+    require_once $themeCoreOCDIIntegration;
+}
+unset($themeCoreOCDIIntegration);
+PHP;
+
         if ($contents === []) {
-            return "<?php\n\n";
+            return "<?php\n\n" . $demoImportBootstrap . "\n";
         }
 
         return "<?php\n\n"
             . implode("\n\n", $contents)
+            . "\n\n"
+            . $demoImportBootstrap
             . "\n";
     }
 

@@ -4,23 +4,27 @@ PROVISIONING DATA
 
 1. PURPOSE AND SCOPE
 
-Provisioning describes a desired initial state of a site and the
-separate mechanism that may later apply that description to a target
-platform.
+Provisioning Definitions describe selected aspects of a desired initial
+site state. They are declarative input to platform-specific demo package
+generation; they do not execute operations against a running CMS.
 
-Two responsibilities remain distinct:
+The following responsibilities remain separate:
 
-- Provisioning Definitions: declarative data describing the target
-  initial state.
-- Provisioning Execution: applying those definitions to a target
-  platform.
+- Content Data provides the source content structure and values.
+- Provisioning Definitions provide initial-state attributes that do not
+  belong to the Content Object, such as a target slug, status and the
+  optional identifier of the static front page.
+- Page Composition Assignments select the Theme Composition for each
+  Content Object.
+- Platform Provider maps universal data to the selected platform and
+  prepares platform-specific import artifacts.
+- The target CMS importer performs the actual import.
 
-Definitions do not install a site and do not perform operations against
-a CMS. Execution is owned by Theme Core v2 and remains outside the Compiler
-Pipeline. Theme Core v2 prepares Definitions, coordinates operations,
-maintains execution state and reports results. CMS-specific operations
-are delegated to a platform executor. Templix and external tools may
-initiate execution but do not own its business lifecycle.
+For the WordPress scenario in Stage 8, Theme Core v2 generates a WXR
+package and OCDI integration. OCDI performs the import after an
+administrator starts it from the WordPress dashboard. Theme Core v2
+does not provide a CMS-operation executor, identity map or direct
+content mutation service. Templix does not run the import.
 
 The CMS remains responsible for native storage, editing, permissions,
 workflows and runtime lifecycle.
@@ -35,7 +39,7 @@ A package has its own stable package ID and references exactly one
 Content Configuration Package by its stable package ID. It does not
 store a filesystem path to the Content Configuration Package.
 
-The initial package format is:
+The package format is:
 
     return [
         'id' => 'site-initial-state',
@@ -46,29 +50,37 @@ The initial package format is:
         ],
     ];
 
-The package is discovered and loaded independently from the Compiler
-Pipeline. Its domain files use the existing Configuration Domains
-registration, loading and validation infrastructure.
+The package is discovered and loaded using the existing Configuration
+Domains registration, loading and validation infrastructure. The
+loader receives an already loaded Content Configuration Package,
+verifies the package ID and resolves all Content Object references
+against that package.
 
-The loader receives an already loaded Content Configuration Package.
-It verifies that the referenced package ID matches and resolves all
-Content Object references against that package.
+A Theme Configuration Package that needs a demo import explicitly
+selects its Provisioning Package using its platform-specific
+demo_import.provisioning_package setting. The Provisioning Package
+is loaded before artifact generation and is passed to the selected
+Platform Provider through the Build Session.
 
 3. PROVISIONING DEFINITIONS DOMAIN
 
-The initial implementation provides the
-provisioning-definitions Configuration Domain.
-
-Its configuration contains a pages map. Each map key is a stable,
-package-scoped Provisioning Page ID. Each declaration contains:
+The provisioning-definitions Configuration Domain contains a pages
+map. Each map key is a stable, package-scoped Provisioning Page ID.
+Each declaration contains:
 
 - content_object: object_id of the source Content Object;
 - slug: target page slug;
 - status: universal target status.
 
+The domain may also contain front_page, an optional Provisioning Page
+ID identifying which declared page should become the initial static
+front page. It references a page declaration in the same package; it
+does not contain a CMS native ID or duplicate the page's content.
+
 Example:
 
     return [
+        'front_page' => 'home',
         'pages' => [
             'home' => [
                 'content_object' => 'home',
@@ -83,16 +95,20 @@ Example:
         ],
     ];
 
-The supported universal statuses are published, draft and unpublished.
-The initial slug validation requires a non-empty, trimmed, single URL
-path segment. Further platform-specific restrictions belong to the
-target Platform Provider.
+The supported universal statuses are published, draft and
+unpublished. The initial slug validation requires a non-empty,
+trimmed, single URL path segment. Further platform-specific
+restrictions belong to the target Platform Provider.
+
+For the current WordPress mapping, published becomes publish;
+draft becomes draft; unpublished also becomes draft. The latter
+is an explicit limitation of the current WordPress import mapping:
+WordPress has no direct native post status corresponding to the
+universal unpublished value in this implementation.
 
 The Provisioning Page ID is the stable identity of the declaration
 inside its Provisioning Configuration Package. It is distinct from
-the Content Object object_id and from any native CMS identifier.
-Mapping to native CMS identifiers and their persistence belong to
-Provisioning Execution design.
+the Content Object object_id and any native CMS identifier.
 
 4. RELATIONSHIP WITH CONTENT DATA
 
@@ -110,38 +126,29 @@ Provisioning supplies target-state attributes such as slug and status.
 
 Relationships between pages are taken from the existing Content Data
 Relationships. Provisioning does not introduce a second parent or
-page-link model. When a page relationship targets Content Type page,
-its referenced Content Object must also have a page declaration in
-the same Provisioning Package. The existing Content Object validator
-continues to validate relationship integrity and page-parent cycles.
-
-The current Content Configuration Package stores its concrete source
-objects under demo-content/. Provisioning references those existing
-Content Objects as source data. This reference does not make Demo
-Content Import synonymous with Provisioning Execution and does not
-cause an import to run.
+page-link model. A page relationship targeting Content Type page must
+resolve to another Content Object declared as a Provisioning Page in
+the same package.
 
 5. RELATIONSHIP WITH COMPOSITION
 
 Provisioning Definitions do not contain Composition assignments.
 
-Page-to-Composition Assignment remains owned by the existing
+Page-to-Composition Assignment remains owned by the
 page-composition-assignments Configuration Domain in the Theme
 Configuration Package. It remains the single source of truth for
 mapping Content Object object_id to Composition ID.
 
-Provisioning and Page Composition Assignments refer to the same
-Content Configuration Package and its object_id values. Their
-references must remain consistent. No duplicate assignment is
-introduced into Provisioning.
-
-Content-to-Composition Mapping remains a separate mechanism and is
-not part of Provisioning Definitions.
+Content-to-Composition Mapping remains separate and is not part of
+Provisioning Definitions. WordPress Platform Provider consumes the
+resolved platform mapping metadata to emit _wp_page_template only
+for custom Page Templates. The default page.php hierarchy does not
+require that metadata.
 
 6. VALIDATION
 
-The Provisioning package loader and its Configuration Domain validator
-check:
+The Provisioning package loader and its Configuration Domain
+validator check:
 
 - package format version and supported package keys;
 - required provisioning-definitions domain;
@@ -152,58 +159,66 @@ check:
 - no Content Object is declared by more than one Provisioning page;
 - valid non-empty slug path segments;
 - supported universal statuses;
-- page-to-page Content Data relationships resolve to page declarations;
-- page slugs are unique among declarations with the same parent.
-
-Content Data validation remains responsible for Content Object field
-values, relationship target types and parent-cycle validation.
-
-Universal package validation is independent of a target CMS. Further
-platform-specific validation and capability checks require a selected
-target platform and the corresponding Platform Provider contract.
-They must not introduce CMS-specific fields into the universal
-Provisioning Definitions model.
+- page-to-page Content Data relationships resolve to declared pages;
+- page slugs are unique among declarations with the same parent;
+- optional front_page refers to an existing Provisioning Page ID.
 
 Invalid package structure, unresolved references and invalid
 declarations are fatal validation errors.
 
-7. DECLARATIVE SEMANTICS AND EXECUTION BOUNDARY
+7. DECLARATIVE SEMANTICS AND IMPORT BOUNDARY
 
 A Provisioning Page ID is stable within its package and is not derived
 from the Content Object ID or a native CMS ID.
 
-This stage defines declaration identity and validates the desired
-initial state. It does not define execution semantics for reapplication,
-updates, conflict resolution, deletion, partial failures or persistence
-of native CMS identifiers. Those concerns belong to the separate
-Provisioning Execution design in Stage 8.
-
-The absence of a declaration does not imply deletion of a CMS object.
-Deletion, if ever supported, must be an explicit execution operation.
-
 Provisioning Definitions:
-
 - are not part of Theme IR;
-- are not a Compiler Pipeline stage;
 - do not create, update or delete CMS objects;
-- do not import Demo Content or media;
-- do not own the CMS runtime lifecycle.
+- do not import Demo Content or media by themselves;
+- do not own the CMS runtime lifecycle;
+- do not define native CMS identity mapping or custom reconciliation.
+
+For WordPress Stage 8, the loaded definitions are consumed only by
+the WordPress Demo Content Package Generator. The generator combines
+them with Content Data, resolved Composition/Platform mappings and
+registered Theme Image Assets to produce WXR and OCDI integration
+artifacts. OCDI and the WordPress importer perform the actual import.
+
+The generated WXR uses stable package-scoped GUIDs. The current
+WordPress importer skips an item whose GUID already exists; it does
+not provide upsert/update semantics for previously imported content.
+The import is not transactional and partial failures do not imply
+automatic rollback. No custom identity map or CMS-operation engine
+is provided to disguise these importer guarantees.
 
 8. RESOURCES AND MEDIA
 
-The current Page Content Type uses formatted_content, which references
-an HTML resource in the Content Configuration Package. Provisioning
-references the Content Object and does not duplicate or directly
-redeclare that resource.
+No universal media/resource reference model is introduced in this
+stage. Stage 9 remains deferred until a cross-platform requirement
+justifies one.
 
-No separate media/resource declaration model is introduced here.
-Independent media identity, resource import and media lifecycle remain
-within the scope of Stage 9.
+For the current WordPress demo import only, the Platform Provider
+resolves local image references in formatted_content against registered
+Theme Image Assets. Supported file formats are JPEG, PNG, GIF and
+WebP. The provider emits WXR attachment records and rewrites image
+references with the source attachment ID marker required by the
+WordPress importer.
+
+The original Content Object and HTML remain CMS-independent and are
+not modified in the package. SVG conversion is not performed; unsupported
+image formats referenced by the current import scope cause generation
+to fail with a diagnostic exception.
+
+The theme serves the source image from its installed Theme Asset path.
+OCDI integration creates a temporary WXR file in the current site's
+uploads directory and replaces the asset URL token with the active
+theme URL before handing the file to the importer. The site must permit
+WordPress to make HTTP requests to those theme asset URLs.
 
 9. IMPLEMENTATION STATUS
 
-The initial package and domain contracts are implemented under
-core/Provisioning/Configuration:
+The following Provisioning Configuration infrastructure remains
+implemented:
 
 - ProvisioningPackageId;
 - ProvisioningConfigurationPackageDiscovery;
@@ -214,11 +229,10 @@ core/Provisioning/Configuration:
 - ProvisioningDefinitionsValidator;
 - ProvisioningConfigurationDomainRegistryFactory.
 
-The package loader uses the existing DomainRegistry and Configuration
-Domain contracts. It is invoked independently and receives a loaded
-Content Configuration Package for reference validation. No bootstrap
-or Compiler Pipeline integration is introduced.
+The optional front_page declaration is validated against the pages map.
 
-Provisioning Execution, target-specific capability validation,
-native CMS identity mapping and Demo Content Import remain outside
-this implementation.
+The former custom Provisioning Execution service, WordPress Page
+executor, identity map, operation/report models and bin/provision.php
+CLI were removed as they are not part of the OCDI-based architecture.
+The Stage 8 loader reuses the existing Provisioning package loader and
+validator; no CMS runtime bootstrap is required during build.

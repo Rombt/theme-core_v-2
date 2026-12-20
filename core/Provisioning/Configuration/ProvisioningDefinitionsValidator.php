@@ -39,7 +39,7 @@ final readonly class ProvisioningDefinitionsValidator implements DomainValidator
                 || str_contains($slug, '/')
                 || str_contains($slug, '\\')
                 || in_array($slug, ['.', '..'], true)
-                || preg_match('/[\\s?#\\x00-\\x1F]/u', $slug) !== 0
+                || preg_match('/[\s?#\x00-\x1F]/u', $slug) !== 0
             ) {
                 throw new InvalidArgumentException(sprintf('Provisioning page "%s" has an invalid slug.', $pageId));
             }
@@ -47,6 +47,11 @@ final readonly class ProvisioningDefinitionsValidator implements DomainValidator
             if (!in_array($definition['status'], ['published', 'draft', 'unpublished'], true)) {
                 throw new InvalidArgumentException(sprintf('Provisioning page "%s" has an unsupported status.', $pageId));
             }
+        }
+
+        $frontPage = $configuration->frontPage();
+        if ($frontPage !== null && !isset($configuration->pages()[$frontPage])) {
+            throw new InvalidArgumentException(sprintf('Provisioning front_page "%s" must reference a declared Provisioning page.', $frontPage));
         }
     }
 }

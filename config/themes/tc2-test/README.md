@@ -76,3 +76,26 @@ temforge create --name "My Theme" --template tc2-conf-package --destination C:\w
 ## Theme Core v2 reference
 
 For the complete application configuration, package domains, Nodes, Compositions, Rendering values, resource conventions, Assets, Functions, build modes, and current implementation limits, see the repository-wide [Theme Core v2 Usage Guide](../../../_info/USAGE-GUIDE.md).
+
+
+## WordPress One Click Demo Import
+
+The package selects `tc2-initial-site` through the top-level
+`demo_import.provisioning_package` setting. During a Classic WordPress
+build, Theme Core v2 generates:
+
+- `ocdi/demo-content.xml` — WXR containing Pages and referenced image
+  Media Attachments;
+- `ocdi/ocdi-integration.php` — the OCDI registration and after-import
+  callbacks, loaded safely from the generated `functions.php`.
+
+The demo configuration declares the `header_nav` menu and its Page
+items. The Provisioning Package explicitly declares `home` as the
+static front page. No Widgets, Customizer or Redux import files are
+generated because this test theme does not currently use those systems.
+
+OCDI must be installed and activated separately. An administrator starts
+the import from the WordPress dashboard. Theme Core v2 and Templix are
+not required on the deployed site. Media files are fetched from the
+active theme URL during import; the site must permit WordPress to make
+HTTP requests to its own theme asset URLs.

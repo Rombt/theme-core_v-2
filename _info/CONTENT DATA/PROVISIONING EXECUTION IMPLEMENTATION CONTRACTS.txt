@@ -1,155 +1,82 @@
 THEME CORE V2
 PROVISIONING EXECUTION IMPLEMENTATION CONTRACTS
 
-Статус: первичная реализация; требует локальной проверки и дальнейшего
-уточнения по результатам тестирования.
+Статус: УСТАРЕЛО. Прежняя реализация Provisioning Execution выведена
+из целевой архитектуры и удалена из кода в рамках Stage 8.
 
-1. ВЛАДЕНИЕ И ГРАНИЦЫ
+1. ПРИНЯТОЕ АРХИТЕКТУРНОЕ РЕШЕНИЕ
 
-Theme Core v2 владеет Provisioning Execution: подготовкой входных
-данных, порядком операций, хранением соответствий, результатом
-исполнения и координацией повторного запуска.
+Theme Core v2 не выполняет создание, обновление или удаление объектов
+в работающей CMS через собственный Provisioning Execution Service.
 
-CMS Platform Executor реализует операции над нативными объектами
-конкретной CMS. Он не владеет жизненным циклом всего Provisioning.
+Для WordPress Stage 8 используется следующий поток:
 
-Templix и внешние инструменты могут инициировать исполнение, но не
-содержат бизнес-правила Provisioning. Provisioning Execution не
-является частью Compiler Pipeline.
+1. Content Configuration Package предоставляет CMS-independent
+   Content Objects и formatted_content.
+2. Provisioning Configuration Package предоставляет slug, status
+   и необязательное назначение front_page.
+3. Theme Configuration Package явно выбирает Provisioning Package
+   через demo_import.provisioning_package.
+4. Compiler Pipeline загружает и валидирует оба пакета.
+5. WordPress Platform Provider формирует WXR и OCDI integration
+   как обычные артефакты генерируемой темы.
+6. Администратор устанавливает OCDI и запускает импорт в панели
+   WordPress.
+7. OCDI и WordPress Importer выполняют импорт в контексте текущего
+   сайта WordPress.
 
-2. ПОДГОТОВКА
+Templix не запускает импорт и не изменяет содержимое CMS.
 
-ProvisioningPackagePreparer получает обнаруженные Content и
-Provisioning Configuration Packages и использует существующие
-ContentConfigurationPackageLoader и
-ProvisioningConfigurationPackageLoader. Результат — PreparedProvisioning,
-содержащий согласованную пару загруженных пакетов.
+2. СОХРАНЁННЫЕ КОМПОНЕНТЫ
 
-3. КОНТРАКТ ПЛАТФОРМЕННОЙ ОПЕРАЦИИ
+Сохранены и используются:
+- ProvisioningPackageId;
+- ProvisioningConfigurationPackageDiscovery;
+- DiscoveredProvisioningConfigurationPackage;
+- ProvisioningConfigurationPackageLoader;
+- ProvisioningConfigurationPackage;
+- ProvisioningDefinitionsConfiguration;
+- ProvisioningDefinitionsValidator;
+- ProvisioningConfigurationDomainRegistryFactory.
 
-ProvisioningPageExecutorInterface определяет:
-- platformId(): идентификатор платформы;
-- upsert(): создание или обновление страницы и возврат native ID.
+Эти классы отвечают только за обнаружение, загрузку и проверку
+декларативных Provisioning Definitions. Loader принимает уже
+загруженный Content Configuration Package и проверяет ссылки
+Content Object.
 
-ProvisioningPageOperation содержит универсальные данные операции:
-идентичность Provisioning Package/Page, ссылку на Content Object,
-slug, status, title, HTML content и native ID родительской страницы.
+3. УДАЛЁННЫЕ КОМПОНЕНТЫ
 
-Реализация платформы обязана при отсутствии переданного native ID
-сначала попытаться найти объект по стабильной Provisioning identity.
-Это позволяет восстановить неопределённый результат после сбоя между
-созданием CMS-объекта и сохранением identity map.
+В связи с отказом от собственного CMS-operation engine удалены:
+- ProvisioningPackagePreparer и PreparedProvisioning;
+- ProvisioningExecutionService и ProvisioningExecutionReport;
+- ProvisioningPageOperation;
+- ProvisioningPageExecutorInterface;
+- ProvisioningIdentityMapInterface и FileProvisioningIdentityMap;
+- WordPressProvisioningPageExecutor;
+- bin/provision.php;
+- unit tests, проверявшие удалённый executor/orchestration lifecycle.
 
-4. СОСТОЯНИЕ И ИДЕНТИЧНОСТЬ
+Удаление не означает, что повторный импорт стал идемпотентным.
+Поведение повторного и частичного импорта определяется OCDI и
+используемым WordPress importer и документируется в
+WORDPRESS DEMO CONTENT PACKAGE IMPLEMENTATION CONTRACTS.txt.
 
-ProvisioningIdentityMapInterface хранит соответствия по тройке:
-platform ID + Provisioning Package ID + Provisioning Page ID.
+4. ОГРАНИЧЕНИЯ
 
-FileProvisioningIdentityMap — файловая реализация JSON с блокировкой
-межпроцессного доступа и атомарной заменой файла. Путь хранения
-передаётся вызывающей стороной; автоматическое размещение внутри
-Content или Theme Package не выполняется.
+WXR importer использует GUID для обнаружения ранее импортированных
+элементов. При совпадении GUID существующий элемент пропускается,
+а не обновляется. Импорт не является транзакцией; частичный сбой
+не гарантирует автоматический rollback. Stage 8 не добавляет
+поверх этого механизма собственную identity map или reconciliation
+логику.
 
-5. ПОРЯДОК ИСПОЛНЕНИЯ И ОТКАЗЫ
+Мультисайтовая изоляция достигается тем, что администратор запускает
+OCDI из панели конкретного сайта; импортёр работает в контексте
+этого сайта. Временные файлы OCDI-интеграции и их очистка разделены
+по текущему blog_id. Реальная проверка на WordPress Multisite
+остаётся обязательным критерием завершения Stage 8.
 
-ProvisioningExecutionService упорядочивает страницы по parent
-relationship: родитель обрабатывается раньше потомка. Для каждой
-страницы он читает formatted_content из Content Configuration Package,
-передаёт операцию платформенному исполнителю и сохраняет native ID.
-
-Ошибка отдельной страницы отражается в отчёте, остальные независимые
-страницы могут быть обработаны. Потомок страницы, родитель которой
-не был создан, получает ошибку зависимости. Отчёт различает
-completed, completed_with_errors и failed.
-
-Повторный запуск использует identity map и стабильную identity
-в платформенном объекте. Отсутствие декларации не приводит к удалению
-CMS-объекта.
-
-6. WORDPRESS
-
-WordPressProvisioningPageExecutor требует уже загруженный WordPress
-runtime. Он создаёт и обновляет native Pages через WordPress API,
-сохраняет служебную Provisioning identity в post meta и использует её
-для reconciliation при повторном запуске.
-
-Текущая реализация отображает published в publish, draft и unpublished
-в draft. Это платформенное отображение; различие draft/unpublished
-в универсальных Definitions пока не сохраняется в WordPress.
-
-7. ОГРАНИЧЕНИЯ ПЕРВОЙ РЕАЛИЗАЦИИ
-
-- Реализация не подключена к Compiler Pipeline.
-- Интеграция с Templix ещё не добавлена; CLI entrypoint bin/provision.php
-  доступен как самостоятельный клиент публичных сервисов.
-- Путь identity map задаёт вызывающая сторона; конфигурационный
-  bootstrap для него ещё не определён.
-- Удаление CMS-объектов не выполняется.
-- Для файлового identity map требуется надёжное постоянное хранилище,
-  доступное всем процессам, выполняющим Provisioning для сайта.
-- Для WordPress требуется отдельная интеграционная проверка на
-  реальной тестовой установке.
-- Платформенные реализации Shopify/OpenCart не входят в эту первую
-  реализацию; общий контракт допускает их подключение.
-
-CLI usage:
-
-    php bin/provision.php `
-      --wp-load="D:/path/to/wordpress/wp-load.php" `
-      --content-packages="D:/path/to/content/packages" `
-      --content-package="content-package-id" `
-      --provisioning-packages="D:/path/to/provisioning/packages" `
-      --provisioning-package="provisioning-package-id" `
-      --state="D:/path/to/persistent/provisioning-state.json"
-
-Команда рассчитана на Windows PowerShell. Каждый параметр обязателен.
-Каталоги --content-packages и --provisioning-packages содержат
-подкаталоги пакетов с package.php. --state должен указывать на файл
-постоянного состояния, доступный процессу PHP.
-
-Эти ограничения не означают завершения Stage 8. Этап остаётся
-в работе до появления запускаемого entrypoint, интеграционной
-проверки, регрессионных тестов и окончательной документации.
-
-
-8. ЛОКАЛЬНАЯ ПРОВЕРКА
-
-Unit-тесты identity map и execution service:
-
-    vendor/bin/phpunit tests/Unit/Provisioning
-
-Полный регрессионный набор:
-
-    vendor/bin/phpunit --display-warnings
-
-Проверка синтаксиса новых PHP-файлов:
-
-    php -l bin/provision.php
-    php -l core/Provisioning/Execution/PreparedProvisioning.php
-    php -l core/Provisioning/Execution/ProvisioningPackagePreparer.php
-    php -l core/Provisioning/Execution/ProvisioningPageOperation.php
-    php -l core/Provisioning/Execution/ProvisioningExecutionReport.php
-    php -l core/Provisioning/Execution/ProvisioningExecutionService.php
-    php -l core/Provisioning/Execution/Infrastructure/FileProvisioningIdentityMap.php
-    php -l core/Provisioning/Execution/Platform/WordPress/WordPressProvisioningPageExecutor.php
-    php -l tests/Unit/Provisioning/FileProvisioningIdentityMapTest.php
-
-
-9. ПОКРЫТИЕ UNIT-ТЕСТАМИ PROVISIONING EXECUTION
-
-ProvisioningExecutionServiceTest проверяет:
-
-- подготовку операции из Content Object и чтение formatted_content;
-- выполнение родительской страницы раньше дочерней независимо
-  от лексикографического порядка Page IDs;
-- передачу native ID родителя в операцию дочерней страницы;
-- повторное выполнение с использованием сохранённого identity mapping;
-- продолжение независимых операций после ошибки чтения ресурса;
-- отказ от выполнения дочерней страницы, если её родитель не создан;
-- восстановление после неопределённого результата, когда CMS-объект
-  уже создан, но identity mapping ещё не сохранён.
-
-Тест reconciliation моделирует поведение CMS executor: при повторе
-он ищет объект по стабильной Provisioning identity и возвращает
-ранее созданный native ID. Это проверяет orchestration contract
-Theme Core, но не заменяет интеграционный тест WordPress API.
+См.:
+- WORDPRESS DEMO CONTENT PACKAGE IMPLEMENTATION CONTRACTS.txt;
+- DATA ARCHITECTURE MODEL/provisioning-data .txt;
+- ROAD MAPS/CONTENT DATA DEVELOPMENT PLAN.txt.

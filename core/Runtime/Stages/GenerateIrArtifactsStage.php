@@ -44,7 +44,7 @@ final class GenerateIrArtifactsStage implements StageInterface
                 [
                     $session->package(),
                     $ir,
-
+                    $session,
                 ],
                 $app
             );

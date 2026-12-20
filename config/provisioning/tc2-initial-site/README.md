@@ -12,3 +12,17 @@ the `tc2-demo-content` Content Configuration Package.
   `page-composition-assignments` domain.
 - This package is declarative only. It does not import content or
   perform CMS operations.
+
+
+## WordPress demo import
+
+This package is selected by the tc2-test Theme Configuration Package
+through demo_import.provisioning_package.
+
+The front_page declaration references the Provisioning Page ID home.
+The generated OCDI after-import callback uses that declaration to
+assign the imported Home page as the static front page.
+
+The package remains declarative. It does not invoke WordPress APIs or
+perform an import. OCDI performs the import after an administrator
+starts it in the WordPress dashboard.

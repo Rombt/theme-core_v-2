@@ -10,6 +10,15 @@ return [
     'version' => '1.0.0',
     'author' => 'Temforge',
     'text_domain' => 'tc2-test',
+    'demo_import' => [
+        'provisioning_package' => 'tc2-initial-site',
+        'name' => 'TC2 Test Demo',
+        'menu' => [
+            'name' => 'Primary Navigation',
+            'location' => 'header_nav',
+            'items' => ['home', 'about'],
+        ],
+    ],
     'build' => [
         'strict' => false,
         'target_platform' => ['id' => 'wordpress', 'version' => '*'],

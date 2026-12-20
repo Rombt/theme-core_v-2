@@ -72,6 +72,7 @@ use Rombt\ThemeCore\Artifacts\Generators\FunctionsPhpArtifactGenerator;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeIRStage;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
 use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
+use Rombt\ThemeCore\Runtime\Stages\LoadProvisioningConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
 use Rombt\ThemeCore\Runtime\Stages\ValidateContentPlatformMappingsStage;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\ContentCompositionMappings\ContentCompositionDomainRegistryFactory;
@@ -304,6 +305,7 @@ $pipeline = new Pipeline(
     array(
 
         new LoadContentConfigurationPackageStage(),
+        new LoadProvisioningConfigurationPackageStage(),
 
         new BuildThemeComponentsStage(
             new ThemeComponentBuilder(

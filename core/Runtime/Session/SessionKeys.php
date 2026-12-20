@@ -11,6 +11,7 @@ final class SessionKeys
     public const LOADED_PACKAGE = 'theme.loaded_package';
     public const VALIDATED_PACKAGE = 'theme.validated_package';
     public const CONTENT_CONFIGURATION_PACKAGE = 'content.configuration_package';
+    public const PROVISIONING_CONFIGURATION_PACKAGE = 'provisioning.configuration_package';
     public const CONTENT_PAGES_THEME_CONCEPT = 'content.pages_theme_concept';
     public const CONTENT_PLATFORM_MAPPINGS_THEME_CONCEPT = 'content.platform_mappings_theme_concept';
     public const THEME_COMPONENTS = 'theme.components';

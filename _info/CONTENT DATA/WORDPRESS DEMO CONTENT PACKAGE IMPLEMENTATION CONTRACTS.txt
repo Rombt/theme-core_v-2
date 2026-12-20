@@ -1,0 +1,196 @@
+THEME CORE V2
+WORDPRESS DEMO CONTENT PACKAGE IMPLEMENTATION CONTRACTS
+
+Статус: реализовано в коде; полный PHPUnit, реальный WordPress E2E
+и Multisite verification требуют выполнения в рабочем окружении.
+
+1. НАЗНАЧЕНИЕ И ГРАНИЦЫ
+
+WordPress Platform Provider генерирует статический Demo Content Package
+и OCDI integration, поставляемые внутри сгенерированной темы.
+Импорт выполняется внешним One Click Demo Import (OCDI) и WordPress
+Importer после явного запуска администратором.
+
+Compiler Pipeline не подключается к WordPress runtime и не выполняет
+CMS mutations. Templix не запускает demo import.
+
+Текущая реализация ограничена WordPress Classic и Content Type page.
+WordPress Block architecture, CPT, posts, taxonomies, products, comments,
+widgets, Customizer, Redux и внешние настройки не генерируются этим
+пакетом без отдельного расширения контракта.
+
+2. ВЫБОР ВХОДНЫХ ПАКЕТОВ
+
+Theme Configuration Package может объявить:
+
+    'demo_import' => [
+        'provisioning_package' => 'tc2-initial-site',
+        'name' => 'TC2 Test Demo',
+        'menu' => [
+            'name' => 'Primary Navigation',
+            'location' => 'header_nav',
+            'items' => ['home', 'about'],
+        ],
+    ],
+
+provisioning_package обязателен, если demo_import задан.
+Provisioning Package должен ссылаться на тот же Content Package,
+который загружен через page-composition-assignments.
+
+Project configuration задаёт provisioning.packages_path.
+LoadProvisioningConfigurationPackageStage обнаруживает ровно один
+пакет с выбранным ID, загружает его существующим loader и сохраняет
+в Build Session. Отсутствие, дубликат, несоответствие Content Package,
+ошибка валидации и неподдерживаемая архитектура являются fatal build
+errors.
+
+3. ИСТОЧНИКИ И СОПОСТАВЛЕНИЯ
+
+Для каждой Provisioning Page генератор использует:
+- Content Object.title и formatted_content — заголовок и HTML;
+- Content Object.relationships.parent — WordPress page_parent;
+- Provisioning slug — post_name;
+- Provisioning status — post_status;
+- Page Composition Assignments + Content Platform Mappings —
+  назначенный WordPress Page Template;
+- Provisioning front_page — страницу, которую после импорта
+  необходимо назначить статической главной.
+
+Преобразование статусов:
+- published -> publish;
+- draft -> draft;
+- unpublished -> draft.
+
+Default page.php не требует _wp_page_template. Для custom Page
+Template генератор добавляет _wp_page_template с разрешённым
+platform template identifier.
+
+Страницы сериализуются в детерминированном parent-first порядке.
+WXR post IDs детерминированы порядком parent-first. GUID строятся
+с пространством имён из Theme Package ID, Content Package ID и
+Provisioning Package ID вместе с типом объекта и object_id. Это
+сохраняет стабильность при повторной сборке тех же пакетов и уменьшает
+риск совпадения GUID при использовании одного Content Package
+разными темами или Provisioning Packages.
+
+Изменение содержимого при сохранении прежнего GUID не приводит
+к обновлению уже импортированной страницы средствами штатного
+WordPress Importer.
+
+4. МЕДИА И HTML
+
+Генератор анализирует img[src] в formatted_content. Локальные
+ссылки должны разрешаться в зарегистрированный Theme Image Asset.
+Исходный файл читается через AssetResourcePathResolver из
+theme.resource_package и architecture-specific Asset directory.
+Пути назначения берутся из Asset Resource File dest_path либо
+Asset dest_path.
+
+Поддерживаемые форматы: JPEG, PNG, GIF, WebP. SVG не импортируется
+данным механизмом, конвертация в другой формат не выполняется.
+Неразрешённая локальная ссылка, отсутствующий файл, небезопасный
+путь или неподдерживаемый формат, на который ссылается HTML,
+прерывает генерацию.
+
+Для каждого уникального изображения WXR содержит attachment item
+с post_type=attachment, MIME type и attachment_url. В HTML src
+заменяется маркером URL Theme Asset, а к img добавляется
+wp-image-{source_attachment_id}. Это позволяет WXR Importer
+сопоставить ссылку с Media Attachment, созданным из того же WXR item.
+
+WXR хранит URL token:
+__THEME_CORE_THEME_ASSET_BASE_URL__/assets/images/...
+
+OCDI integration перед импортом создаёт XML-файл в uploads directory
+текущего сайта, заменяет token на get_theme_file_uri() активной темы
+и передаёт абсолютный путь через local_import_file. Сам WXR артефакт
+в папке темы остаётся статическим.
+
+Следствие: WordPress должен иметь возможность сделать HTTP request
+к URL собственного Theme Asset. Блокировка loopback requests,
+закрытый Basic Auth без поддержки loopback, недоступный theme URL
+или ограничения исходящих запросов могут препятствовать импорту
+вложений. Такие условия проверяются в реальном WordPress E2E.
+
+5. СОСТАВ АРТЕФАКТОВ
+
+Для включённой Classic demo import генератор создаёт:
+
+    ocdi/
+        demo-content.xml
+        ocdi-integration.php
+
+functions.php безопасно подключает интеграционный файл, только если
+он существует. Поэтому для тем без demo_import build не зависит от
+OCDI и не создаёт лишних файлов.
+
+Текущий demo является единичным вариантом импорта. Preview image
+не генерируется. WIE/Widgets JSON, Customizer DAT и Redux файлы
+не создаются, поскольку тестовая тема не использует соответствующие
+данные.
+
+6. OCDI INTEGRATION
+
+ocdi/import_files регистрирует импорт через local_import_file.
+ocdi/importer_options устанавливает default_author в ID текущего
+администратора; отдельные учётные записи авторов не создаются.
+fetch_attachments остаётся включённым по умолчанию в OCDI.
+Перед импортом создаётся site-local временный WXR в uploads subdirectory
+theme-core-demo-import. Временные пути сохраняются в transient,
+ключ которого включает текущий blog_id.
+
+ocdi/after_import:
+- назначает статическую главную страницу через show_on_front/page_on_front;
+- создаёт/обновляет Menu Items для объявленных Provisioning pages;
+- назначает указанную menu location;
+- удаляет созданные временные WXR files и соответствующий transient.
+
+OCDI — необязательная runtime dependency. Без установленного и
+активированного OCDI тема остаётся работоспособной, но импорт
+не регистрируется в WordPress admin.
+
+7. ПОВТОРНЫЙ ИМПОРТ И ЧАСТИЧНЫЕ ОШИБКИ
+
+Используются стабильные package-scoped GUID, позволяющие WordPress
+Importer обнаружить уже импортированные элементы. Совпадающий GUID
+приводит к пропуску записи; обновления существующей страницы
+содержимым новой версии пакета не происходит.
+
+OCDI/WXR Importer не обеспечивают транзакционный импорт. При сбое
+часть Pages или Attachments может остаться в базе. Автоматический
+rollback и собственный reconciliation engine не реализуются.
+Повторный запуск должен проверяться с учётом фактического поведения
+OCDI и WordPress importer, а не трактоваться как полноценный upsert.
+
+8. MULTISITE
+
+Импорт запускается из админки выбранного сайта сети. WordPress importer
+создаёт Pages и Media Attachments в контексте текущего blog_id.
+Временные XML-файлы и transient tracking имеют site-local scope.
+
+Это архитектурное разделение требует реальной проверки на Multisite:
+импорт в два отдельных сайта, проверка изоляции Pages/Media,
+назначения front page/menu, очистки временных файлов и повторного
+импорта на каждом сайте.
+
+9. ТЕСТЫ И КРИТЕРИИ ВЕРИФИКАЦИИ
+
+Unit tests покрывают:
+- стабильность WXR generation, XML escaping и CDATA;
+- страницы, статусы, parent references и Page Template metadata;
+- attachment serialization;
+- разрешение локальных Theme Image Assets;
+- замену HTML image src и добавление wp-image source ID;
+- генерацию OCDI integration hooks;
+- optional front_page validation.
+
+До закрытия Stage 8 обязательны:
+- полный PHPUnit regression run;
+- build tc2-test и проверка файлов внутри сгенерированной темы;
+- установка темы и OCDI в обычный WordPress;
+- import Pages и Media Attachments и проверка frontend rendering;
+- повторный и частично завершившийся import;
+- Multisite import на двух сайтах сети и проверка изоляции.
+
+Результаты реального WordPress и Multisite тестирования нельзя
+заменять unit tests или проверкой только наличия XML-файла.

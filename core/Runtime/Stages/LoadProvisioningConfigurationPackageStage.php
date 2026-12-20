@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Rombt\ThemeCore\Runtime\Stages;
+
+use RuntimeException;
+use Throwable;
+use Rombt\ThemeCore\Application\Application;
+use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
+use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage;
+use Rombt\ThemeCore\Platform\RenderingArchitecture;
+use Rombt\ThemeCore\Platform\TargetPlatform;
+use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationDomainRegistryFactory;
+use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackageDiscovery;
+use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackageLoader;
+use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
+use Rombt\ThemeCore\Runtime\Contracts\StageInterface;
+use Rombt\ThemeCore\Runtime\Result\StageResult;
+use Rombt\ThemeCore\Runtime\Session\SessionKeys;
+
+final readonly class LoadProvisioningConfigurationPackageStage implements StageInterface
+{
+    public function execute(ExecutionContext $context, Application $app): StageResult
+    {
+        try {
+            $themePackage = $context->session()->package();
+            $demoConfiguration = $themePackage->configuration()['demo_import'] ?? null;
+
+            if ($demoConfiguration === null) {
+                return new StageResult(success: true);
+            }
+            if (!is_array($demoConfiguration)) {
+                throw new RuntimeException('Theme package field [demo_import] must be an array.');
+            }
+            if (array_diff(array_keys($demoConfiguration), ['provisioning_package', 'name', 'menu']) !== []) {
+                throw new RuntimeException('Theme package field [demo_import] contains unsupported configuration keys.');
+            }
+            if (array_key_exists('name', $demoConfiguration) && (!is_string($demoConfiguration['name']) || trim($demoConfiguration['name']) === '')) {
+                throw new RuntimeException('Theme package field [demo_import.name] must be a non-empty string.');
+            }
+
+            $targetPlatform = TargetPlatform::fromPackage($themePackage);
+            if ($targetPlatform->id()->value() !== 'wordpress') {
+                throw new RuntimeException('Theme package demo_import configuration is currently supported for WordPress only.');
+            }
+            $architecture = RenderingArchitecture::fromPackage($themePackage);
+            if ($architecture !== RenderingArchitecture::Classic) {
+                throw new RuntimeException('WordPress demo_import is currently supported for the Classic architecture only.');
+            }
+
+            $provisioningPackageId = $demoConfiguration['provisioning_package'] ?? null;
+            if (!is_string($provisioningPackageId) || trim($provisioningPackageId) === '') {
+                throw new RuntimeException('Theme package field [demo_import.provisioning_package] is required.');
+            }
+
+            $contentPackage = $context->session()->getResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE);
+            if (!$contentPackage instanceof ContentConfigurationPackage) {
+                throw new RuntimeException('Content Configuration Package must be loaded before the Provisioning Configuration Package.');
+            }
+
+            $configuration = $app->getContext()->get(\Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys::CONFIGURATION);
+            if (!$configuration instanceof ConfigurationInterface) {
+                throw new RuntimeException('Application configuration is unavailable.');
+            }
+
+            $packagesPath = $configuration->get('provisioning.packages_path');
+            if (!is_string($packagesPath) || trim($packagesPath) === '') {
+                throw new RuntimeException('Configuration field [provisioning.packages_path] is required when demo_import is configured.');
+            }
+
+            $matches = [];
+            foreach ((new ProvisioningConfigurationPackageDiscovery())->discover($packagesPath) as $candidate) {
+                if ($candidate->id()->value() === $provisioningPackageId) {
+                    $matches[] = $candidate;
+                }
+            }
+            if (count($matches) !== 1) {
+                throw new RuntimeException(sprintf(
+                    'Expected exactly one Provisioning Configuration Package "%s"; found %d.',
+                    $provisioningPackageId,
+                    count($matches),
+                ));
+            }
+
+            $loader = new ProvisioningConfigurationPackageLoader(
+                (new ProvisioningConfigurationDomainRegistryFactory())->create(),
+            );
+            $provisioningPackage = $loader->load($matches[0], $contentPackage);
+            $context->session()->setResource(SessionKeys::PROVISIONING_CONFIGURATION_PACKAGE, $provisioningPackage);
+
+            return new StageResult(success: true);
+        } catch (Throwable $exception) {
+            return new StageResult(success: false, error: $exception);
+        }
+    }
+}

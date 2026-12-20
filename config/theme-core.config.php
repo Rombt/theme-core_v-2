@@ -31,6 +31,10 @@ return [
         'packages_path' => 'D:/Projects/config_packages/lusoria/config/content',
     ],
 
+    'provisioning' => [
+        'packages_path' => 'config/provisioning',
+    ],
+
     'theme' => [
         // 'packages_path' => 'config/themes',
         // 'package' => 'theme_blog_v_1',

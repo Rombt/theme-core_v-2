@@ -7,6 +7,7 @@ declare(strict_types=1);
  * referenced Content Configuration Package.
  */
 return [
+    'front_page' => 'home',
     'pages' => [
         'home' => [
             'content_object' => 'home',
