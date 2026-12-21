@@ -27,7 +27,7 @@ The JSON envelope contains:
 - `pages`: managed page declarations;
 - `media`: managed local image declarations.
 
-Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and optional `template`.
+Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and optional `template`. The CMS-neutral status values are `published`, `draft` and `unpublished`; the WordPress adapter maps `published` to `publish` and the two non-published states to `draft`.
 
 Media fields: `id`, `file_name`, `mime_type`, `content_base64`, optional `title`, `alt`, `caption`, `description`.
 

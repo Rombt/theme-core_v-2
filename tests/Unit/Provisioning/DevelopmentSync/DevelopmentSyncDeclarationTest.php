@@ -21,7 +21,7 @@ final class DevelopmentSyncDeclarationTest extends TestCase
                 'title' => 'Home',
                 'content' => '<h1>Home</h1>',
                 'slug' => 'home',
-                'status' => 'publish',
+                'status' => 'published',
                 'parent' => null,
                 'template' => 'page-full-width.php',
             ]],
@@ -74,7 +74,7 @@ final class DevelopmentSyncDeclarationTest extends TestCase
             'title' => 'Home',
             'content' => '',
             'slug' => 'home',
-            'status' => 'publish',
+            'status' => 'published',
         ];
 
         $this->expectException(InvalidArgumentException::class);
