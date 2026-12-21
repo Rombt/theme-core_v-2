@@ -78,7 +78,7 @@ final class DevelopmentContentSync
 
             try {
                 $result = self::applyDeclaration($declaration);
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 return new WP_Error(
                     'templix_sync_unexpected_failure',
                     'Development Content Sync stopped after an unexpected error: ' . $exception->getMessage(),
