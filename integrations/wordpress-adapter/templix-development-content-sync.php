@@ -1,0 +1,422 @@
+<?php
+/**
+ * Plugin Name: Templix Development Content Sync
+ * Description: Synchronizes explicitly managed development pages and image attachments from Theme Core v2.
+ * Version: 0.1.0
+ * Requires PHP: 8.4
+ * Requires at least: 6.5
+ * License: GPL-2.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace Templix\WordPressSync;
+
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+final class DevelopmentContentSync
+{
+    private const REST_NAMESPACE = 'templix-sync/v1';
+    private const ROUTE = '/synchronize';
+    private const IDENTITY_META = '_templix_sync_identity';
+    private const PROJECT_META = '_templix_sync_project';
+    private const HASH_META = '_templix_sync_hash';
+
+    public static function register(): void
+    {
+        add_action('rest_api_init', static function (): void {
+            register_rest_route(self::REST_NAMESPACE, self::ROUTE, [
+                'methods' => 'POST',
+                'callback' => [self::class, 'synchronize'],
+                'permission_callback' => static fn (): bool => is_user_logged_in(),
+            ]);
+        });
+    }
+
+    public static function synchronize(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $declaration = $request->get_json_params();
+        if (!is_array($declaration)) {
+            return new WP_Error('templix_invalid_declaration', 'Request body must be a JSON object.', ['status' => 400]);
+        }
+
+        $validation = self::validateDeclaration($declaration);
+        if (is_wp_error($validation)) {
+            return $validation;
+        }
+
+        $blogId = $declaration['blog_id'];
+        $switched = false;
+        if (is_multisite()) {
+            if (!get_site($blogId)) {
+                return new WP_Error('templix_unknown_site', 'The requested blog_id does not exist.', ['status' => 404]);
+            }
+            if ($blogId !== get_current_blog_id()) {
+                switch_to_blog($blogId);
+                $switched = true;
+            }
+        } elseif ($blogId !== get_current_blog_id()) {
+            return new WP_Error('templix_wrong_site', 'blog_id does not match this WordPress site.', ['status' => 400]);
+        }
+
+        try {
+            if (!current_user_can('manage_options')) {
+                return new WP_Error('templix_forbidden', 'The authenticated user must have manage_options on the target site.', ['status' => 403]);
+            }
+
+            $result = self::applyDeclaration($declaration);
+            $status = $result['failed'] > 0
+                ? ($result['succeeded'] > 0 ? 'partial' : 'failed')
+                : 'complete';
+
+            return new WP_REST_Response([
+                'contract_version' => 1,
+                'status' => $status,
+                'project_id' => $declaration['project_id'],
+                'blog_id' => get_current_blog_id(),
+                'summary' => [
+                    'succeeded' => $result['succeeded'],
+                    'skipped' => $result['skipped'],
+                    'conflicts' => $result['conflicts'],
+                    'failed' => $result['failed'],
+                ],
+                'operations' => $result['operations'],
+            ], $result['failed'] > 0 ? 207 : 200);
+        } finally {
+            if ($switched) {
+                restore_current_blog();
+            }
+        }
+    }
+
+    /** @param array<string,mixed> $data */
+    private static function validateDeclaration(array $data): true|WP_Error
+    {
+        if (($data['format_version'] ?? null) !== 1) {
+            return new WP_Error('templix_contract_version', 'Unsupported declaration format_version; expected 1.', ['status' => 422]);
+        }
+        if (!is_string($data['project_id'] ?? null) || !preg_match('/^[a-zA-Z0-9._-]{1,128}$/', $data['project_id'])) {
+            return new WP_Error('templix_project_id', 'project_id is missing or invalid.', ['status' => 422]);
+        }
+        if (!is_int($data['blog_id'] ?? null) || $data['blog_id'] < 1) {
+            return new WP_Error('templix_blog_id', 'blog_id must be a positive integer.', ['status' => 422]);
+        }
+        foreach (['pages', 'media'] as $key) {
+            if (!is_array($data[$key] ?? null) || !array_is_list($data[$key])) {
+                return new WP_Error('templix_invalid_list', sprintf('%s must be a JSON list.', $key), ['status' => 422]);
+            }
+        }
+
+        $pageIds = [];
+        foreach ($data['pages'] as $index => $page) {
+            if (!is_array($page)) {
+                return new WP_Error('templix_invalid_page', sprintf('pages[%d] must be an object.', $index), ['status' => 422]);
+            }
+            foreach (['id', 'title', 'content', 'slug', 'status'] as $field) {
+                if (!is_string($page[$field] ?? null)) {
+                    return new WP_Error('templix_invalid_page', sprintf('pages[%d].%s must be a string.', $index, $field), ['status' => 422]);
+                }
+            }
+            if (!self::validIdentity($page['id']) || isset($pageIds[$page['id']])) {
+                return new WP_Error('templix_invalid_page_identity', sprintf('pages[%d].id is invalid or duplicated.', $index), ['status' => 422]);
+            }
+            $pageIds[$page['id']] = true;
+            if ($page['slug'] === '' || !in_array($page['status'], ['publish', 'draft', 'private', 'pending'], true)) {
+                return new WP_Error('templix_invalid_page', sprintf('pages[%d] has an invalid slug or status.', $index), ['status' => 422]);
+            }
+            foreach (['parent', 'template'] as $field) {
+                if (isset($page[$field]) && !is_string($page[$field])) {
+                    return new WP_Error('templix_invalid_page', sprintf('pages[%d].%s must be a string or null.', $index, $field), ['status' => 422]);
+                }
+            }
+        }
+
+        $mediaIds = [];
+        foreach ($data['media'] as $index => $media) {
+            if (!is_array($media)) {
+                return new WP_Error('templix_invalid_media', sprintf('media[%d] must be an object.', $index), ['status' => 422]);
+            }
+            foreach (['id', 'file_name', 'mime_type', 'content_base64'] as $field) {
+                if (!is_string($media[$field] ?? null)) {
+                    return new WP_Error('templix_invalid_media', sprintf('media[%d].%s must be a string.', $index, $field), ['status' => 422]);
+                }
+            }
+            if (!self::validIdentity($media['id']) || isset($mediaIds[$media['id']])) {
+                return new WP_Error('templix_invalid_media_identity', sprintf('media[%d].id is invalid or duplicated.', $index), ['status' => 422]);
+            }
+            $mediaIds[$media['id']] = true;
+            if (!in_array($media['mime_type'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+                return new WP_Error('templix_unsupported_media_type', sprintf('media[%d].mime_type is not supported.', $index), ['status' => 422]);
+            }
+            if (base64_decode($media['content_base64'], true) === false) {
+                return new WP_Error('templix_invalid_media_data', sprintf('media[%d].content_base64 is invalid.', $index), ['status' => 422]);
+            }
+        }
+
+        return true;
+    }
+
+    private static function validIdentity(string $identity): bool
+    {
+        return (bool) preg_match('/^[a-zA-Z0-9._:-]{1,191}$/', $identity);
+    }
+
+    /** @param array<string,mixed> $declaration
+     *  @return array{succeeded:int,skipped:int,conflicts:int,failed:int,operations:list<array<string,mixed>>}
+     */
+    private static function applyDeclaration(array $declaration): array
+    {
+        $report = ['succeeded' => 0, 'skipped' => 0, 'conflicts' => 0, 'failed' => 0, 'operations' => []];
+        $mediaUrls = [];
+
+        foreach ($declaration['media'] as $media) {
+            $result = self::upsertMedia($declaration['project_id'], $media);
+            self::record($report, 'media', $media['id'], $result);
+            if (isset($result['url'])) {
+                $mediaUrls[$media['id']] = $result['url'];
+            }
+        }
+
+        $pageIds = [];
+        $pendingParents = [];
+        foreach ($declaration['pages'] as $page) {
+            $content = self::resolveMediaReferences($page['content'], $mediaUrls);
+            if (is_wp_error($content)) {
+                self::record($report, 'page', $page['id'], ['status' => 'failed', 'message' => $content->get_error_message()]);
+                continue;
+            }
+            $result = self::upsertPage($declaration['project_id'], $page, $content);
+            self::record($report, 'page', $page['id'], $result);
+            if (isset($result['post_id'])) {
+                $pageIds[$page['id']] = $result['post_id'];
+                $pendingParents[$page['id']] = $page['parent'] ?? null;
+            }
+        }
+
+        foreach ($pendingParents as $identity => $parentIdentity) {
+            if ($parentIdentity === null || !isset($pageIds[$identity])) {
+                continue;
+            }
+            if (!isset($pageIds[$parentIdentity])) {
+                self::record($report, 'page_parent', $identity, ['status' => 'failed', 'message' => sprintf('Parent page identity "%s" is not present in this declaration.', $parentIdentity)]);
+                continue;
+            }
+            $postId = $pageIds[$identity];
+            $parentId = $pageIds[$parentIdentity];
+            if ((int) get_post_field('post_parent', $postId) !== $parentId) {
+                $updated = wp_update_post(['ID' => $postId, 'post_parent' => $parentId], true);
+                if (is_wp_error($updated)) {
+                    self::record($report, 'page_parent', $identity, ['status' => 'failed', 'message' => $updated->get_error_message()]);
+                } else {
+                    self::record($report, 'page_parent', $identity, ['status' => 'success', 'post_id' => $postId]);
+                }
+            }
+        }
+
+        return $report;
+    }
+
+    /** @param array<string,mixed> $media
+     *  @return array<string,mixed>
+     */
+    private static function upsertMedia(string $projectId, array $media): array
+    {
+        $bytes = base64_decode($media['content_base64'], true);
+        if ($bytes === false) {
+            return ['status' => 'failed', 'message' => 'Invalid base64 media content.'];
+        }
+        $identity = $media['id'];
+        $attachmentId = self::findManagedObject('attachment', $projectId, $identity);
+        $existingPath = $attachmentId ? get_attached_file($attachmentId) : false;
+        $existingHash = is_string($existingPath) && is_file($existingPath) ? hash_file('sha256', $existingPath) : null;
+        $expectedHash = hash('sha256', $bytes);
+        $storedHash = $attachmentId ? get_post_meta($attachmentId, self::HASH_META, true) : '';
+
+        if ($attachmentId && is_string($storedHash) && $storedHash !== '' && $existingHash !== $storedHash && $existingHash !== $expectedHash) {
+            if (($GLOBALS['templix_sync_conflict_policy'] ?? 'report') !== 'overwrite') {
+                return ['status' => 'conflict', 'message' => 'Managed media file was modified outside Development Content Sync.', 'attachment_id' => $attachmentId];
+            }
+        }
+
+        if ($attachmentId && $existingHash === $expectedHash) {
+            self::updateMediaMetadata($attachmentId, $media);
+            update_post_meta($attachmentId, self::HASH_META, $expectedHash);
+            return ['status' => 'skipped', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
+        }
+
+        $upload = wp_upload_bits(sanitize_file_name($media['file_name']), null, $bytes);
+        if (!empty($upload['error'])) {
+            return ['status' => 'failed', 'message' => (string) $upload['error']];
+        }
+
+        $fileType = wp_check_filetype($upload['file']);
+        if (($fileType['type'] ?? '') !== $media['mime_type']) {
+            wp_delete_file($upload['file']);
+            return ['status' => 'failed', 'message' => 'Uploaded file MIME type does not match the declaration.'];
+        }
+
+        if ($attachmentId) {
+            $oldPath = get_attached_file($attachmentId);
+            update_attached_file($attachmentId, $upload['file']);
+            $attachment = wp_generate_attachment_metadata($attachmentId, $upload['file']);
+            if (is_array($attachment)) {
+                wp_update_attachment_metadata($attachmentId, $attachment);
+            }
+            if (is_string($oldPath) && $oldPath !== $upload['file'] && is_file($oldPath)) {
+                wp_delete_file($oldPath);
+            }
+        } else {
+            $attachmentId = wp_insert_attachment([
+                'post_mime_type' => $media['mime_type'],
+                'post_title' => sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME)),
+                'post_status' => 'inherit',
+            ], $upload['file'], 0, true);
+            if (is_wp_error($attachmentId)) {
+                wp_delete_file($upload['file']);
+                return ['status' => 'failed', 'message' => $attachmentId->get_error_message()];
+            }
+            require_once ABSPATH . 'wp-admin/includes/image.php';
+            $metadata = wp_generate_attachment_metadata($attachmentId, $upload['file']);
+            if (is_array($metadata)) {
+                wp_update_attachment_metadata($attachmentId, $metadata);
+            }
+            update_post_meta($attachmentId, self::IDENTITY_META, $identity);
+            update_post_meta($attachmentId, self::PROJECT_META, $projectId);
+        }
+
+        self::updateMediaMetadata($attachmentId, $media);
+        update_post_meta($attachmentId, self::HASH_META, $expectedHash);
+
+        return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
+    }
+
+    /** @param array<string,mixed> $media */
+    private static function updateMediaMetadata(int $attachmentId, array $media): void
+    {
+        wp_update_post([
+            'ID' => $attachmentId,
+            'post_title' => sanitize_text_field($media['title'] ?? ''),
+            'post_excerpt' => sanitize_text_field($media['caption'] ?? ''),
+            'post_content' => sanitize_textarea_field($media['description'] ?? ''),
+        ]);
+        if (isset($media['alt'])) {
+            update_post_meta($attachmentId, '_wp_attachment_image_alt', sanitize_text_field($media['alt']));
+        }
+    }
+
+    /** @param array<string,mixed> $page
+     *  @return array<string,mixed>
+     */
+    private static function upsertPage(string $projectId, array $page, string $content): array
+    {
+        $identity = $page['id'];
+        $postId = self::findManagedObject('page', $projectId, $identity);
+        $template = $page['template'] ?? '';
+        $expected = [
+            'post_title' => $page['title'],
+            'post_content' => $content,
+            'post_name' => sanitize_title($page['slug']),
+            'post_status' => $page['status'],
+        ];
+        $storedHash = $postId ? get_post_meta($postId, self::HASH_META, true) : '';
+        if ($postId) {
+            $post = get_post($postId);
+            if (!$post) {
+                return ['status' => 'failed', 'message' => 'Managed page could not be loaded.'];
+            }
+            $actualHash = self::pageHash($post, get_post_meta($postId, '_wp_page_template', true));
+            $newHash = hash('sha256', wp_json_encode([$expected, $template]));
+            if (is_string($storedHash) && $storedHash !== '' && $actualHash !== $storedHash && $actualHash !== $newHash) {
+                if (($GLOBALS['templix_sync_conflict_policy'] ?? 'report') !== 'overwrite') {
+                    return ['status' => 'conflict', 'message' => 'Managed page fields were modified manually.', 'post_id' => $postId];
+                }
+            }
+            $expected['ID'] = $postId;
+        }
+
+        $savedId = wp_insert_post($expected, true);
+        if (is_wp_error($savedId)) {
+            return ['status' => 'failed', 'message' => $savedId->get_error_message()];
+        }
+        if (!$postId) {
+            update_post_meta($savedId, self::IDENTITY_META, $identity);
+            update_post_meta($savedId, self::PROJECT_META, $projectId);
+        }
+        if ($template !== '') {
+            update_post_meta($savedId, '_wp_page_template', sanitize_text_field($template));
+        } else {
+            delete_post_meta($savedId, '_wp_page_template');
+        }
+        $savedPost = get_post($savedId);
+        if ($savedPost) {
+            update_post_meta($savedId, self::HASH_META, self::pageHash($savedPost, get_post_meta($savedId, '_wp_page_template', true)));
+        }
+
+        return ['status' => 'success', 'post_id' => $savedId];
+    }
+
+    private static function pageHash(\WP_Post $post, string $template): string
+    {
+        return hash('sha256', wp_json_encode([
+            'post_title' => $post->post_title,
+            'post_content' => $post->post_content,
+            'post_name' => $post->post_name,
+            'post_status' => $post->post_status,
+            'post_parent' => (int) $post->post_parent,
+            'template' => $template,
+        ]));
+    }
+
+    private static function findManagedObject(string $type, string $projectId, string $identity): int
+    {
+        $objects = get_posts([
+            'post_type' => $type,
+            'post_status' => 'any',
+            'numberposts' => 1,
+            'fields' => 'ids',
+            'meta_query' => [
+                'relation' => 'AND',
+                ['key' => self::IDENTITY_META, 'value' => $identity],
+                ['key' => self::PROJECT_META, 'value' => $projectId],
+            ],
+        ]);
+        return isset($objects[0]) ? (int) $objects[0] : 0;
+    }
+
+    /** @return string|WP_Error */
+    private static function resolveMediaReferences(string $content, array $mediaUrls): string|WP_Error
+    {
+        return preg_replace_callback('/\{\{media:([a-zA-Z0-9._:-]{1,191})\}\}/', static function (array $matches) use ($mediaUrls): string {
+            if (!isset($mediaUrls[$matches[1]])) {
+                return '';
+            }
+            return esc_url_raw($mediaUrls[$matches[1]]);
+        }, $content) ?? new WP_Error('templix_media_reference', 'Unable to resolve media references.');
+    }
+
+    /** @param array<string,mixed> $report
+     *  @param array<string,mixed> $result
+     */
+    private static function record(array &$report, string $type, string $identity, array $result): void
+    {
+        $status = $result['status'] ?? 'failed';
+        if ($status === 'success') {
+            $report['succeeded']++;
+        } elseif ($status === 'skipped') {
+            $report['skipped']++;
+        } elseif ($status === 'conflict') {
+            $report['conflicts']++;
+        } else {
+            $report['failed']++;
+        }
+        $report['operations'][] = ['type' => $type, 'identity' => $identity] + $result;
+    }
+}
+
+add_action('plugins_loaded', [DevelopmentContentSync::class, 'register']);
