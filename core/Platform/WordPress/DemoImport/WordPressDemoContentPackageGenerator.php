@@ -251,10 +251,8 @@ final readonly class WordPressDemoContentPackageGenerator
             $alt = $fields['alt'] ?? $title;
             $caption = $fields['caption'] ?? '';
             $description = $fields['description'] ?? '';
-            foreach (['title' => $title, 'alt' => $alt, 'caption' => $caption, 'description' => $description] as $field => $value) {
-                if (!is_string($value)) {
-                    throw new RuntimeException(sprintf('Media Content Object "%s" field "%s" must be a string.', $object->objectId(), $field));
-                }
+            if (!is_string($title) || !is_string($alt) || !is_string($caption) || !is_string($description)) {
+                throw new RuntimeException(sprintf('Media Content Object "%s" metadata fields must be strings.', $object->objectId()));
             }
 
             $map[$object->objectId()] = [
@@ -366,12 +364,14 @@ final readonly class WordPressDemoContentPackageGenerator
                 }
 
                 $mediaId = null;
+                $mediaSource = null;
                 if (preg_match('/\A\{\{media:([a-zA-Z0-9._:-]{1,191})\}\}\z/', trim($sourceUrl), $mediaMatch) === 1) {
                     $mediaId = $mediaMatch[1];
                     $asset = $mediaMap[$mediaId] ?? null;
                     if ($asset === null) {
                         throw new RuntimeException(sprintf('Formatted content references undeclared Media Content Object "%s".', $mediaId));
                     }
+                    $mediaSource = $asset['source'];
                 } else {
                     $path = parse_url($sourceUrl, PHP_URL_PATH);
                     if (!is_string($path) || $path === '') {
@@ -399,8 +399,8 @@ final readonly class WordPressDemoContentPackageGenerator
                         'description' => $asset['description'] ?? '',
                     ];
 
-                    if ($mediaId !== null) {
-                        $bytes = file_get_contents($asset['source']);
+                    if ($mediaId !== null && is_string($mediaSource)) {
+                        $bytes = file_get_contents($mediaSource);
                         if ($bytes === false || $bytes === '') {
                             throw new RuntimeException(sprintf('Media file for Content Object "%s" could not be read.', $mediaId));
                         }
