@@ -853,13 +853,17 @@ Content Synchronization отвечает за последующие измен�
    и blog_id.
 5. Сохранить границы ответственности:
    - Theme Core v2 подготавливает и валидирует декларацию;
-   - Templix обнаруживает изменения, запускает build и оркестрирует sync;
+   - Temforge Watch наблюдает за входными файлами и передаёт события через IPC;
+   - Templix принимает события, запускает Workflow и оркестрирует sync;
    - WordPress adapter выполняет CMS operations;
    - WordPress владеет storage, permissions и runtime lifecycle.
-6. Расширить наблюдение Templix на все входы, влияющие на декларацию:
+6. Расширить наблюдение Temforge Watch на все входы, влияющие на декларацию:
    PHP-конфигурации Theme, Content и Provisioning Packages,
-   formatted_content HTML и используемые локальные ресурсы. Проверить
-   зависимости, debounce/coalescing и отсутствие конкурирующих sync.
+   formatted_content HTML и используемые локальные ресурсы. Для content-only
+   файлов использовать integration-only Watch groups (`integration: true`,
+   `operations: []`), которые отправляют событие в Templix без запуска
+   несвязанных build operations. Проверить зависимости, debounce/coalescing
+   и отсутствие конкурирующих sync.
 7. Реализовать порядок Workflow:
    обнаружение изменения → успешная сборка и валидация → подготовка полной
    декларации → WordPress sync → получение результата → BrowserSync reload.
@@ -870,6 +874,18 @@ Content Synchronization отвечает за последующие измен�
 9. Реализовать идемпотентные create/update Media Attachments, передачу
    локальных файлов и метаданных, стабильную идентичность и замену ссылок
    в управляемом контенте.
+   - Media объявляется как Content Object с Content Type `media`, не как
+     WordPress-specific сущность универсальной модели.
+   - `file` задаёт package-relative путь; `mime_type` обязателен;
+     `file_name`, `title`, `alt`, `caption`, `description` опциональны.
+   - Файлы разрешаются только внутри Content Package; проверяются traversal,
+     symlinks, фактический MIME и расширение.
+   - Поддерживаемые типы текущего контракта: JPEG, PNG, GIF и WebP.
+   - Страницы используют стабильные ссылки `{{media:STABLE_MEDIA_ID}}`;
+     exporter отклоняет ссылки на необъявленные Media Objects.
+   - OCDI initial import разрешает такие ссылки в HTML `<img src>`,
+     добавляет файлы как generated theme artifacts под `ocdi/media/` и
+     включает их в WXR. Development Sync передаёт исходные bytes в декларации.
 10. Удалить режимы conflict report/keep-manual. Для управляемого контента
     декларация всегда побеждает; ручные изменения перезаписываются.
 11. Реализовать автоматическое удаление Pages и Media, отсутствующих в
@@ -889,9 +905,11 @@ Content Synchronization отвечает за последующие измен�
     защиты чужого контента, идемпотентности, parent hierarchy, Media,
     partial failure, повторного запуска, watcher и orchestration. Проверить
     реальный WordPress и Multisite.
-16. Обновить документацию Theme Core v2, Templix и Lusoria. Все проектные
-    параметры находятся в package.php Lusoria под development_sync;
-    секреты не коммитятся.
+16. Обновить документацию Theme Core v2, Templix, Temforge и Lusoria.
+    Нечувствительные значения по умолчанию находятся в package.php Lusoria
+    под development_sync; локальные endpoint/credentials и другие overrides
+    передаются через TEMPLIX_DEVELOPMENT_SYNC_* environment variables.
+    Секреты не коммитятся.
 
 Ожидаемый результат:
 
