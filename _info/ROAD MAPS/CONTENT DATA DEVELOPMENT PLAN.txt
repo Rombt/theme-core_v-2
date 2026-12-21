@@ -968,15 +968,14 @@ Content Synchronization отвечает за последующие измен�
 
 Реализовано в текущем изменении:
 
-- Добавлен начальный Theme Core v2 exporter для Pages:
-  он получает Content Configuration Package и Provisioning Configuration
-  Package, читает formatted_content из корня Content Package, формирует
-  полную декларацию страниц и переводит parent relationships в стабильные
-  Provisioning Page IDs.
+- Theme Core v2 exporter формирует полную Page/Media декларацию:
+  получает Content Configuration Package и Provisioning Configuration
+  Package, читает formatted_content, переводит parent relationships в
+  стабильные Provisioning Page IDs и экспортирует объявленные Media Objects.
 - Exporter проверяет совпадение Content Package, наличие ресурсов и
   соответствие родительских Content Objects Provisioning declarations.
-- Добавлены unit-тесты exporter для формирования страниц, иерархии и
-  несовпадающих Content Packages.
+- Добавлены unit-тесты exporter для формирования страниц, иерархии,
+  Media Objects, проверки ссылок, MIME mismatch и несовпадающих Content Packages.
 - Добавлен отдельный application service DevelopmentSyncDeclarationProvider:
   он получает выбранный Theme Package, загружает связанный Content Package и
   Provisioning Package существующими discovery/loader механизмами и вызывает
@@ -990,6 +989,21 @@ Content Synchronization отвечает за последующие измен�
   content.packages_path и provisioning.packages_path.
 - Exporter и application service не входят в Compiler Pipeline и не
   выполняют CMS operations.
+- Media использует существующий Content Object model с Content Type `media`;
+  обязательные поля `file` и `mime_type`, дополнительные `file_name`,
+  `title`, `alt`, `caption`, `description`. Package-local resolver запрещает
+  traversal/symlinks, exporter проверяет реальный MIME и передаёт bytes как
+  Base64. `{{media:ID}}` references проверяются на наличие декларации.
+- DevelopmentSyncDeclaration валидирует Base64, MIME type и расширение файла.
+- Lusoria объявляет `about-hero` как отдельный Media Object с файлом внутри
+  Content Package. OCDI initial import продолжает использовать Theme Asset
+  reference; эти два механизма намеренно разделены.
+- Temforge поддерживает integration-only Watch groups (`integration: true`,
+  `operations: []`) для передачи Content/Provisioning изменений в Templix
+  без запуска несвязанных build operations; в Lusoria добавлена такая группа.
+- Templix поддерживает локальные environment overrides для enabled, endpoint,
+  credentials, project_id, blog_id и timeout. Секреты не хранятся в tracked
+  `package.php`; в Lusoria shared config sync отключён по умолчанию.
 
 - Исправлена Media идемпотентность: при совпадении содержимого файла и
   metadata adapter возвращает `skipped` до вызова `wp_update_post` и
