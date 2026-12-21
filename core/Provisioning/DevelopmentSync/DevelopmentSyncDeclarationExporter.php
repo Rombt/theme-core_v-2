@@ -8,20 +8,22 @@ use InvalidArgumentException;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage;
 use Rombt\ThemeCore\ContentData\Objects\ContentObject;
 use Rombt\ThemeCore\ContentData\Objects\FormattedContentResourceResolver;
+use Rombt\ThemeCore\ContentData\Objects\MediaResourceResolver;
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackage;
 use RuntimeException;
 
 /**
- * Exports the currently supported page declarations for development sync.
+ * Exports the currently supported Page and Media declarations for development sync.
  *
  * The exporter is deliberately outside the Compiler Pipeline and performs no
- * CMS operations. Media remains an empty desired-state collection until the
- * Content Configuration Package has an explicit, validated media model.
+ * CMS operations. Media Objects use the universal Content Object model with
+ * Content Type "media" and package-relative source files.
  */
 final readonly class DevelopmentSyncDeclarationExporter
 {
     public function __construct(
         private FormattedContentResourceResolver $resourceResolver = new FormattedContentResourceResolver(),
+        private MediaResourceResolver $mediaResolver = new MediaResourceResolver(),
     ) {
     }
 
@@ -64,13 +66,117 @@ final readonly class DevelopmentSyncDeclarationExporter
             );
         }
 
+        $media = $this->exportMedia($contentPackage);
+        $this->assertMediaReferences($pages, $media);
+
         return DevelopmentSyncDeclaration::fromArray([
             'format_version' => DevelopmentSyncDeclaration::FORMAT_VERSION,
             'project_id' => $projectId,
             'blog_id' => $blogId,
             'pages' => $pages,
-            'media' => [],
+            'media' => $media,
         ]);
+    }
+
+
+    /**
+     * @return list<array{id:string,file_name:string,mime_type:string,content_base64:string,title?:string,alt?:string,caption?:string,description?:string}>
+     */
+    private function exportMedia(ContentConfigurationPackage $contentPackage): array
+    {
+        $media = [];
+        $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
+
+        foreach ($contentPackage->contentObjects()->all() as $object) {
+            if ($object->contentType() !== 'media') {
+                continue;
+            }
+
+            $fields = $object->fields();
+            $file = $fields['file'] ?? null;
+            $declaredMimeType = $fields['mime_type'] ?? null;
+            if (!is_string($file) || $file === '' || !is_string($declaredMimeType) || $declaredMimeType === '') {
+                throw new InvalidArgumentException(sprintf(
+                    'Media Content Object "%s" must provide string fields "file" and "mime_type".',
+                    $object->objectId(),
+                ));
+            }
+
+            $resolvedPath = $this->mediaResolver->resolve($contentPackage->path(), $file);
+            $detectedMimeType = $fileInfo->file($resolvedPath);
+            if (!is_string($detectedMimeType) || $detectedMimeType !== $declaredMimeType) {
+                throw new InvalidArgumentException(sprintf(
+                    'Media Content Object "%s" declares MIME type "%s", but its file is "%s".',
+                    $object->objectId(),
+                    $declaredMimeType,
+                    is_string($detectedMimeType) ? $detectedMimeType : 'unknown',
+                ));
+            }
+
+            $bytes = file_get_contents($resolvedPath);
+            if ($bytes === false || $bytes === '') {
+                throw new RuntimeException(sprintf('Unable to read media file for Content Object "%s".', $object->objectId()));
+            }
+
+            $fileName = $fields['file_name'] ?? basename($file);
+            if (
+                !is_string($fileName)
+                || trim($fileName) === ''
+                || $fileName !== trim($fileName)
+                || str_contains($fileName, '/')
+                || str_contains($fileName, '\\')
+                || in_array($fileName, ['.', '..'], true)
+                || preg_match('/[\x00-\x1f\x7f]/', $fileName) === 1
+            ) {
+                throw new InvalidArgumentException(sprintf('Media Content Object "%s" has an invalid file_name.', $object->objectId()));
+            }
+
+            $item = [
+                'id' => $object->objectId(),
+                'file_name' => $fileName,
+                'mime_type' => $declaredMimeType,
+                'content_base64' => base64_encode($bytes),
+            ];
+            foreach (['title', 'alt', 'caption', 'description'] as $metadataField) {
+                if (array_key_exists($metadataField, $fields)) {
+                    if (!is_string($fields[$metadataField])) {
+                        throw new InvalidArgumentException(sprintf(
+                            'Media Content Object "%s" field "%s" must be a string.',
+                            $object->objectId(),
+                            $metadataField,
+                        ));
+                    }
+                    $item[$metadataField] = $fields[$metadataField];
+                }
+            }
+
+            $media[] = $item;
+        }
+
+        usort($media, static fn (array $left, array $right): int => strcmp($left['id'], $right['id']));
+
+        return $media;
+    }
+
+    /**
+     * @param list<array<string,mixed>> $pages
+     * @param list<array<string,mixed>> $media
+     */
+    private function assertMediaReferences(array $pages, array $media): void
+    {
+        $mediaIds = array_fill_keys(array_column($media, 'id'), true);
+        foreach ($pages as $page) {
+            preg_match_all('/\{\{media:([a-zA-Z0-9._:-]{1,191})\}\}/', $page['content'], $matches);
+            foreach ($matches[1] as $mediaId) {
+                if (!isset($mediaIds[$mediaId])) {
+                    throw new InvalidArgumentException(sprintf(
+                        'Page "%s" references undeclared Media Content Object "%s".',
+                        $page['id'],
+                        $mediaId,
+                    ));
+                }
+            }
+        }
     }
 
     /**

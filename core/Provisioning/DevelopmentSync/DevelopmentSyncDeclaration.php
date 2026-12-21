@@ -142,8 +142,29 @@ final readonly class DevelopmentSyncDeclaration
                 }
             }
             self::validateIdentity($item['id'], sprintf('media[%d].id', $index), $identities);
-            if ($item['file_name'] === '' || $item['content_base64'] === '') {
-                throw new InvalidArgumentException(sprintf('media[%d] has an empty file name or content.', $index));
+            if (
+                $item['file_name'] === ''
+                || trim($item['file_name']) !== $item['file_name']
+                || str_contains($item['file_name'], '/')
+                || str_contains($item['file_name'], '\\')
+                || in_array($item['file_name'], ['.', '..'], true)
+                || $item['content_base64'] === ''
+            ) {
+                throw new InvalidArgumentException(sprintf('media[%d] has an invalid file name or empty content.', $index));
+            }
+            $decoded = base64_decode($item['content_base64'], true);
+            if ($decoded === false || $decoded === '' || base64_encode($decoded) !== $item['content_base64']) {
+                throw new InvalidArgumentException(sprintf('media[%d].content_base64 must contain canonical, non-empty base64 data.', $index));
+            }
+            $extension = strtolower(pathinfo($item['file_name'], PATHINFO_EXTENSION));
+            $extensionsByMime = [
+                'image/jpeg' => ['jpg', 'jpeg'],
+                'image/png' => ['png'],
+                'image/gif' => ['gif'],
+                'image/webp' => ['webp'],
+            ];
+            if (!in_array($extension, $extensionsByMime[$item['mime_type']] ?? [], true)) {
+                throw new InvalidArgumentException(sprintf('media[%d].file_name extension does not match mime_type.', $index));
             }
             if (!in_array($item['mime_type'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
                 throw new InvalidArgumentException(sprintf('media[%d].mime_type is not supported.', $index));

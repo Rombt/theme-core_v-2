@@ -53,6 +53,24 @@ final class DevelopmentSyncDeclarationTest extends TestCase
         self::assertCount(1, $declaration->media);
     }
 
+
+    public function testRejectsInvalidMediaBase64(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        DevelopmentSyncDeclaration::fromArray([
+            'format_version' => 1,
+            'project_id' => 'lusoria',
+            'blog_id' => 1,
+            'pages' => [],
+            'media' => [[
+                'id' => 'hero-image',
+                'file_name' => 'hero.jpg',
+                'mime_type' => 'image/jpeg',
+                'content_base64' => 'not-base64!',
+            ]],
+        ]);
+    }
+
     public function testRejectsUnsupportedContractVersion(): void
     {
         $this->expectException(InvalidArgumentException::class);

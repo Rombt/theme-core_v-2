@@ -991,6 +991,10 @@ Content Synchronization отвечает за последующие измен�
 - Exporter и application service не входят в Compiler Pipeline и не
   выполняют CMS operations.
 
+- Исправлена Media идемпотентность: при совпадении содержимого файла и
+  metadata adapter возвращает `skipped` до вызова `wp_update_post` и
+  `update_post_meta`; при изменении только metadata выполняет запись и
+  проверяет фактическое итоговое состояние.
 - WordPress adapter больше не рассматривает ручные изменения как конфликты:
   существующие managed Pages и Media приводятся к декларации.
 - Adapter удаляет stale managed Pages и Media после успешных upserts и
@@ -1007,18 +1011,23 @@ Content Synchronization отвечает за последующие измен�
   Templix Development Workflow теперь запускает exporter после успешной
   сборки, валидирует и сохраняет декларацию, отправляет её в WordPress, а
   BrowserSync reload выполняет только после успешной синхронизации;
-- полноценная Media-модель и экспорт файлов/метаданных: текущая Content Data
-  модель не объявляет управляемые Media Objects, поэтому exporter пока
-  передаёт пустой media list и не считает изображения Theme Assets
-  управляемыми Media Attachments;
+- полноценная Media-модель и экспорт файлов/метаданных: реализован Media
+  Content Type на базе Content Object, package-relative file resolution,
+  MIME validation, Base64 export и проверка `{{media:ID}}` references;
+  Lusoria объявляет отдельный Media Object, не используя Theme Asset как
+  неявный источник синхронизации;
 - явное отображение Page Templates и связанных Theme Configuration данных
   в WordPress template field; Page-to-Composition Assignment не является
   автоматическим эквивалентом WordPress Page Template;
 - полный Theme Core pipeline exporter декларации;
 - полное покрытие watcher для Content/Provisioning конфигураций и ресурсов,
   debounce/coalescing и проверка конкурентных изменений;
-- расширение watcher/debounce для всех входов декларации;
-- полноценные WordPress integration tests и real WordPress/Multisite acceptance.
+- расширение Temforge Watch integration-only groups для отслеживания PHP,
+  HTML и локальных Media Files из Content/Provisioning Packages без запуска
+  несвязанных build operations; полное debounce/coalescing и конкурентное
+  поведение ещё требуют локальной проверки;
+- полноценные WordPress integration tests и real WordPress/Multisite acceptance;
+- локальное подтверждение всех Media create/update/delete/retry сценариев.
 До завершения exporter и workflow Lusoria development_sync.enabled остаётся
 false. Stage 9 остаётся открытым.
 

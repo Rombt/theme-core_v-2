@@ -80,8 +80,9 @@ Project-specific values belong in Lusoria's `package.php` under `development_syn
 
 ## Theme Core v2 exporter status
 
-The initial `DevelopmentSyncDeclarationExporter` exports the currently
-supported Provisioning Pages from a loaded Content Configuration Package:
+The `DevelopmentSyncDeclarationExporter` exports Provisioning Pages and all
+Content Objects whose Content Type is `media` from a loaded Content
+Configuration Package:
 
 - reads the page title and `formatted_content` resource;
 - resolves parent relationships to Provisioning Page IDs;
@@ -133,4 +134,4 @@ does not perform CMS operations.
 
 ## Implementation boundary
 
-The declaration DTO, Page exporter, application provider, CLI entry point, WordPress-side adapter and Templix build → export → sync → reload workflow are implemented. Complete Media export, relevant-file watcher expansion, debounce/coalescing verification, WordPress integration tests and real WordPress/Multisite acceptance remain open. Stage 9 must remain open until those items are complete and tested.
+The declaration DTO, Page/Media exporter, application provider, CLI entry point, WordPress-side adapter and Templix build → export → sync → reload workflow are implemented. The WordPress adapter returns before metadata writes when a Media Object is unchanged. Relevant-file watcher coverage is provided by Temforge integration-only watch groups configured by the project; debounce/coalescing verification, WordPress integration tests and real WordPress/Multisite acceptance remain open. Stage 9 must remain open until those items are complete and tested.

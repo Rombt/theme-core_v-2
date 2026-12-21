@@ -26,6 +26,8 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
     {
         $this->contentPackagePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tc2-sync-exporter-' . bin2hex(random_bytes(5));
         mkdir($this->contentPackagePath . '/resources/content', 0777, true);
+        mkdir($this->contentPackagePath . '/resources/media', 0777, true);
+        file_put_contents($this->contentPackagePath . '/resources/media/hero.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/h3sAAAAASUVORK5CYII='));
         file_put_contents($this->contentPackagePath . '/resources/content/home.html', '<h1>Home</h1>');
         file_put_contents($this->contentPackagePath . '/resources/content/about.html', '<p>About</p>');
     }
@@ -35,7 +37,11 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
         foreach (glob($this->contentPackagePath . '/resources/content/*') ?: [] as $file) {
             unlink($file);
         }
+        foreach (glob($this->contentPackagePath . '/resources/media/*') ?: [] as $file) {
+            unlink($file);
+        }
         rmdir($this->contentPackagePath . '/resources/content');
+        rmdir($this->contentPackagePath . '/resources/media');
         rmdir($this->contentPackagePath . '/resources');
         rmdir($this->contentPackagePath);
     }
@@ -96,6 +102,105 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
         self::assertSame('<h1>Home</h1>', $declaration->pages[0]['content']);
         self::assertSame('home-page', $declaration->pages[1]['parent']);
         self::assertSame([], $declaration->media);
+    }
+
+
+    public function testExportsMediaObjectsAndValidatesPageReferences(): void
+    {
+        $contentPackage = new ContentConfigurationPackage(
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-content'],
+            new DomainCollection(),
+            new ContentObjectCollection([
+                new ContentObject('about', 'page', [
+                    'title' => 'About',
+                    'content' => 'resources/content/about.html',
+                ], []),
+                new ContentObject('hero-image', 'media', [
+                    'file' => 'resources/media/hero.png',
+                    'mime_type' => 'image/png',
+                    'alt' => 'Hero image',
+                    'title' => 'Hero',
+                ], []),
+            ]),
+        );
+        file_put_contents($this->contentPackagePath . '/resources/content/about.html', '<img src="{{media:hero-image}}">');
+
+        $definitions = new ProvisioningDefinitionsConfiguration([
+            'pages' => [
+                'about-page' => [
+                    'content_object' => 'about',
+                    'slug' => 'about',
+                    'status' => 'draft',
+                ],
+            ],
+        ]);
+        $provisioningPackage = new ProvisioningConfigurationPackage(
+            new ProvisioningPackageId('sample-site'),
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-site'],
+            new DomainCollection([
+                new ConfigurationDomain(new DomainId('provisioning-definitions'), $definitions),
+            ]),
+        );
+
+        $declaration = (new DevelopmentSyncDeclarationExporter())->export(
+            $contentPackage,
+            $provisioningPackage,
+            'sample-project',
+            1,
+        );
+
+        self::assertCount(1, $declaration->media);
+        self::assertSame('hero-image', $declaration->media[0]['id']);
+        self::assertSame('image/png', $declaration->media[0]['mime_type']);
+        self::assertSame('Hero image', $declaration->media[0]['alt']);
+        self::assertSame(
+            file_get_contents($this->contentPackagePath . '/resources/media/hero.png'),
+            base64_decode($declaration->media[0]['content_base64'], true),
+        );
+        self::assertStringContainsString('{{media:hero-image}}', $declaration->pages[0]['content']);
+    }
+
+    public function testRejectsUndeclaredMediaReference(): void
+    {
+        file_put_contents($this->contentPackagePath . '/resources/content/about.html', '<img src="{{media:missing-image}}">');
+        $contentPackage = new ContentConfigurationPackage(
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-content'],
+            new DomainCollection(),
+            new ContentObjectCollection([
+                new ContentObject('about', 'page', [
+                    'title' => 'About',
+                    'content' => 'resources/content/about.html',
+                ], []),
+            ]),
+        );
+        $definitions = new ProvisioningDefinitionsConfiguration([
+            'pages' => [
+                'about-page' => [
+                    'content_object' => 'about',
+                    'slug' => 'about',
+                    'status' => 'draft',
+                ],
+            ],
+        ]);
+        $provisioningPackage = new ProvisioningConfigurationPackage(
+            new ProvisioningPackageId('sample-site'),
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-site'],
+            new DomainCollection([
+                new ConfigurationDomain(new DomainId('provisioning-definitions'), $definitions),
+            ]),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('references undeclared Media Content Object');
+        (new DevelopmentSyncDeclarationExporter())->export($contentPackage, $provisioningPackage, 'sample-project', 1);
     }
 
     public function testRejectsMismatchedContentPackage(): void

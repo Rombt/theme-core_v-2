@@ -280,10 +280,27 @@ final class DevelopmentContentSync
             : null;
 
         if ($attachmentId && $existingHash === $expectedHash) {
+            if ($actualManagedHash === $expectedManagedHash) {
+                return [
+                    'status' => 'skipped',
+                    'attachment_id' => $attachmentId,
+                    'url' => wp_get_attachment_url($attachmentId),
+                ];
+            }
+
             self::updateMediaMetadata($attachmentId, $media);
-            update_post_meta($attachmentId, self::HASH_META, self::mediaManagedHash($attachmentId, $expectedHash));
+            $updatedManagedHash = self::mediaManagedHash($attachmentId, $expectedHash);
+            if ($updatedManagedHash !== $expectedManagedHash) {
+                return [
+                    'status' => 'failed',
+                    'message' => 'Unable to apply the declared metadata to the existing attachment.',
+                    'attachment_id' => $attachmentId,
+                ];
+            }
+            update_post_meta($attachmentId, self::HASH_META, $updatedManagedHash);
+
             return [
-                'status' => $actualManagedHash === $expectedManagedHash ? 'skipped' : 'success',
+                'status' => 'success',
                 'attachment_id' => $attachmentId,
                 'url' => wp_get_attachment_url($attachmentId),
             ];
