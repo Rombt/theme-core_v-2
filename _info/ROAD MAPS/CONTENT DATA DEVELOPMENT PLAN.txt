@@ -952,7 +952,19 @@ Content Synchronization отвечает за последующие измен�
   соответствие родительских Content Objects Provisioning declarations.
 - Добавлены unit-тесты exporter для формирования страниц, иерархии и
   несовпадающих Content Packages.
-- Exporter не входит в Compiler Pipeline и не выполняет CMS operations.
+- Добавлен отдельный application service DevelopmentSyncDeclarationProvider:
+  он получает выбранный Theme Package, загружает связанный Content Package и
+  Provisioning Package существующими discovery/loader механизмами и вызывает
+  exporter.
+- Добавлена CLI-точка входа bin/export-development-sync.php. Она принимает
+  --project-id и --blog-id и выводит одну JSON-декларацию в STDOUT, ошибки
+  направляет в STDERR и возвращает ненулевой exit code.
+- Для выбора Provisioning Package используется существующий
+  demo_import.provisioning_package; Content Package определяется через
+  Page Composition Assignments. Пути к пакетам берутся из
+  content.packages_path и provisioning.packages_path.
+- Exporter и application service не входят в Compiler Pipeline и не
+  выполняют CMS operations.
 
 - WordPress adapter больше не рассматривает ручные изменения как конфликты:
   существующие managed Pages и Media приводятся к декларации.
@@ -966,8 +978,9 @@ Content Synchronization отвечает за последующие измен�
 
 Остаётся незавершённым:
 
-- подключение exporter к отдельному Development Sync application/service entry
-  point и получение актуальных загруженных пакетов из рабочего контекста;
+- интеграция application service и CLI entry point выполнена для подготовки
+  Page-only декларации; остаётся расширить exporter до полного состояния и
+  подключить CLI к Templix Development Workflow;
 - полноценная Media-модель и экспорт файлов/метаданных: текущая Content Data
   модель не объявляет управляемые Media Objects, поэтому exporter пока
   передаёт пустой media list и не считает изображения Theme Assets

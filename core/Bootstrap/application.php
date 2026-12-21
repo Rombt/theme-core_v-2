@@ -233,6 +233,22 @@ $platformProvider = (new \Rombt\ThemeCore\Platform\PlatformRegistry([
 ]))->resolve($targetPlatform);
  
 $loadedPackage = $packageProvider->provide();
+
+if (getenv('THEME_CORE_OPERATION') === 'development-sync-export') {
+    $projectId = getenv('THEME_CORE_SYNC_PROJECT_ID');
+    $blogId = filter_var(getenv('THEME_CORE_SYNC_BLOG_ID'), FILTER_VALIDATE_INT);
+
+    if (!is_string($projectId) || trim($projectId) === '' || !is_int($blogId) || $blogId < 1) {
+        throw new RuntimeException('Development Sync export requires valid project_id and positive blog_id.');
+    }
+
+    $declaration = (new \Rombt\ThemeCore\Provisioning\DevelopmentSync\DevelopmentSyncDeclarationProvider(
+        $configuration,
+    ))->provide($loadedPackage, $projectId, $blogId);
+
+    fwrite(STDOUT, $declaration->toJson() . PHP_EOL);
+    exit(0);
+}
 $integrationsDomainId = new DomainId('integrations');
 $integrationConfiguration = new \Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsConfiguration([]);
 if ($loadedPackage->domains()->has($integrationsDomainId)) {

@@ -1,6 +1,6 @@
 # Development Content Synchronization Contract
 
-**Status:** declaration DTO, initial Page exporter and WordPress adapter foundation implemented; Media export, application integration, Templix workflow/watcher and end-to-end verification remain open.
+**Status:** declaration DTO, initial Page exporter, application-level declaration provider and CLI entry point implemented; Media export, Templix workflow/watcher and end-to-end verification remain open.
 
 ## Source of truth
 
@@ -98,8 +98,37 @@ Media synchronization can be enabled for packages that manage media.
 
 Page-to-Composition Assignment is not implicitly mapped to a WordPress
 Page Template. An explicit platform mapping is required before exporting
-the optional `template` field. The exporter is not yet registered in an
-application service/command or invoked by Templix.
+the optional `template` field.
+
+## Application-level declaration provider
+
+`DevelopmentSyncDeclarationProvider` is a separate application service,
+outside the Compiler Pipeline. Given the currently selected
+`ThemeConfigurationPackage`, it:
+
+- reads the Content Package ID from the Page Composition Assignments domain;
+- reads the Provisioning Package ID from
+  `demo_import.provisioning_package`;
+- loads both packages using the existing discovery, validation and loader
+  mechanisms and the configured `content.packages_path` and
+  `provisioning.packages_path`;
+- invokes `DevelopmentSyncDeclarationExporter` and returns the validated
+  declaration DTO.
+
+The current CLI entry point is:
+
+```powershell
+php bin/export-development-sync.php --project-id=lusoria --blog-id=1
+```
+
+It writes exactly one JSON declaration to STDOUT. Errors are written to
+STDERR and produce a non-zero exit code. Templix can invoke this command
+after a successful build and capture STDOUT; Templix orchestration and
+WordPress REST transport are not part of this implementation slice.
+
+The CLI uses the normal Theme Core application bootstrap to load the selected
+Theme Package, but exits before Compiler Pipeline execution. The provider
+does not perform CMS operations.
 
 ## Implementation boundary
 
