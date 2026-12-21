@@ -409,6 +409,15 @@ final class DevelopmentContentSync
         return ['status' => 'success', 'post_id' => $savedId];
     }
 
+    private static function mapPageStatus(string $status): string
+    {
+        return match ($status) {
+            'published' => 'publish',
+            'draft', 'unpublished' => 'draft',
+            default => 'draft',
+        };
+    }
+
     private static function pageHash(\WP_Post $post, string $template): string
     {
         return hash('sha256', wp_json_encode([
