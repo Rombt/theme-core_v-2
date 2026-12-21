@@ -90,12 +90,20 @@ Configuration Package:
 - validates the final payload through `DevelopmentSyncDeclaration`;
 - performs no CMS operations and is not part of the Compiler Pipeline.
 
-This is an initial Page-only slice, not the complete exporter integration.
-The current Content Data model does not declare managed Media Objects, so
-the exporter currently emits an empty `media` list. Theme Assets must not
-be treated as managed WordPress Media Attachments implicitly. A dedicated
-media declaration model and file/metadata export are still required before
-Media synchronization can be enabled for packages that manage media.
+The exporter now includes all Content Objects whose Content Type is
+`media`. Media Objects use the universal Content Object model: required
+`file` and `mime_type` fields describe a package-relative source file;
+optional `file_name`, `title`, `alt`, `caption` and `description` fields
+provide the exported file name and attachment metadata. The exporter rejects
+path traversal and symbolic links, verifies the actual MIME type, reads the
+file bytes and serializes them as Base64. Media objects are exported in stable
+ID order. Pages may reference declared Media Objects through
+`{{media:STABLE_MEDIA_ID}}`; undeclared references fail export. Theme Assets
+are never implicitly treated as managed WordPress Media Attachments.
+
+This Media Content Object model feeds Development Content Sync. The initial
+OCDI import continues to use registered Theme Image Assets; it is a separate
+import path and does not implicitly import these Media Content Objects.
 
 Page-to-Composition Assignment is not implicitly mapped to a WordPress
 Page Template. An explicit platform mapping is required before exporting

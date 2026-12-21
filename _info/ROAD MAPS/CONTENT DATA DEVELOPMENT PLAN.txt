@@ -1007,25 +1007,20 @@ Content Synchronization отвечает за последующие измен�
 
 Остаётся незавершённым:
 
-- application service и CLI entry point подготавливают Page-only декларацию;
-  Templix Development Workflow теперь запускает exporter после успешной
-  сборки, валидирует и сохраняет декларацию, отправляет её в WordPress, а
-  BrowserSync reload выполняет только после успешной синхронизации;
-- полноценная Media-модель и экспорт файлов/метаданных: реализован Media
-  Content Type на базе Content Object, package-relative file resolution,
-  MIME validation, Base64 export и проверка `{{media:ID}}` references;
-  Lusoria объявляет отдельный Media Object, не используя Theme Asset как
-  неявный источник синхронизации;
+- application service и CLI entry point теперь подготавливают полную
+  Page/Media декларацию; Templix Development Workflow запускает exporter
+  после успешной сборки, валидирует и сохраняет декларацию, отправляет её
+  в WordPress, а BrowserSync reload выполняет только после успешной
+  синхронизации;
 - явное отображение Page Templates и связанных Theme Configuration данных
   в WordPress template field; Page-to-Composition Assignment не является
   автоматическим эквивалентом WordPress Page Template;
 - полный Theme Core pipeline exporter декларации;
-- полное покрытие watcher для Content/Provisioning конфигураций и ресурсов,
-  debounce/coalescing и проверка конкурентных изменений;
-- расширение Temforge Watch integration-only groups для отслеживания PHP,
-  HTML и локальных Media Files из Content/Provisioning Packages без запуска
-  несвязанных build operations; полное debounce/coalescing и конкурентное
-  поведение ещё требуют локальной проверки;
+- полная проверка watcher coverage для всех PHP/HTML/media inputs из
+  Content/Provisioning Packages и всех дополнительных локальных ресурсов;
+  Temforge уже поддерживает integration-only Watch groups, которые передают
+  content-only изменения в Templix без несвязанных build operations. Полное
+  debounce/coalescing и конкурентное поведение ещё требуют локальной проверки;
 - полноценные WordPress integration tests и real WordPress/Multisite acceptance;
 - локальное подтверждение всех Media create/update/delete/retry сценариев.
 До завершения exporter и workflow Lusoria development_sync.enabled остаётся
