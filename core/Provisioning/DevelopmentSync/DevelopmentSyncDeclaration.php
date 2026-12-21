@@ -148,6 +148,10 @@ final readonly class DevelopmentSyncDeclaration
                 || str_contains($item['file_name'], '/')
                 || str_contains($item['file_name'], '\\')
                 || in_array($item['file_name'], ['.', '..'], true)
+                || str_ends_with($item['file_name'], '.')
+                || str_ends_with($item['file_name'], ' ')
+                || preg_match('/[<>:"\/\\\\|?*\x00-\x1f\x7f]/', $item['file_name']) === 1
+                || preg_match('/\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i', $item['file_name']) === 1
                 || $item['content_base64'] === ''
             ) {
                 throw new InvalidArgumentException(sprintf('media[%d] has an invalid file name or empty content.', $index));

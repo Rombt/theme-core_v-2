@@ -126,7 +126,10 @@ final readonly class DevelopmentSyncDeclarationExporter
                 || str_contains($fileName, '/')
                 || str_contains($fileName, '\\')
                 || in_array($fileName, ['.', '..'], true)
-                || preg_match('/[\x00-\x1f\x7f]/', $fileName) === 1
+                || str_ends_with($fileName, '.')
+                || str_ends_with($fileName, ' ')
+                || preg_match('/[<>:"\/\\\\|?*\x00-\x1f\x7f]/', $fileName) === 1
+                || preg_match('/\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i', $fileName) === 1
             ) {
                 throw new InvalidArgumentException(sprintf('Media Content Object "%s" has an invalid file_name.', $object->objectId()));
             }
