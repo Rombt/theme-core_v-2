@@ -111,6 +111,20 @@ final readonly class WordPressDemoContentArtifactGenerator implements ArtifactGe
             ],
         ));
 
+        foreach ($package['media_files'] as $mediaFile) {
+            $artifacts->add(new Artifact(
+                new ArtifactId('wordpress:demo-content:media:' . $mediaFile['id']),
+                ArtifactType::FILE,
+                $mediaFile['path'],
+                $mediaFile['content'],
+                [
+                    'architecture' => RenderingArchitecture::Classic->value,
+                    'role' => 'demo-content-media',
+                    'media_id' => $mediaFile['id'],
+                ],
+            ));
+        }
+
         $artifacts->add(new Artifact(
             new ArtifactId('wordpress:demo-content:ocdi-integration'),
             ArtifactType::FILE,

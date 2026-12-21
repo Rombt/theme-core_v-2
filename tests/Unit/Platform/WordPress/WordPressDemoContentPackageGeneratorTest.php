@@ -34,11 +34,13 @@ final class WordPressDemoContentPackageGeneratorTest extends TestCase
     {
         $this->root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tc2-demo-package-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/content/resources/content', 0777, true);
+        mkdir($this->root . '/content/resources/media', 0777, true);
+        file_put_contents($this->root . '/content/resources/media/hero.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/h3sAAAAASUVORK5CYII='));
         mkdir($this->root . '/theme/resources/assets/image/index/classic', 0777, true);
 
         file_put_contents(
             $this->root . '/content/resources/content/home.html',
-            '<section><img src="resources/assets/image/index/classic/test.jpg" alt="Test"></section>',
+            '<section><img src="resources/assets/image/index/classic/test.jpg" alt="Test"><img src="{{media:hero-image}}" alt="Managed hero"></section>',
         );
         file_put_contents(
             $this->root . '/theme/resources/assets/image/index/classic/test.jpg',
@@ -64,6 +66,20 @@ final class WordPressDemoContentPackageGeneratorTest extends TestCase
                     'home',
                     'page',
                     ['title' => 'Home', 'content' => 'resources/content/home.html'],
+                    [],
+                ),
+                new ContentObject(
+                    'hero-image',
+                    'media',
+                    [
+                        'file' => 'resources/media/hero.png',
+                        'file_name' => 'hero.png',
+                        'mime_type' => 'image/png',
+                        'title' => 'Managed Hero',
+                        'alt' => 'Managed hero image',
+                        'caption' => 'Hero caption',
+                        'description' => 'Hero description',
+                    ],
                     [],
                 ),
             ]),
@@ -128,6 +144,11 @@ final class WordPressDemoContentPackageGeneratorTest extends TestCase
         self::assertStringContainsString('<wp:post_type>attachment</wp:post_type>', $package['xml']);
         self::assertStringContainsString('__THEME_CORE_THEME_ASSET_BASE_URL__/assets/images/test.jpg', $package['xml']);
         self::assertStringContainsString('wp-image-2001', $package['xml']);
+        self::assertStringContainsString('__THEME_CORE_THEME_ASSET_BASE_URL__/ocdi/media/hero-image/hero.png', $package['xml']);
+        self::assertStringContainsString('Managed hero image', $package['xml']);
+        self::assertCount(1, $package['media_files']);
+        self::assertSame('ocdi/media/hero-image/hero.png', $package['media_files'][0]['path']);
+        self::assertSame(file_get_contents($this->root . '/content/resources/media/hero.png'), $package['media_files'][0]['content']);
         self::assertStringContainsString('page_on_front', $package['integration']);
         self::assertStringContainsString('ocdi/import_files', $package['integration']);
         self::assertStringContainsString('ocdi/importer_options', $package['integration']);

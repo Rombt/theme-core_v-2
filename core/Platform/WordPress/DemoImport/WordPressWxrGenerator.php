@@ -21,7 +21,7 @@ final readonly class WordPressWxrGenerator
      *   parent_id:int,
      *   template:?string
      * }> $pages
-     * @param list<array{id:int,path:string,mime_type:string,title:string}> $attachments
+     * @param list<array{id:int,path:string,mime_type:string,title:string,alt?:string,caption?:string,description?:string}> $attachments
      */
     public function generate(string $packageId, string $siteName, array $pages, array $attachments): string
     {
@@ -58,7 +58,7 @@ final readonly class WordPressWxrGenerator
     }
 
     /**
-     * @param array{id:int,path:string,mime_type:string,title:string} $attachment
+     * @param array{id:int,path:string,mime_type:string,title:string,alt?:string,caption?:string,description?:string} $attachment
      */
     private function attachmentItem(string $packageId, array $attachment): string
     {
@@ -74,8 +74,8 @@ final readonly class WordPressWxrGenerator
             . '<dc:creator>' . $this->cdata('theme-core-demo') . "</dc:creator>\n"
             . '<guid isPermaLink="false">' . $this->xmlText($guid) . "</guid>\n"
             . "<description></description>\n"
-            . "<content:encoded><![CDATA[]]></content:encoded>\n"
-            . "<excerpt:encoded><![CDATA[]]></excerpt:encoded>\n"
+            . '<content:encoded>' . $this->cdata($attachment['description'] ?? '') . "</content:encoded>\n"
+            . '<excerpt:encoded>' . $this->cdata($attachment['caption'] ?? '') . "</excerpt:encoded>\n"
             . "<wp:post_id>{$id}</wp:post_id>\n"
             . '<wp:post_date>' . self::DATE . "</wp:post_date>\n"
             . '<wp:post_date_gmt>' . self::DATE . "</wp:post_date_gmt>\n"
@@ -91,7 +91,7 @@ final readonly class WordPressWxrGenerator
             . "<wp:is_sticky>0</wp:is_sticky>\n"
             . '<wp:attachment_url>' . $this->cdata($url) . "</wp:attachment_url>\n"
             . '<wp:postmeta><wp:meta_key>_wp_attachment_image_alt</wp:meta_key><wp:meta_value>'
-            . $this->cdata($attachment['title'])
+            . $this->cdata($attachment['alt'] ?? $attachment['title'])
             . "</wp:meta_value></wp:postmeta>\n"
             . "</item>";
     }

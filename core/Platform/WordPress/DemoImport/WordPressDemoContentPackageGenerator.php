@@ -9,6 +9,7 @@ use RuntimeException;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage;
 use Rombt\ThemeCore\ContentData\Objects\ContentObject;
 use Rombt\ThemeCore\ContentData\Objects\FormattedContentResourceResolver;
+use Rombt\ThemeCore\ContentData\Objects\MediaResourceResolver;
 use Rombt\ThemeCore\ContentData\ThemeIR\ContentPlatformMappingsThemeConcept;
 use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackage;
@@ -31,13 +32,14 @@ final readonly class WordPressDemoContentPackageGenerator
     public function __construct(
         private WordPressWxrGenerator $wxrGenerator = new WordPressWxrGenerator(),
         private FormattedContentResourceResolver $contentResources = new FormattedContentResourceResolver(),
+        private MediaResourceResolver $mediaResources = new MediaResourceResolver(),
         private AssetResourcePathResolver $assetResources = new AssetResourcePathResolver(),
     ) {
     }
 
     /**
      * @param array<string, mixed> $demoConfiguration
-     * @return array{xml:string,integration:string}
+     * @return array{xml:string,integration:string,media_files:list<array{id:string,path:string,content:string}>}
      */
     public function generate(
         ContentConfigurationPackage $contentPackage,
@@ -75,6 +77,7 @@ final readonly class WordPressDemoContentPackageGenerator
             $resourcePackagePrefix,
             $architecture,
         );
+        $mediaMap = $this->buildMediaObjectMap($contentPackage);
 
         $definitions = $provisioningPackage->definitions()->pages();
         if ($definitions === []) {
@@ -94,6 +97,7 @@ final readonly class WordPressDemoContentPackageGenerator
 
         $attachmentIds = [];
         $attachments = [];
+        $mediaFiles = [];
         $pages = [];
 
         foreach ($orderedPageIds as $position => $pageId) {
@@ -129,7 +133,7 @@ final readonly class WordPressDemoContentPackageGenerator
                 }
             }
 
-            $content = $this->rewriteImageReferences($content, $assetMap, $attachmentIds, $attachments);
+            $content = $this->rewriteImageReferences($content, $assetMap, $mediaMap, $attachmentIds, $attachments, $mediaFiles);
 
             $parentObjectId = $object->relationships()['parent'] ?? null;
             $parentPageId = is_string($parentObjectId) ? ($pageByObject[$parentObjectId] ?? null) : null;
@@ -186,7 +190,85 @@ final readonly class WordPressDemoContentPackageGenerator
                 $definitions,
                 $demoConfiguration['menu'] ?? null,
             ),
+            'media_files' => array_values($mediaFiles)
         ];
+    }
+
+
+    /**
+     * @return array<string, array{source:string,destination:string,mime_type:string,title:string,alt:string,caption:string,description:string}>
+     */
+    private function buildMediaObjectMap(ContentConfigurationPackage $contentPackage): array
+    {
+        $map = [];
+        $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
+        $extensionsByMime = [
+            'image/jpeg' => ['jpg', 'jpeg'],
+            'image/png' => ['png'],
+            'image/gif' => ['gif'],
+            'image/webp' => ['webp'],
+        ];
+
+        foreach ($contentPackage->contentObjects()->all() as $object) {
+            if ($object->contentType() !== 'media') {
+                continue;
+            }
+
+            $fields = $object->fields();
+            $file = $fields['file'] ?? null;
+            $mimeType = $fields['mime_type'] ?? null;
+            if (!is_string($file) || $file === '' || !is_string($mimeType) || $mimeType === '') {
+                throw new RuntimeException(sprintf('Media Content Object "%s" must define file and mime_type.', $object->objectId()));
+            }
+
+            $source = $this->mediaResources->resolve($contentPackage->path(), $file);
+            $detectedMimeType = $fileInfo->file($source);
+            if (!is_string($detectedMimeType) || $detectedMimeType !== $mimeType) {
+                throw new RuntimeException(sprintf(
+                    'Media Content Object "%s" declares MIME type "%s", but its file is "%s".',
+                    $object->objectId(),
+                    $mimeType,
+                    is_string($detectedMimeType) ? $detectedMimeType : 'unknown',
+                ));
+            }
+
+            $fileName = $fields['file_name'] ?? basename($file);
+            $extension = is_string($fileName) ? strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) : '';
+            if (
+                !is_string($fileName)
+                || trim($fileName) === ''
+                || $fileName !== trim($fileName)
+                || str_contains($fileName, '/')
+                || str_contains($fileName, '\\')
+                || in_array($fileName, ['.', '..'], true)
+                || preg_match('/[\x00-\x1f\x7f]/', $fileName) === 1
+                || !in_array($extension, $extensionsByMime[$mimeType] ?? [], true)
+            ) {
+                throw new RuntimeException(sprintf('Media Content Object "%s" has an invalid file_name or MIME extension.', $object->objectId()));
+            }
+
+            $title = $fields['title'] ?? pathinfo($fileName, PATHINFO_FILENAME);
+            $alt = $fields['alt'] ?? $title;
+            $caption = $fields['caption'] ?? '';
+            $description = $fields['description'] ?? '';
+            foreach (['title' => $title, 'alt' => $alt, 'caption' => $caption, 'description' => $description] as $field => $value) {
+                if (!is_string($value)) {
+                    throw new RuntimeException(sprintf('Media Content Object "%s" field "%s" must be a string.', $object->objectId(), $field));
+                }
+            }
+
+            $map[$object->objectId()] = [
+                'source' => $source,
+                'destination' => 'ocdi/media/' . $object->objectId() . '/' . $fileName,
+                'mime_type' => $mimeType,
+                'title' => $title,
+                'alt' => $alt,
+                'caption' => $caption,
+                'description' => $description,
+            ];
+        }
+
+        return $map;
     }
 
     /**
@@ -258,12 +340,14 @@ final readonly class WordPressDemoContentPackageGenerator
     private function rewriteImageReferences(
         string $html,
         array $assetMap,
+        array $mediaMap,
         array &$attachmentIds,
         array &$attachments,
+        array &$mediaFiles,
     ): string {
         $result = preg_replace_callback(
             '/<img\b[^>]*>/i',
-            function (array $match) use ($assetMap, &$attachmentIds, &$attachments): string {
+            function (array $match) use ($assetMap, $mediaMap, &$attachmentIds, &$attachments, &$mediaFiles): string {
                 $tag = $match[0];
                 if (preg_match('/\bsrc\s*=\s*(["\'])(.*?)\1/is', $tag, $srcMatch) !== 1) {
                     return $tag;
@@ -274,15 +358,24 @@ final readonly class WordPressDemoContentPackageGenerator
                     return $tag;
                 }
 
-                $path = parse_url($sourceUrl, PHP_URL_PATH);
-                if (!is_string($path) || $path === '') {
-                    throw new RuntimeException(sprintf('Image source "%s" is not a supported local Theme Asset reference.', $sourceUrl));
-                }
+                $mediaId = null;
+                if (preg_match('/\A\{\{media:([a-zA-Z0-9._:-]{1,191})\}\}\z/', trim($sourceUrl), $mediaMatch) === 1) {
+                    $mediaId = $mediaMatch[1];
+                    $asset = $mediaMap[$mediaId] ?? null;
+                    if ($asset === null) {
+                        throw new RuntimeException(sprintf('Formatted content references undeclared Media Content Object "%s".', $mediaId));
+                    }
+                } else {
+                    $path = parse_url($sourceUrl, PHP_URL_PATH);
+                    if (!is_string($path) || $path === '') {
+                        throw new RuntimeException(sprintf('Image source "%s" is not a supported local Theme Asset or Media reference.', $sourceUrl));
+                    }
 
-                $key = $this->normalizeReference($path);
-                $asset = $assetMap[$key] ?? null;
-                if ($asset === null) {
-                    throw new RuntimeException(sprintf('Local image "%s" referenced by formatted content is not a registered, supported Theme Image Asset.', $sourceUrl));
+                    $key = $this->normalizeReference($path);
+                    $asset = $assetMap[$key] ?? null;
+                    if ($asset === null) {
+                        throw new RuntimeException(sprintf('Local image "%s" referenced by formatted content is not a registered, supported Theme Image Asset.', $sourceUrl));
+                    }
                 }
 
                 $destination = $asset['destination'];
@@ -294,7 +387,22 @@ final readonly class WordPressDemoContentPackageGenerator
                         'path' => $destination,
                         'mime_type' => $asset['mime_type'],
                         'title' => $asset['title'],
+                        'alt' => $asset['alt'] ?? $asset['title'],
+                        'caption' => $asset['caption'] ?? '',
+                        'description' => $asset['description'] ?? '',
                     ];
+
+                    if ($mediaId !== null) {
+                        $bytes = file_get_contents($asset['source']);
+                        if ($bytes === false || $bytes === '') {
+                            throw new RuntimeException(sprintf('Media file for Content Object "%s" could not be read.', $mediaId));
+                        }
+                        $mediaFiles[$destination] = [
+                            'id' => $mediaId,
+                            'path' => $destination,
+                            'content' => $bytes,
+                        ];
+                    }
                 }
 
                 $attachmentId = $attachmentIds[$destination];
