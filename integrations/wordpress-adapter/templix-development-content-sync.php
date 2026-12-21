@@ -342,7 +342,7 @@ final class DevelopmentContentSync
             $currentTemplate = (string) get_post_meta($postId, '_wp_page_template', true);
             $actualHash = self::pageHash($post, $currentTemplate);
             if (is_string($storedHash) && $storedHash !== '' && $actualHash !== $storedHash) {
-                if (($GLOBALS['templix_sync_conflict_policy'] ?? 'report') !== 'overwrite') {
+                if ($conflictPolicy !== 'overwrite') {
                     return ['status' => 'conflict', 'message' => 'Managed page fields were modified manually.', 'post_id' => $postId];
                 }
             }
