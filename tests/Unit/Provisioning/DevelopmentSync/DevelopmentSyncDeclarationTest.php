@@ -10,7 +10,7 @@ use Rombt\ThemeCore\Provisioning\DevelopmentSync\DevelopmentSyncDeclaration;
 
 final class DevelopmentSyncDeclarationTest extends TestCase
 {
-    public function testBuildsVersionOneDeclarationWithDefaultConflictPolicy(): void
+    public function testBuildsVersionOneDeclarationWithoutConflictPolicy(): void
     {
         $declaration = DevelopmentSyncDeclaration::fromArray([
             'format_version' => 1,
@@ -28,7 +28,7 @@ final class DevelopmentSyncDeclarationTest extends TestCase
             'media' => [],
         ]);
 
-        self::assertSame('report', $declaration->conflictPolicy);
+        self::assertArrayNotHasKey('conflict_policy', $declaration->toArray());
         self::assertSame('lusoria', $declaration->toArray()['project_id']);
         self::assertSame(1, $declaration->toArray()['format_version']);
         self::assertJson($declaration->toJson());
@@ -40,7 +40,6 @@ final class DevelopmentSyncDeclarationTest extends TestCase
             'format_version' => 1,
             'project_id' => 'lusoria',
             'blog_id' => 1,
-            'conflict_policy' => 'overwrite',
             'pages' => [],
             'media' => [[
                 'id' => 'hero-image',
@@ -51,7 +50,6 @@ final class DevelopmentSyncDeclarationTest extends TestCase
             ]],
         ]);
 
-        self::assertSame('overwrite', $declaration->conflictPolicy);
         self::assertCount(1, $declaration->media);
     }
 
@@ -88,17 +86,18 @@ final class DevelopmentSyncDeclarationTest extends TestCase
         ]);
     }
 
-    public function testRejectsInvalidConflictPolicy(): void
+    public function testIgnoresLegacyConflictPolicyField(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        DevelopmentSyncDeclaration::fromArray([
+        $declaration = DevelopmentSyncDeclaration::fromArray([
             'format_version' => 1,
             'project_id' => 'lusoria',
             'blog_id' => 1,
-            'conflict_policy' => 'force',
+            'conflict_policy' => 'report',
             'pages' => [],
             'media' => [],
         ]);
+
+        self::assertArrayNotHasKey('conflict_policy', $declaration->toArray());
     }
 
     public function testRejectsUnsupportedMediaMimeType(): void

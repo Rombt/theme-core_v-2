@@ -1,21 +1,34 @@
 # Development Content Synchronization Contract
 
-**Status:** contract v1 foundation; pipeline export and workflow integration remain in progress.
+**Status:** declaration and WordPress adapter foundation implemented; pipeline exporter, watcher expansion and end-to-end workflow verification remain open.
+
+## Source of truth
+
+Theme Core v2 configuration packages are the sole source of truth for all content managed by Development Content Synchronization. WordPress is the target runtime and storage platform, not an independent authoring source for managed objects.
+
+Consequences:
+
+- Every synchronization reconciles managed WordPress objects to the current declaration.
+- Manual edits to managed pages or media are overwritten by the next successful synchronization.
+- Managed objects removed from the current declaration are deleted.
+- WordPress objects not registered as managed by the matching project and site are never updated or deleted.
+- No conflict-resolution mode exists for managed objects. The declaration always wins.
 
 ## Responsibility boundaries
 
-- Theme Core v2 prepares and validates a versioned declaration. The Compiler Pipeline does not call WordPress and performs no CMS mutations.
-- Templix reads the project's development-sync configuration, orchestrates the successful-build → declaration → adapter request sequence, and reports the result.
-- The WordPress-side adapter is a WordPress plugin. It uses native WordPress APIs and owns CMS mutations.
+- Theme Core v2 prepares and validates a versioned declaration from the current Content and Provisioning package state, including relevant Theme Configuration mappings.
+- Templix detects relevant package/resource changes, starts the build, and orchestrates synchronization only after a successful build.
+- The WordPress-side plugin uses native WordPress APIs and owns CMS mutations.
+- The Compiler Pipeline does not call WordPress and performs no CMS mutations.
 - OCDI remains the initial demo import mechanism. Ordinary development synchronization does not invoke OCDI.
 
-## Transport decision
+## Transport
 
-The selected transport is the WordPress REST API. The target site exposes:
+The selected transport is the WordPress REST API:
 
 `POST /wp-json/templix-sync/v1/synchronize`
 
-Authentication is delegated to WordPress REST authentication. For local development, use a dedicated WordPress user with the Application Password mechanism and only the capabilities needed by the adapter. The endpoint additionally checks `manage_options` in the selected site context.
+Authentication is delegated to WordPress REST authentication. For local development, use a dedicated WordPress user with an Application Password. The endpoint checks `manage_options` in the target site context.
 
 ## Declaration v1
 
@@ -24,40 +37,47 @@ The JSON envelope contains:
 - `format_version`: integer `1`;
 - `project_id`: stable project identity;
 - `blog_id`: target site ID (positive integer);
-- `pages`: managed page declarations;
-- `media`: managed local image declarations.
+- `pages`: complete list of pages managed by this project;
+- `media`: complete list of media attachments managed by this project.
 
-Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and optional `template`. The CMS-neutral status values are `published`, `draft` and `unpublished`; the WordPress adapter maps `published` to `publish` and the two non-published states to `draft`.
+Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and optional `template`. Status values are `published`, `draft` and `unpublished`; the adapter maps `published` to `publish` and the other values to `draft`.
 
 Media fields: `id`, `file_name`, `mime_type`, `content_base64`, optional `title`, `alt`, `caption`, `description`.
 
-Media references in page content use `{{media:STABLE_MEDIA_ID}}`. The adapter resolves them to the attachment URL before saving page content.
+Media references in page content use `{{media:STABLE_MEDIA_ID}}`. The adapter resolves them to the current attachment URL before saving page content. An unresolved reference is a synchronization failure; it is not silently removed.
 
-Stable IDs are scoped by `project_id` and `blog_id`. WordPress post/attachment IDs are stored as platform mappings in WordPress metadata; they are not universal Content Object IDs.
+Stable IDs are scoped by `project_id` and `blog_id`. Native WordPress IDs are platform mappings stored in WordPress metadata; they are not universal Content Object IDs.
 
-## Idempotency and conflict behavior
+The `pages` and `media` arrays are authoritative complete desired-state lists, not incremental patches. An empty list means that the project currently declares no managed objects of that type.
 
-The adapter stores the last synchronized hash of managed fields. Before updating an existing object it compares the current WordPress state with that hash:
+## Reconciliation semantics
 
-- `report`: report the conflict and leave the manually changed object untouched;
-- `overwrite`: apply the declaration and refresh the stored hash.
+For each declaration, the adapter:
 
-New objects are created once and tagged with project and stable identity metadata. A repeated identical declaration updates neither content nor media unnecessarily.
+1. Creates missing managed media and pages.
+2. Updates existing managed objects to match the declaration, including parent hierarchy and page template.
+3. Skips unchanged objects.
+4. After all desired media/page upserts and parent assignments succeed, permanently deletes stale managed pages and media absent from the declaration.
+5. Leaves all objects without matching project ownership metadata untouched.
 
-Automatic deletion is deliberately unsupported in v1. Objects absent from a later declaration are retained. Media files are written through WordPress upload APIs and registered as Media Attachments.
+Deletion is deliberately deferred until desired-state upserts succeed. If an upsert or parent assignment fails, stale-object deletion is skipped for that request. If deletion itself partially fails, the operation report records the failures; resubmitting the same declaration safely retries reconciliation.
 
-## Partial failure
+The adapter does not use manual-change hashes to protect local edits. Hashes may be retained for detecting unchanged state and avoiding unnecessary writes, but they never override the declaration.
 
-The endpoint returns an operation-level report. Successful earlier operations are not rolled back if a later operation fails. The same declaration can be submitted again: identity lookup makes completed operations safe to revisit. The response distinguishes complete, partial and failed outcomes.
+## Partial failure and idempotency
+
+The endpoint returns an operation-level report. Successful earlier operations are not rolled back if a later operation fails. A repeated declaration is safe: stable identity lookup reuses existing managed objects, unchanged content is skipped, and incomplete operations can be retried.
+
+The response distinguishes complete, partial and failed outcomes. Templix must treat partial/failed synchronization as a workflow failure and must not report a successful browser reload as if synchronization succeeded.
 
 ## Multisite
 
-The request includes `blog_id`. The adapter validates the site, switches into its context, checks capabilities there, performs all lookups and mutations in that context, and restores the original site in a `finally` block. Identity metadata and lookup are site-local.
+The request includes `blog_id`. The adapter validates the site, switches into its context, checks capabilities there, performs lookups and mutations in that context, and restores the original site in a `finally` block. Identity and ownership queries are site-local.
 
 ## Project configuration
 
-Project-specific values belong in the Lusoria package entry point (`package.php`) under `development_sync`. The adapter implementation and its defaults remain in the component. Secrets are currently permitted in the local project configuration by the agreed development-stage decision; do not commit populated credentials.
+Project-specific values belong in Lusoria's `package.php` under `development_sync`: enabled flag, project ID, endpoint, local credentials, blog ID, timeout and declaration path. Do not duplicate project settings in Templix or Theme Core configuration. Do not commit populated credentials.
 
 ## Implementation boundary
 
-This contract and the validated declaration DTO are the first implementation slice. The full Theme Core pipeline exporter, Templix configuration reader/client registration and Development Workflow sequencing, file-watch expansion, integration tests and real WordPress/Multisite acceptance still need implementation and verification. Stage 9 must remain open until those items are complete.
+The declaration DTO and WordPress-side adapter provide the first implementation slice. The complete Theme Core pipeline exporter, Templix workflow registration, relevant-file watcher expansion, debounce/coalescing verification, integration tests and real WordPress/Multisite acceptance remain open. Stage 9 must remain open until those items are complete and tested.

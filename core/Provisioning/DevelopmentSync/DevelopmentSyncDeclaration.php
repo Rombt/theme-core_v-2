@@ -30,7 +30,6 @@ final readonly class DevelopmentSyncDeclaration
     private function __construct(
         public string $projectId,
         public int $blogId,
-        public string $conflictPolicy,
         public array $pages,
         public array $media,
     ) {
@@ -47,7 +46,6 @@ final readonly class DevelopmentSyncDeclaration
 
         $projectId = $data['project_id'] ?? null;
         $blogId = $data['blog_id'] ?? null;
-        $conflictPolicy = $data['conflict_policy'] ?? 'report';
         $pages = $data['pages'] ?? [];
         $media = $data['media'] ?? [];
 
@@ -56,9 +54,6 @@ final readonly class DevelopmentSyncDeclaration
         }
         if (!is_int($blogId) || $blogId < 1) {
             throw new InvalidArgumentException('Development Sync blog_id must be a positive integer.');
-        }
-        if (!in_array($conflictPolicy, ['report', 'overwrite'], true)) {
-            throw new InvalidArgumentException('Development Sync conflict_policy must be report or overwrite.');
         }
         if (!is_array($pages) || !array_is_list($pages)) {
             throw new InvalidArgumentException('Development Sync pages must be a list.');
@@ -70,7 +65,7 @@ final readonly class DevelopmentSyncDeclaration
         self::validatePages($pages);
         self::validateMedia($media);
 
-        return new self($projectId, $blogId, $conflictPolicy, $pages, $media);
+        return new self($projectId, $blogId, $pages, $media);
     }
 
     /**
@@ -85,7 +80,6 @@ final readonly class DevelopmentSyncDeclaration
             'format_version' => self::FORMAT_VERSION,
             'project_id' => $this->projectId,
             'blog_id' => $this->blogId,
-            'conflict_policy' => $this->conflictPolicy,
             'pages' => $this->pages,
             'media' => $this->media,
         ];

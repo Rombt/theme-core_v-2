@@ -12,10 +12,18 @@ Authenticate using WordPress REST API Application Passwords. The authenticated a
 
 ## Request
 
-The request body is the version 1 declaration described in `_info/CONTENT DATA/DEVELOPMENT CONTENT SYNCHRONIZATION CONTRACT.md`. Media files are sent as base64-encoded bytes; page content can refer to them with `{{media:stable-media-id}}`.
+The request body is the complete version 1 desired-state declaration described in `_info/CONTENT DATA/DEVELOPMENT CONTENT SYNCHRONIZATION CONTRACT.md`. The `pages` and `media` arrays are authoritative lists of all objects managed by the project and target site. Media files are base64 encoded; page content can refer to them with `{{media:stable-media-id}}`.
 
-## Policies
+## Reconciliation policy
 
-The default conflict behavior is report-and-preserve. For local development only, a caller may set the request's optional `conflict_policy` to `overwrite`; any other value falls back to `report`. Objects absent from a declaration are not deleted. The response reports each operation and may return HTTP 207 for partial failures.
+The configuration package is the only source of truth for managed objects:
 
-The plugin scopes stable identity metadata to project and current blog. It uses WordPress APIs for posts, attachments and uploads. It does not call OCDI and does not run inside the Theme Core compiler.
+- existing managed pages and media are overwritten to match the declaration, including manual changes;
+- managed pages and attachments absent from the declaration are permanently deleted;
+- deletion starts only after all desired media/page updates and page-parent assignments succeed;
+- objects without matching project ownership metadata are never selected for update or deletion;
+- repeating the same declaration is safe.
+
+There is no conflict policy. The adapter reports every create, update, skip and delete operation. A partial failure can be retried by submitting the same declaration again.
+
+The plugin scopes stable identity metadata by project and current blog. It uses native WordPress APIs for posts, attachments and uploads. It does not call OCDI and does not run inside the Theme Core compiler.
