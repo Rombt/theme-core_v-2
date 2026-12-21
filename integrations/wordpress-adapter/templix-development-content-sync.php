@@ -120,9 +120,6 @@ final class DevelopmentContentSync
         if (!is_int($data['blog_id'] ?? null) || $data['blog_id'] < 1) {
             return new WP_Error('templix_blog_id', 'blog_id must be a positive integer.', ['status' => 422]);
         }
-        if (isset($data['conflict_policy']) && !in_array($data['conflict_policy'], ['report', 'overwrite'], true)) {
-            return new WP_Error('templix_conflict_policy', 'conflict_policy must be report or overwrite.', ['status' => 422]);
-        }
         foreach (['pages', 'media'] as $key) {
             if (!is_array($data[$key] ?? null) || !array_is_list($data[$key])) {
                 return new WP_Error('templix_invalid_list', sprintf('%s must be a JSON list.', $key), ['status' => 422]);
@@ -192,7 +189,7 @@ final class DevelopmentContentSync
         $mediaUrls = [];
 
         foreach ($declaration['media'] as $media) {
-            $result = self::upsertMedia($declaration['project_id'], $media, $declaration['conflict_policy'] ?? 'report');
+            $result = self::upsertMedia($declaration['project_id'], $media);
             self::record($report, 'media', $media['id'], $result);
             if (isset($result['url'])) {
                 $mediaUrls[$media['id']] = $result['url'];
@@ -207,7 +204,7 @@ final class DevelopmentContentSync
                 self::record($report, 'page', $page['id'], ['status' => 'failed', 'message' => $content->get_error_message()]);
                 continue;
             }
-            $result = self::upsertPage($declaration['project_id'], $page, $content, $declaration['conflict_policy'] ?? 'report');
+            $result = self::upsertPage($declaration['project_id'], $page, $content);
             self::record($report, 'page', $page['id'], $result);
             if (isset($result['post_id']) && in_array($result['status'] ?? null, ['success', 'skipped'], true)) {
                 $pageIds[$page['id']] = $result['post_id'];
@@ -216,15 +213,15 @@ final class DevelopmentContentSync
         }
 
         foreach ($pendingParents as $identity => $parentIdentity) {
-            if ($parentIdentity === null || !isset($pageIds[$identity])) {
+            if (!isset($pageIds[$identity])) {
                 continue;
             }
-            if (!isset($pageIds[$parentIdentity])) {
+            if ($parentIdentity !== null && !isset($pageIds[$parentIdentity])) {
                 self::record($report, 'page_parent', $identity, ['status' => 'failed', 'message' => sprintf('Parent page identity "%s" is not present in this declaration.', $parentIdentity)]);
                 continue;
             }
             $postId = $pageIds[$identity];
-            $parentId = $pageIds[$parentIdentity];
+            $parentId = $parentIdentity === null ? 0 : $pageIds[$parentIdentity];
             if ((int) get_post_field('post_parent', $postId) !== $parentId) {
                 $updated = wp_update_post(['ID' => $postId, 'post_parent' => $parentId], true);
                 if (is_wp_error($updated)) {
@@ -239,13 +236,20 @@ final class DevelopmentContentSync
             }
         }
 
+        // Do not delete stale objects until every desired upsert and parent
+        // assignment has succeeded. A failed request can then be retried safely.
+        if ($report['failed'] === 0 && $report['conflicts'] === 0) {
+            self::deleteStaleManagedObjects('page', $declaration['project_id'], array_column($declaration['pages'], 'id'), $report);
+            self::deleteStaleManagedObjects('attachment', $declaration['project_id'], array_column($declaration['media'], 'id'), $report);
+        }
+
         return $report;
     }
 
     /** @param array<string,mixed> $media
      *  @return array<string,mixed>
      */
-    private static function upsertMedia(string $projectId, array $media, string $conflictPolicy): array
+    private static function upsertMedia(string $projectId, array $media): array
     {
         $bytes = base64_decode($media['content_base64'], true);
         if ($bytes === false) {
@@ -260,12 +264,6 @@ final class DevelopmentContentSync
         $actualManagedHash = $attachmentId && is_string($existingHash)
             ? self::mediaManagedHash($attachmentId, $existingHash)
             : null;
-
-        if ($attachmentId && is_string($storedHash) && $storedHash !== '' && $actualManagedHash !== $storedHash && $actualManagedHash !== $expectedManagedHash) {
-            if ($conflictPolicy !== 'overwrite') {
-                return ['status' => 'conflict', 'message' => 'Managed media file or metadata was modified outside Development Content Sync.', 'attachment_id' => $attachmentId];
-            }
-        }
 
         if ($attachmentId && $existingHash === $expectedHash) {
             self::updateMediaMetadata($attachmentId, $media);
@@ -382,7 +380,7 @@ final class DevelopmentContentSync
     /** @param array<string,mixed> $page
      *  @return array<string,mixed>
      */
-    private static function upsertPage(string $projectId, array $page, string $content, string $conflictPolicy): array
+    private static function upsertPage(string $projectId, array $page, string $content): array
     {
         $identity = $page['id'];
         $postId = self::findManagedObject('page', $projectId, $identity);
@@ -400,12 +398,6 @@ final class DevelopmentContentSync
                 return ['status' => 'failed', 'message' => 'Managed page could not be loaded.'];
             }
             $currentTemplate = (string) get_post_meta($postId, '_wp_page_template', true);
-            $actualHash = self::pageHash($post, $currentTemplate);
-            if (is_string($storedHash) && $storedHash !== '' && $actualHash !== $storedHash) {
-                if ($conflictPolicy !== 'overwrite') {
-                    return ['status' => 'conflict', 'message' => 'Managed page fields were modified manually.', 'post_id' => $postId];
-                }
-            }
             if (
                 $post->post_title === $expected['post_title']
                 && $post->post_content === $expected['post_content']
@@ -437,6 +429,54 @@ final class DevelopmentContentSync
         }
 
         return ['status' => 'success', 'post_id' => $savedId];
+    }
+
+    /**
+     * Delete only objects carrying this project's ownership metadata.
+     * The query is scoped by post type and project ID in the current blog.
+     *
+     * @param list<string> $desiredIdentities
+     * @param array<string,mixed> $report
+     */
+    private static function deleteStaleManagedObjects(string $postType, string $projectId, array $desiredIdentities, array &$report): void
+    {
+        $desired = array_fill_keys($desiredIdentities, true);
+        $managedIds = get_posts([
+            'post_type' => $postType,
+            'post_status' => 'any',
+            'numberposts' => -1,
+            'fields' => 'ids',
+            'meta_query' => [
+                'relation' => 'AND',
+                ['key' => self::PROJECT_META, 'value' => $projectId],
+            ],
+        ]);
+
+        foreach ($managedIds as $managedId) {
+            $managedId = (int) $managedId;
+            $identity = get_post_meta($managedId, self::IDENTITY_META, true);
+            if (!is_string($identity) || $identity === '' || isset($desired[$identity])) {
+                continue;
+            }
+
+            $deleted = $postType === 'attachment'
+                ? wp_delete_attachment($managedId, true)
+                : wp_delete_post($managedId, true);
+
+            if ($deleted === false || $deleted === null) {
+                self::record($report, 'delete_' . $postType, $identity, [
+                    'status' => 'failed',
+                    'message' => sprintf('Unable to delete stale managed %s (ID %d).', $postType, $managedId),
+                    'native_id' => $managedId,
+                ]);
+                continue;
+            }
+
+            self::record($report, 'delete_' . $postType, $identity, [
+                'status' => 'success',
+                'native_id' => $managedId,
+            ]);
+        }
     }
 
     private static function mapPageStatus(string $status): string
@@ -479,12 +519,20 @@ final class DevelopmentContentSync
     /** @return string|WP_Error */
     private static function resolveMediaReferences(string $content, array $mediaUrls): string|WP_Error
     {
-        return preg_replace_callback('/\{\{media:([a-zA-Z0-9._:-]{1,191})\}\}/', static function (array $matches) use ($mediaUrls): string {
+        $missingIdentity = null;
+        $resolved = preg_replace_callback('/\\{\\{media:([a-zA-Z0-9._:-]{1,191})\\}\\}/', static function (array $matches) use ($mediaUrls, &$missingIdentity): string {
             if (!isset($mediaUrls[$matches[1]])) {
-                return '';
+                $missingIdentity = $matches[1];
+                return $matches[0];
             }
             return esc_url_raw($mediaUrls[$matches[1]]);
-        }, $content) ?? new WP_Error('templix_media_reference', 'Unable to resolve media references.');
+        }, $content);
+
+        if ($missingIdentity !== null) {
+            return new WP_Error('templix_media_reference_missing', sprintf('Media identity "%s" is missing or failed to synchronize.', $missingIdentity));
+        }
+
+        return $resolved ?? new WP_Error('templix_media_reference', 'Unable to resolve media references.');
     }
 
     /** @param array<string,mixed> $report
