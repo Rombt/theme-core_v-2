@@ -744,7 +744,7 @@ WordPress через One Click Demo Import (OCDI).
     2 skipped, без failures и errors; диагностических записей нет,
     Build Status — success. Ручная E2E-проверка на реальном WordPress
     остаётся частью критериев завершения.
-15. Актуализируются архитектурные контракты, package README,
+14. Актуализируются архитектурные контракты, package README,
     пользовательская инструкция импорта и этот план.
 
 
