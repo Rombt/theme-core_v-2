@@ -203,6 +203,38 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
         (new DevelopmentSyncDeclarationExporter())->export($contentPackage, $provisioningPackage, 'sample-project', 1);
     }
 
+
+    public function testRejectsMediaWhenDeclaredMimeTypeDoesNotMatchFileBytes(): void
+    {
+        $contentPackage = new ContentConfigurationPackage(
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-content'],
+            new DomainCollection(),
+            new ContentObjectCollection([
+                new ContentObject('hero-image', 'media', [
+                    'file' => 'resources/media/hero.png',
+                    'file_name' => 'hero.jpg',
+                    'mime_type' => 'image/jpeg',
+                ], []),
+            ]),
+        );
+        $definitions = new ProvisioningDefinitionsConfiguration(['pages' => []]);
+        $provisioningPackage = new ProvisioningConfigurationPackage(
+            new ProvisioningPackageId('sample-site'),
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-site'],
+            new DomainCollection([
+                new ConfigurationDomain(new DomainId('provisioning-definitions'), $definitions),
+            ]),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('declares MIME type');
+        (new DevelopmentSyncDeclarationExporter())->export($contentPackage, $provisioningPackage, 'sample-project', 1);
+    }
+
     public function testRejectsMismatchedContentPackage(): void
     {
         $contentPackage = new ContentConfigurationPackage(
