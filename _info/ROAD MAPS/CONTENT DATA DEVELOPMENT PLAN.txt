@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–7 ВЫПОЛНЕНЫ И ЗАКРЫТЫ; ЭТАП 8 В РАБОТЕ
+Статус: ЭТАПЫ 1–8 ВЫПОЛНЕНЫ И ЗАКРЫТЫ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/wordpress-demo-import-package
 
@@ -247,8 +247,7 @@ EntitiesValidator не содержит законченной валидаци�
 6. Не добавлять в Page slug, URL, status, author, published_at,
    template, layout, SEO и другие CMS-specific или не согласованные
    свойства.
-7. Не вводить отдельные глобальные реестры Field Definitions
-   или Relationships.
+7. Не вводить отдельные глобальные реестры Field Definitions   или Relationships.
 8. Реализовать стандартные Field Types string и formatted_content.
 9. Проверить тестами конфигурацию Page, типы полей, ограничения
    и связи.
@@ -497,7 +496,6 @@ WP_Post и не записывает _wp_page_template. Запись метад�
 разрешение WP_Post.ID для parent, импорт HTML и Provisioning
 остаются внешними задачами. Content-to-Composition Mapping остаётся
 отдельным механизмом.
-
 После включения обязательного ValidateContentPlatformMappingsStage
 в оба интеграционных сценария выявилось различие порядка ключей
 в результатах templateIdentifiers(). Порядок ключей не является
@@ -639,7 +637,7 @@ PHPUnit Этап 7 выполнен и закрыт.
 Отдельная задача по настраиваемому пути каталога Demo Content,
 перечисленная выше, остаётся вне объёма Этапа 7 и не выполнена.
 
-ЭТАП 8. WORDPRESS DEMO CONTENT PACKAGE ДЛЯ ONE CLICK DEMO IMPORT — В РАБОТЕ
+ЭТАП 8. WORDPRESS DEMO CONTENT PACKAGE ДЛЯ ONE CLICK DEMO IMPORT — ВЫПОЛНЕН И ЗАКРЫТ
 
 Цель:
 
@@ -747,7 +745,6 @@ WordPress через One Click Demo Import (OCDI).
 14. Актуализируются архитектурные контракты, package README,
     пользовательская инструкция импорта и этот план.
 
-
 Ожидаемый результат:
 
 - WordPress Platform Provider генерирует валидный WXR и необходимые
@@ -777,12 +774,21 @@ demo-пакета, OCDI integration и Pipeline wiring внесена в код 
 Старый Provisioning CMS-operation engine и CLI удалены; package discovery,
 loader и validation сохранены.
 
-Этап остаётся В РАБОТЕ до завершения ручной проверки сгенерированного
-пакета на реальной WordPress установке, а также повторного и частичного
-импорта. Полный PHPUnit выполнен пользователем 21.12.2026: 259 тестов,
-668 assertions, 2 skipped, без failures и errors; Build Status — success.
-Результаты оставшихся ручных проверок должны быть подтверждены пользователем;
-только после этого Stage 8 может быть закрыт.
+Этап выполнен и закрыт. Сгенерированный пакет проверен на реальной
+установке WordPress; импорт через OCDI выполнен. Повторный импорт также
+проверен: OCDI сформировал лог загрузки файлов импорта с сообщением об
+успешной загрузке; после повторного импорта новых изображений в uploads
+не появилось.
+
+Проверка частичного импорта отложена до расширения демонстрационного
+контента: при текущем составе (одна страница и одно изображение) этот
+сценарий не даёт достаточной проверки восстановления после сбоя.
+Отложенная проверка не блокирует закрытие Этапа 8 и может быть выполнена
+позже, когда объём демонстрационного контента станет достаточным.
+
+Полный PHPUnit выполнен пользователем 21.12.2026: 259 тестов,
+668 assertions, 2 skipped, без failures и errors; диагностических
+записей нет, Build Status — success.
 
 ЭТАП 9. DEVELOPMENT CONTENT SYNCHRONIZATION — ЗАПЛАНИРОВАН
 
@@ -997,321 +1003,3 @@ Import этапа 8. OCDI остаётся механизмом первонач
 Документация обновляется вместе с соответствующими архитектурными
 решениями и реализацией. Не следует заранее описывать как утверждённые
 контракты, которые ещё не согласованы.
-
-В зависимости от этапа необходимо актуализировать:
-
-- _info/DATA ARCHITECTURE MODEL/content-data .txt
-  Базовая модель Content Data, Content Configuration Package,
-  Content Model Definition, Demo Content и платформенная независимость.
-
-- _info/DATA ARCHITECTURE MODEL/composition-data .txt
-  Граница Composition, назначение композиции странице и
-  Content-to-Composition Mapping.
-
-- _info/DATA ARCHITECTURE MODEL/provisioning-data .txt
-  Декларации начального состояния, ссылки на Content Data,
-  назначение композиций и граница внешнего исполнения.
-
-- _info/CONTENT DATA/CONTENT PACKAGE AND DEMO CONTENT MANAGEMENT CONCEPT.txt
-  Уточнение концепции по мере утверждения технических контрактов.
-
-- _info/CORE/MODULES/CORE SERVICES MODULE/CONCEPTUAL CONFIGURATION MODEL/
-  theme-configuration v2.1.0 .txt
-  Ссылка на Content Configuration Package, его разрешение
-  и взаимодействие с Theme Configuration Package.
-
-- _info/CORE/ARCHITECTURAL ORGANIZATION MODEL .txt
-  Распределение ответственности между Configuration, Content Data,
-  Composition, Platform Provider и внешним исполнением.
-
-- Документацию Theme Definition / Theme IR и Compiler Pipeline
-  в части фактически согласованных изменений.
-
-- Документацию Platform Provider и соответствующей CMS-specific
-  реализации.
-
-- Документацию Provisioning и Demo Content Import после определения
-  их отдельных контрактов и владельцев.
-
-Любые изменения должны сохранять согласованность с Architectural
-Constitution и актуальными контрактами целевой платформы.
-
-======================================================================
-8. ТРЕБОВАНИЯ К РЕАЛИЗАЦИИ И ПРОВЕРКЕ
-======================================================================
-
-Для каждого реализуемого этапа обязательны:
-
-- предварительное согласование архитектурных решений;
-- анализ существующего кода перед добавлением новых механизмов;
-- соблюдение границ модулей и зависимостей;
-- использование существующих Configuration Domains там,
-  где это соответствует ответственности;
-- отсутствие CMS-specific зависимостей в универсальных контрактах;
-- детерминированная обработка одинаковых входных данных;
-- модульные тесты моделей, валидаторов и resolvers;
-- контрактные тесты взаимодействия доменов;
-- интеграционные тесты затронутых частей Pipeline и Platform Provider;
-- проверка существующих тестов на регрессии;
-- обновление документации и фиксация результата в Git.
-
-Незавершённые или не согласованные возможности должны быть явно
-обозначены как таковые. Нельзя описывать планируемую функциональность
-как уже реализованную.
-
-======================================================================
-9. ТЕКУЩАЯ ТОЧКА РАБОТЫ
-======================================================================
-
-Этапы 1–7 плана выполнены и закрыты. Этап 8 остаётся в работе до завершения ручных проверок повторного и частичного импорта. Полный PHPUnit подтверждён пользователем 21.12.2026: 259 тестов, 668 assertions, 2 skipped, без failures и errors; диагностических записей нет, Build Status — success.
-
-Статус Этапа 1 — ВЫПОЛНЕН.
-Статус Этапа 2 — ВЫПОЛНЕН.
-Статус Этапа 3 — ВЫПОЛНЕН.
-Статус Этапа 4 — ВЫПОЛНЕН.
-Статус Этапа 5 — ВЫПОЛНЕН.
-Статус Этапа 6 — ВЫПОЛНЕН И ЗАКРЫТ.
-Статус Этапа 7 — ВЫПОЛНЕН И ЗАКРЫТ.
-Статус Этапа 8 — В РАБОТЕ; базовый импорт через OCDI на реальном WordPress подтверждён пользователем, полный PHPUnit пройден; повторный и частичный импорт ещё требуют ручной проверки.
-Статус Этапа 9 — ЗАПЛАНИРОВАН; Development Content Synchronization во время Templix dev.
-Статус Этапа 10 — ОТЛОЖЕН; расширение Demo Import на другие платформы и ресурсы.
-
-Этап 1 сформировал минимальную универсальную модель Content Data,
-контракты Content Configuration Package, Content Model, Field Types,
-Relationships и Platform Extensions, а также механизм загрузки
-и междоменной проверки конфигурации.
-
-В рамках Этапа 2 реализовано:
-
-- ContentModelConfiguration с коллекцией content_types;
-- ContentModelValidator для проверки Content Types, Field Definitions
-  и Relationship Definitions;
-- Page как первый Content Type с ID page;
-- Field Definition title типа string, обязательное поле;
-- Field Definition content типа formatted_content, необязательное поле;
-- Relationship parent с source_type=page, target_type=page,
-  cardinality=many-to-one и required=false;
-- FieldTypeRegistry со стандартными реализациями string
-  и formatted_content;
-- проверка непустого строкового значения для string;
-- проверка синтаксиса относительного POSIX-пути к HTML-файлу
-  для formatted_content;
-- проверка ссылок Platform Extensions на существующие Content Types,
-  Fields и Relationships, включая квалифицированные идентификаторы
-  Relationships вида page.parent;
-- тесты конфигурации Page, Field Types, Relationships
-  и Platform Extensions;
-- актуализация реализационных контрактов Content Data.
-
-Локальная проверка после изменений Этапа 2 выполнена пользователем
-17.12.2026. Результаты:
-
-- tests/Unit/ContentData — 15 тестов, 28 assertions, OK;
-- tests/Unit/ThemeConfiguration/Domains/ContentModel — 4 теста,
-  4 assertions, OK;
-- tests/Unit/ThemeConfiguration/Domains/PlatformExtensions —
-  4 теста, 6 assertions, OK;
-- полный tests/Unit — 173 теста, 360 assertions, OK;
-  один тест пропущен (Skipped: 1).
-
-Ошибок PHPUnit нет. Один пропущенный тест зафиксирован как результат
-проверки и не препятствует закрытию Этапа 2.
-
-На основании реализации, актуализации документации и подтверждённых
-пользователем результатов тестирования Этап 2 закрыт.
-
-Граница выполненной работы:
-
-Этап 2 реализует конфигурационную модель Content Type Page и
-синтаксическую проверку определения типа formatted_content.
-Он не реализует экземпляры Content Objects, хранение значений полей,
-чтение HTML-ресурсов и применение build.strict при обработке
-конкретных объектов. Эти задачи относятся к Этапу 3.
-
-Этап 3 реализован и закрыт на основании реализации, актуализации
-документации и подтверждённого пользователем результата полного PHPUnit.
-
-Результат проверки 18.12.2026:
-
-- 209 тестов, 486 assertions — OK;
-- ошибок PHPUnit нет;
-- PHP warnings отсутствуют;
-- диагностический отчёт не содержит diagnostic entries;
-- Build Status: success.
-
-В ходе проверки были устранены предупреждения Windows при очистке
-временного каталога после теста directory symlink. Итоговый повторный
-запуск полного PHPUnit прошёл без предупреждений.
-
-Этап 4 реализован, проверен полным PHPUnit-набором и закрыт.
-Подтверждённый результат проверки: 218 tests, 504 assertions; PHP
-warnings и diagnostic entries отсутствовали.
-
-======================================================================
-10. КЛЮЧЕВОЙ ПРИНЦИП
-======================================================================
-
-Content Data развивается от конкретных потребностей проекта,
-но каждая добавляемая возможность проектируется как часть
-единой расширяемой архитектуры.
-
-Минимальная реализация не должна быть временной моделью,
-которую потребуется заменить при добавлении новых Content Types.
-
-Расширять существующую модель предпочтительнее, чем создавать
-параллельные механизмы для страниц, записей, товаров и других
-видов контента.
-
-Концептуальная граница остаётся неизменной:
-
-    Content Data
-        описывает, ЧТО является содержимым и какие данные оно имеет.
-
-    Composition
-        описывает, КАК организована структура представления.
-
-    Content-to-Composition Mapping
-        определяет, КАК данные передаются в структуру представления.
-
-    Platform Provider
-        определяет, КАК универсальная модель поддерживается
-        конкретной целевой CMS.
-
-    Provisioning Definitions
-        описывают декларативные требования к начальному состоянию,
-        если они нужны конкретному сценарию.
-
-    Platform Provider
-        преобразует универсальные Content Data и платформенные
-        mappings в пакет, пригодный для импорта целевой CMS.
-
-    Demo Content Import
-        выполняется в целевой CMS её нативным механизмом или
-        выбранным плагином импорта; это не задача Compiler Pipeline
-        и не собственный CMS-operation engine Theme Core v2.
-
-
-======================================================================
-11. РЕЗУЛЬТАТ РЕАЛИЗАЦИИ ЭТАПА 4 (ПРОВЕРЕН)
-======================================================================
-
-Добавлены:
-
-- Configuration Domain page-composition-assignments с Content Package ID
-  и назначениями object_id -> Composition ID;
-- Configuration Domain content-composition-mappings с областью действия
-  Content Package ID + Content Type ID + Composition ID;
-- Node Input Definitions: type, required, nullable, default;
-- передача Node Input Contracts из Theme Configuration в Theme Components;
-- ContentCompositionMappingResolver, использующий существующий
-  TemplateTreeBuilder и итоговое дерево после Slot overrides;
-- самостоятельный результат разрешения и DiagnosticEntry для ошибок;
-- защита TemplateTreeBuilder от циклических Composition references;
-- тесты Node Inputs, Assignment, Mapping, Mapping Resolver и циклов.
-
-Для регистрации новых доменов ContentCompositionDomainRegistryFactory
-расширяет существующий DomainRegistry. Полученный реестр передаётся
-PackageLoader. Новая система загрузки доменов не создаётся.
-
-Этап 4 завершён и проверен полным PHPUnit-набором:
-218 tests, 504 assertions, без PHP warnings и diagnostic entries.
-Полная интеграция результата в Theme IR и Compiler Pipeline выполнена
-в рамках Этапа 5; её результат и проверка описаны ниже.
-
-
-----------------------------------------------------------------------
-ЭТАП 5. ИНТЕГРАЦИЯ CONTENT DATA В COMPILER PIPELINE — ВЫПОЛНЕН
-----------------------------------------------------------------------
-
-Внесена первичная интеграция Content Configuration Package в
-Compiler Pipeline:
-
-- content.packages_path добавлен в конфигурацию и нормализуется
-  относительно project root;
-- content_package из page-composition-assignments остаётся единственной
-  ссылкой на Content Package;
-- введён обязательный format_version = 1;
-- пакет обнаруживается по ID, загружается отдельным loader и проходит
-  валидацию Content Model и Demo Content;
-- strict mode берётся из Theme Package build.strict;
-- диагностика Content Objects передаётся в общий DiagnosticsService;
-- Content-to-Composition Mapping разрешается после построения Theme
-  Components через существующий TemplateTreeBuilder;
-- результаты передаются в Theme IR как concept content.pages;
-- object_id обрабатываются в лексикографическом порядке;
-- импорт и изменение объектов работающей CMS не выполняются.
-
-Статус: реализация завершена; этап проверен полным PHPUnit-набором
-и закрыт на основании подтверждённого пользователем результата.
-
-
-======================================================================
-6. STAGE 5 — PIPELINE VERIFICATION AND REGRESSION COVERAGE
-======================================================================
-
-Интеграция Content Data в Compiler Pipeline реализована и проверена.
-Stage 5 закрыт после полного PHPUnit-набора и анализа диагностического
-отчёта; результат проверки подтверждён пользователем.
-
-Обязательные Pipeline invariants:
-
-1. Если Theme Package содержит page-composition-assignments,
-   Content Package должен быть разрешён и загружен. Отсутствие пакета
-   является ошибкой сборки.
-2. Если Assignment Domain отсутствует, Content Data integration
-   необязательна и соответствующие stages могут пропускать работу.
-3. Если Assignment Domain присутствует, Content Composition Mappings
-   Domain также обязателен.
-4. ResolveContentPagesStage обязан завершить работу ошибкой, если
-   обязательный Content Package, Theme Components, Nodes или
-   Compositions недоступны.
-5. Успешное разрешение сохраняет ContentPagesThemeConcept в Build
-   Session, включая результат для каждого Assignment.
-6. BuildThemeIrStage обязан отклонить отсутствие Content Pages
-   Theme Concept, если Assignment Domain присутствует.
-7. При успешной интеграции Theme IR содержит concept content.pages
-   с фактическими результатами разрешения.
-8. Для темы без Assignments Theme IR не должен содержать content.pages.
-9. Content Package или Content Pages Theme Concept без Assignment
-   Domain является несогласованным состоянием.
-10. Ошибки, препятствующие построению архитектурной модели, приводят
-    к failed build независимо от strict mode.
-
-Тестовые уровни:
-
-- Unit: обязательность ресурсов между stages, обработка отсутствующих
-  доменов, успешное разрешение, передача данных в Theme IR.
-- Integration: реальные tc2-demo-content и конфигурации Assignments /
-  Mappings из tc2-test; каждая страница должна разрешаться в назначенную
-  ей Composition (page-index для home и page-about для about) с
-  независимыми Node Input values; Pipeline должен выполнять
-  ValidateContentPlatformMappingsStage после построения Theme Components
-  и до ResolveContentPagesStage. Сравнение templateIdentifiers() не
-  должно зависеть от порядка обхода назначений.
-- Pipeline/E2E: фактический порядок stages, состояние Build Session,
-  содержимое Theme IR, ошибки сборки и отсутствие Demo Content
-  в выходных артефактах.
-
-Регрессионная команда:
-
-    vendor/bin/phpunit --display-warnings
-
-Результат полного запуска PHPUnit 18.12.2026 после исправления
-порядка ключей в интеграционных assertions:
-
-- 245 тестов, 621 assertions — OK;
-- failures и errors отсутствуют;
-- Diagnostic Report: 2 WARNING, 0 ERROR, 0 CRITICAL;
-- Build Status: completed_with_warnings.
-
-Предупреждения относятся к отсутствующим CSS/JS fixture-файлам
-в тестовой теме tc2-test (main-style.css и main-scripts.js).
-Они не являются ошибками PHPUnit и не блокируют завершение
-интеграции Content Data в Compiler Pipeline.
-
-Все обязательные Pipeline invariants и сценарии интеграции закреплены
-регрессионными тестами, включая передачу Content Pages в Theme IR,
-обработку несогласованных состояний, диагностику ошибок и отсутствие
-Demo Content в выходных артефактах.
-
-Этап 5 — ВЫПОЛНЕН И ЗАКРЫТ.
