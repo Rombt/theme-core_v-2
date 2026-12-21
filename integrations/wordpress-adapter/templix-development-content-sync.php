@@ -70,7 +70,20 @@ final class DevelopmentContentSync
                 return new WP_Error('templix_forbidden', 'The authenticated user must have manage_options on the target site.', ['status' => 403]);
             }
 
-            $result = self::applyDeclaration($declaration);
+            $lockName = '_templix_sync_lock_' . md5($declaration['project_id']);
+            $lockToken = wp_generate_uuid4();
+            if (!add_option($lockName, $lockToken, '', false)) {
+                return new WP_Error('templix_sync_locked', 'A synchronization for this project is already running on this site.', ['status' => 409]);
+            }
+
+            try {
+                $result = self::applyDeclaration($declaration);
+            } finally {
+                if (get_option($lockName) === $lockToken) {
+                    delete_option($lockName);
+                }
+            }
+
             $status = ($result['failed'] + $result['conflicts']) > 0
                 ? ($result['succeeded'] > 0 || $result['skipped'] > 0 ? 'partial' : 'failed')
                 : 'complete';
