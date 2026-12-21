@@ -101,9 +101,11 @@ ID order. Pages may reference declared Media Objects through
 `{{media:STABLE_MEDIA_ID}}`; undeclared references fail export. Theme Assets
 are never implicitly treated as managed WordPress Media Attachments.
 
-This Media Content Object model feeds Development Content Sync. The initial
-OCDI import continues to use registered Theme Image Assets; it is a separate
-import path and does not implicitly import these Media Content Objects.
+This Media Content Object model feeds Development Content Sync. The initial OCDI import also resolves explicit `{{media:ID}}` references in
+image `src` attributes. It packages the referenced Media files as theme
+artifacts under `ocdi/media/` and writes those theme-local URLs into WXR.
+Theme Assets remain a separate resource category and are never implicitly
+converted into Content Media Objects.
 
 Page-to-Composition Assignment is not implicitly mapped to a WordPress
 Page Template. An explicit platform mapping is required before exporting

@@ -995,9 +995,14 @@ Content Synchronization отвечает за последующие измен�
   traversal/symlinks, exporter проверяет реальный MIME и передаёт bytes как
   Base64. `{{media:ID}}` references проверяются на наличие декларации.
 - DevelopmentSyncDeclaration валидирует Base64, MIME type и расширение файла.
+- WordPressDemoContentPackageGenerator разрешает Media references для OCDI
+  WXR, а WordPressDemoContentArtifactGenerator добавляет исходные файлы в
+  generated theme artifacts; WXR сохраняет alt, caption и description.
 - Lusoria объявляет `about-hero` как отдельный Media Object с файлом внутри
-  Content Package. OCDI initial import продолжает использовать Theme Asset
-  reference; эти два механизма намеренно разделены.
+  Content Package. OCDI generator разрешает `{{media:ID}}` в `<img src>`,
+  добавляет файл как artifact под `ocdi/media/` и включает его в WXR; Dev Sync
+  экспортирует те же исходные bytes через декларацию. Theme Assets остаются
+  отдельной категорией ресурсов.
 - Temforge поддерживает integration-only Watch groups (`integration: true`,
   `operations: []`) для передачи Content/Provisioning изменений в Templix
   без запуска несвязанных build operations; в Lusoria добавлена такая группа.
