@@ -78,6 +78,12 @@ final class DevelopmentContentSync
 
             try {
                 $result = self::applyDeclaration($declaration);
+            } catch (\\Throwable $exception) {
+                return new WP_Error(
+                    'templix_sync_unexpected_failure',
+                    'Development Content Sync stopped after an unexpected error: ' . $exception->getMessage(),
+                    ['status' => 500],
+                );
             } finally {
                 if (get_option($lockName) === $lockToken) {
                     delete_option($lockName);
@@ -164,6 +170,14 @@ final class DevelopmentContentSync
                 return new WP_Error('templix_invalid_media_identity', sprintf('media[%d].id is invalid or duplicated.', $index), ['status' => 422]);
             }
             $mediaIds[$media['id']] = true;
+            if ($media['file_name'] === '') {
+                return new WP_Error('templix_invalid_media', sprintf('media[%d].file_name must not be empty.', $index), ['status' => 422]);
+            }
+            foreach (['title', 'alt', 'caption', 'description'] as $field) {
+                if (array_key_exists($field, $media) && !is_string($media[$field])) {
+                    return new WP_Error('templix_invalid_media', sprintf('media[%d].%s must be a string.', $index, $field), ['status' => 422]);
+                }
+            }
             if (!in_array($media['mime_type'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
                 return new WP_Error('templix_unsupported_media_type', sprintf('media[%d].mime_type is not supported.', $index), ['status' => 422]);
             }
