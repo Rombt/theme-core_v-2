@@ -337,6 +337,13 @@ final readonly class WordPressDemoContentPackageGenerator
      * @param array<string, int> $attachmentIds
      * @param array<string, array{id:int,path:string,mime_type:string,title:string}> $attachments
      */
+    /**
+     * @param array<string, array{source:string,destination:string,mime_type:string,title:string}> $assetMap
+     * @param array<string, array{source:string,destination:string,mime_type:string,title:string,alt:string,caption:string,description:string}> $mediaMap
+     * @param array<string, int> $attachmentIds
+     * @param array<string, array{id:int,path:string,mime_type:string,title:string,alt:string,caption:string,description:string}> $attachments
+     * @param array<string, array{id:string,path:string,content:string}> $mediaFiles
+     */
     private function rewriteImageReferences(
         string $html,
         array $assetMap,
