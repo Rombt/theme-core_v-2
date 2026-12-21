@@ -790,7 +790,7 @@ loader и validation сохранены.
 668 assertions, 2 skipped, без failures и errors; диагностических
 записей нет, Build Status — success.
 
-ЭТАП 9. DEVELOPMENT CONTENT SYNCHRONIZATION — ЗАПЛАНИРОВАН
+ЭТАП 9. DEVELOPMENT CONTENT SYNCHRONIZATION — В РАБОТЕ
 
 Цель:
 
@@ -832,10 +832,12 @@ Import этапа 8. OCDI остаётся механизмом первонач
    WordPress и способ её хранения. Native WordPress IDs используются
    как платформенные идентификаторы и не заменяют стабильные IDs
    Content Object / Provisioning Definition.
-4. Определить WordPress-side adapter и поддерживаемый канал запуска
-   из Templix. Сравнить WP-CLI и защищённый HTTP/API механизм с учётом
-   локального Development Workflow, доступности WordPress и требований
-   безопасности. Конкретный транспорт не считать заранее утверждённым.
+4. WordPress-side adapter реализуется как отдельный WordPress plugin.
+   Утверждён транспорт WordPress REST API: POST
+   /wp-json/templix-sync/v1/synchronize. Аутентификация делегируется
+   WordPress REST API; для локальной разработки используется
+   Application Password отдельного пользователя. Adapter проверяет
+   manage_options в контексте целевого сайта.
 5. Разделить ответственность:
    - Theme Core v2 подготавливает и валидирует декларативный результат;
    - Templix обнаруживает изменения, запускает сборку и оркестрирует
@@ -883,7 +885,9 @@ Import этапа 8. OCDI остаётся механизмом первонач
     Templix. Проверить реальный WordPress и Multisite.
 16. Обновить документацию Theme Core v2, Templix и Lusoria; зафиксировать
     границы Development Content Sync относительно Compiler Pipeline,
-    OCDI и Provisioning Definitions.
+    OCDI и Provisioning Definitions. Все проектные параметры синхронизации
+    централизуются в package.php Lusoria под development_sync; они не
+    дублируются в конфигурациях Templix и Theme Core v2.
 
 Ожидаемый результат:
 
@@ -920,12 +924,38 @@ Import этапа 8. OCDI остаётся механизмом первонач
 9. Документация и Git обновлены; этап закрывается только после
    подтверждённых результатов проверок.
 
-Статус:
+Принятые решения и текущий статус:
 
-Этап запланирован. Архитектурные контракты и реализация не согласованы
-и не реализованы. Перед разработкой необходимо отдельно согласовать
-открытые решения, в частности transport к WordPress, политику конфликтов
-и безопасного удаления, а также состав декларативного результата.
+- Транспорт: WordPress REST API, endpoint
+  /wp-json/templix-sync/v1/synchronize.
+- Аутентификация: WordPress Application Password для отдельного
+  development-пользователя; Adapter дополнительно проверяет
+  manage_options на целевом сайте.
+- Конфигурация: единая секция development_sync в package.php Lusoria.
+  В неё входят endpoint, credentials, blog_id, timeout, conflict_policy
+  и project-relative declaration_path. Templix не требует отдельного
+  проектного файла конфигурации. На текущем этапе credentials разрешено
+  хранить в этом файле локально, но заполненные секреты нельзя коммитить.
+- Конфликты: по умолчанию report (не перезаписывать ручные изменения);
+  overwrite допускается как явная настройка.
+- Удаление: автоматическое удаление отсутствующих в декларации объектов
+  не выполняется.
+- Идентичность: стабильные IDs scoped по project_id и blog_id; native
+  WordPress IDs сохраняются только как платформенные mappings.
+- Compiler Pipeline не выполняет CMS mutations; OCDI остаётся только
+  механизмом первоначального demo import.
+
+В код внесена первая основа реализации: versioned Development Sync
+declaration DTO, WordPress REST adapter plugin, contract documentation.
+В Templix добавлены HTTP client и reader project-owned development_sync
+configuration; в Lusoria добавлена централизованная секция настроек.
+
+Полная реализация пока НЕ завершена: Theme Core pipeline exporter,
+полное формирование декларации из Content/Provisioning/Theme Configuration,
+регистрация и запуск sync capability в Templix Development Workflow,
+расширение watcher/debounce, тесты и real WordPress/Multisite acceptance
+остаются открытыми. До появления exporter и workflow wiring Lusoria
+development_sync.enabled должен оставаться false. Этап 9 остаётся открытым.
 
 ЭТАП 10. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 
