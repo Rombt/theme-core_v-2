@@ -255,8 +255,14 @@ final class DevelopmentContentSync
             }
         }
 
-        if ($attachmentId && $actualManagedHash === $expectedManagedHash) {
-            return ['status' => 'skipped', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
+        if ($attachmentId && $existingHash === $expectedHash) {
+            self::updateMediaMetadata($attachmentId, $media);
+            update_post_meta($attachmentId, self::HASH_META, self::mediaManagedHash($attachmentId, $expectedHash));
+            return [
+                'status' => $actualManagedHash === $expectedManagedHash ? 'skipped' : 'success',
+                'attachment_id' => $attachmentId,
+                'url' => wp_get_attachment_url($attachmentId),
+            ];
         }
 
         $upload = wp_upload_bits(sanitize_file_name($media['file_name']), null, $bytes);
@@ -272,14 +278,27 @@ final class DevelopmentContentSync
 
         if ($attachmentId) {
             $oldPath = get_attached_file($attachmentId);
+            $oldMetadata = wp_get_attachment_metadata($attachmentId);
             update_attached_file($attachmentId, $upload['file']);
             require_once ABSPATH . 'wp-admin/includes/image.php';
             $attachment = wp_generate_attachment_metadata($attachmentId, $upload['file']);
             if (is_array($attachment)) {
                 wp_update_attachment_metadata($attachmentId, $attachment);
             }
-            if (is_string($oldPath) && $oldPath !== $upload['file'] && is_file($oldPath)) {
-                wp_delete_file($oldPath);
+            if (is_string($oldPath) && $oldPath !== $upload['file']) {
+                if (is_file($oldPath)) {
+                    wp_delete_file($oldPath);
+                }
+                if (is_array($oldMetadata['sizes'] ?? null)) {
+                    foreach ($oldMetadata['sizes'] as $size) {
+                        if (is_string($size['file'] ?? null)) {
+                            $oldSizePath = dirname($oldPath) . DIRECTORY_SEPARATOR . $size['file'];
+                            if (is_file($oldSizePath)) {
+                                wp_delete_file($oldSizePath);
+                            }
+                        }
+                    }
+                }
             }
         } else {
             $attachmentId = wp_insert_attachment([
