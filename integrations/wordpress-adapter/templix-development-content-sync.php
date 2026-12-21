@@ -196,7 +196,7 @@ final class DevelopmentContentSync
             }
             $result = self::upsertPage($declaration['project_id'], $page, $content, $declaration['conflict_policy'] ?? 'report');
             self::record($report, 'page', $page['id'], $result);
-            if (isset($result['post_id'])) {
+            if (isset($result['post_id']) && in_array($result['status'] ?? null, ['success', 'skipped'], true)) {
                 $pageIds[$page['id']] = $result['post_id'];
                 $pendingParents[$page['id']] = $page['parent'] ?? null;
             }
