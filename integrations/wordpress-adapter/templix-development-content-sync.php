@@ -130,7 +130,7 @@ final class DevelopmentContentSync
                 return new WP_Error('templix_invalid_page_identity', sprintf('pages[%d].id is invalid or duplicated.', $index), ['status' => 422]);
             }
             $pageIds[$page['id']] = true;
-            if ($page['slug'] === '' || !in_array($page['status'], ['publish', 'draft', 'private', 'pending'], true)) {
+            if ($page['slug'] === '' || !in_array($page['status'], ['published', 'draft', 'unpublished'], true)) {
                 return new WP_Error('templix_invalid_page', sprintf('pages[%d] has an invalid slug or status.', $index), ['status' => 422]);
             }
             foreach (['parent', 'template'] as $field) {
@@ -361,7 +361,7 @@ final class DevelopmentContentSync
             'post_title' => $page['title'],
             'post_content' => $content,
             'post_name' => sanitize_title($page['slug']),
-            'post_status' => $page['status'],
+            'post_status' => self::mapPageStatus($page['status']),
         ];
         $storedHash = $postId ? get_post_meta($postId, self::HASH_META, true) : '';
         if ($postId) {

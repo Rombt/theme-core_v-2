@@ -121,7 +121,7 @@ final readonly class DevelopmentSyncDeclaration
             }
 
             self::validateIdentity($page['id'], sprintf('pages[%d].id', $index), $identities);
-            if ($page['slug'] === '' || !in_array($page['status'], ['publish', 'draft', 'private', 'pending'], true)) {
+            if ($page['slug'] === '' || !in_array($page['status'], ['published', 'draft', 'unpublished'], true)) {
                 throw new InvalidArgumentException(sprintf('pages[%d] has an invalid slug or status.', $index));
             }
             foreach (['parent', 'template'] as $optional) {
