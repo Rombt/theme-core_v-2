@@ -146,6 +146,8 @@ final class WordPressDemoContentPackageGeneratorTest extends TestCase
         self::assertStringContainsString('wp-image-2001', $package['xml']);
         self::assertStringContainsString('__THEME_CORE_THEME_ASSET_BASE_URL__/ocdi/media/hero-image/hero.png', $package['xml']);
         self::assertStringContainsString('Managed hero image', $package['xml']);
+        self::assertStringContainsString('Hero caption', $package['xml']);
+        self::assertStringContainsString('Hero description', $package['xml']);
         self::assertCount(1, $package['media_files']);
         self::assertSame('ocdi/media/hero-image/hero.png', $package['media_files'][0]['path']);
         self::assertSame(file_get_contents($this->root . '/content/resources/media/hero.png'), $package['media_files'][0]['content']);
