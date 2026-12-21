@@ -1,6 +1,6 @@
 # Development Content Synchronization Contract
 
-**Status:** declaration DTO, initial Page exporter, application-level declaration provider and CLI entry point implemented; Media export, Templix workflow/watcher and end-to-end verification remain open.
+**Status:** declaration DTO and Page exporter implemented; Templix now invokes the exporter after a successful build and posts the declaration to the WordPress adapter. Managed Media export, complete watcher coverage and real WordPress acceptance remain open.
 
 ## Source of truth
 
@@ -122,9 +122,10 @@ php bin/export-development-sync.php --project-id=lusoria --blog-id=1
 ```
 
 It writes exactly one JSON declaration to STDOUT. Errors are written to
-STDERR and produce a non-zero exit code. Templix can invoke this command
-after a successful build and capture STDOUT; Templix orchestration and
-WordPress REST transport are not part of this implementation slice.
+STDERR and produce a non-zero exit code. Templix invokes this command after
+a successful build, validates the declaration envelope, persists it to the
+configured project-relative declaration path, and then submits it through the
+WordPress REST API. The CLI remains outside the Compiler Pipeline.
 
 The CLI uses the normal Theme Core application bootstrap to load the selected
 Theme Package, but exits before Compiler Pipeline execution. The provider
@@ -132,4 +133,4 @@ does not perform CMS operations.
 
 ## Implementation boundary
 
-The declaration DTO and WordPress-side adapter provide the first implementation slice. The complete Theme Core pipeline exporter, Templix workflow registration, relevant-file watcher expansion, debounce/coalescing verification, integration tests and real WordPress/Multisite acceptance remain open. Stage 9 must remain open until those items are complete and tested.
+The declaration DTO, Page exporter, application provider, CLI entry point, WordPress-side adapter and Templix build → export → sync → reload workflow are implemented. Complete Media export, relevant-file watcher expansion, debounce/coalescing verification, WordPress integration tests and real WordPress/Multisite acceptance remain open. Stage 9 must remain open until those items are complete and tested.

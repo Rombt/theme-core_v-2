@@ -280,8 +280,8 @@ final class DevelopmentContentSync
             return ['status' => 'failed', 'message' => (string) $upload['error']];
         }
 
-        $fileType = wp_check_filetype($upload['file']);
-        if (($fileType['type'] ?? '') !== $media['mime_type']) {
+        $fileType = wp_check_filetype_and_ext($upload['file'], $media['file_name']);
+        if (($fileType['type'] ?? '') !== $media['mime_type'] || empty($fileType['ext'])) {
             wp_delete_file($upload['file']);
             return ['status' => 'failed', 'message' => 'Uploaded file MIME type does not match the declaration.'];
         }
@@ -368,13 +368,11 @@ final class DevelopmentContentSync
     {
         wp_update_post([
             'ID' => $attachmentId,
-            'post_title' => sanitize_text_field($media['title'] ?? ''),
+            'post_title' => sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME)),
             'post_excerpt' => sanitize_text_field($media['caption'] ?? ''),
             'post_content' => sanitize_textarea_field($media['description'] ?? ''),
         ]);
-        if (isset($media['alt'])) {
-            update_post_meta($attachmentId, '_wp_attachment_image_alt', sanitize_text_field($media['alt']));
-        }
+        update_post_meta($attachmentId, '_wp_attachment_image_alt', sanitize_text_field($media['alt'] ?? ''));
     }
 
     /** @param array<string,mixed> $page

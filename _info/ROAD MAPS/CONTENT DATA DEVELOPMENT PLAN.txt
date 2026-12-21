@@ -941,6 +941,31 @@ Content Synchronization отвечает за последующие измен�
 - Compiler Pipeline не выполняет CMS mutations; OCDI остаётся только
   механизмом первоначального demo import.
 
+Реализовано дополнительно в интеграционном слое:
+
+- Добавлен standalone WordPress plugin
+  integrations/wordpress-adapter/templix-development-content-sync.php:
+  REST endpoint, проверка manage_options в контексте целевого сайта,
+  project-scoped ownership metadata, Pages/Media reconciliation,
+  idempotent skip/update, parent hierarchy, media reference resolution,
+  stale deletion после успешных upserts, operation report и Multisite context.
+- Templix регистрирует content.synchronize только при
+  development_sync.enabled=true.
+- После успешного Theme Core build Templix запускает
+  bin/export-development-sync.php, проверяет format_version/project_id/blog_id,
+  сохраняет актуальную декларацию по declaration_path и отправляет её
+  на настроенный WordPress REST endpoint.
+- Workflow имеет порядок build → export/sync → BrowserSync reload;
+  неуспешная или частичная синхронизация не приводит к reload как к
+  успешному результату.
+- Исправлена идемпотентность Media metadata: отсутствующие title/alt
+  нормализуются к одинаковым значениям при сравнении и записи.
+- Проверка загруженного изображения использует WordPress
+  wp_check_filetype_and_ext, а не только расширение файла.
+- Добавлены Templix unit tests для запуска exporter и проверки декларации;
+  удалён дублирующийся метод теста конфигурации.
+- Добавлена инструкция установки WordPress plugin.
+
 Реализовано в текущем изменении:
 
 - Добавлен начальный Theme Core v2 exporter для Pages:
@@ -978,9 +1003,10 @@ Content Synchronization отвечает за последующие измен�
 
 Остаётся незавершённым:
 
-- интеграция application service и CLI entry point выполнена для подготовки
-  Page-only декларации; остаётся расширить exporter до полного состояния и
-  подключить CLI к Templix Development Workflow;
+- application service и CLI entry point подготавливают Page-only декларацию;
+  Templix Development Workflow теперь запускает exporter после успешной
+  сборки, валидирует и сохраняет декларацию, отправляет её в WordPress, а
+  BrowserSync reload выполняет только после успешной синхронизации;
 - полноценная Media-модель и экспорт файлов/метаданных: текущая Content Data
   модель не объявляет управляемые Media Objects, поэтому exporter пока
   передаёт пустой media list и не считает изображения Theme Assets
@@ -989,9 +1015,10 @@ Content Synchronization отвечает за последующие измен�
   в WordPress template field; Page-to-Composition Assignment не является
   автоматическим эквивалентом WordPress Page Template;
 - полный Theme Core pipeline exporter декларации;
-- Templix workflow capability registration и выполнение синхронизации;
+- полное покрытие watcher для Content/Provisioning конфигураций и ресурсов,
+  debounce/coalescing и проверка конкурентных изменений;
 - расширение watcher/debounce для всех входов декларации;
-- тесты WordPress adapter, workflow и real WordPress/Multisite acceptance.
+- полноценные WordPress integration tests и real WordPress/Multisite acceptance.
 До завершения exporter и workflow Lusoria development_sync.enabled остаётся
 false. Stage 9 остаётся открытым.
 

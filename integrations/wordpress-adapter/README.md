@@ -1,29 +1,36 @@
-# Templix WordPress Adapter
+# Templix Development Content Sync — WordPress adapter
 
-This directory contains the WordPress-side REST adapter plugin for Development Content Synchronization.
+This directory contains the standalone WordPress plugin used by Templix Development Content Synchronization.
 
-## Install
+## Installation
 
-Copy this directory into `wp-content/plugins/templix-development-content-sync` and activate it. The endpoint is:
+1. Create `wp-content/plugins/templix-development-content-sync/`.
+2. Copy `templix-development-content-sync.php` into that directory.
+3. Activate **Templix Development Content Sync** in WordPress.
+4. Create a dedicated local development user with `manage_options` on the target site.
+5. Generate an Application Password for that user.
+6. Configure the endpoint and credentials in the local Lusoria `package.php`. Never commit populated credentials.
+
+The REST endpoint is:
 
 `POST /wp-json/templix-sync/v1/synchronize`
 
-Authenticate using WordPress REST API Application Passwords. The authenticated account must have `manage_options` on the requested site. Do not expose the endpoint to anonymous requests.
+Use the full site URL plus that path in `development_sync.endpoint`.
 
-## Request
+## Contract
 
-The request body is the complete version 1 desired-state declaration described in `_info/CONTENT DATA/DEVELOPMENT CONTENT SYNCHRONIZATION CONTRACT.md`. The `pages` and `media` arrays are authoritative lists of all objects managed by the project and target site. Media files are base64 encoded; page content can refer to them with `{{media:stable-media-id}}`.
+The plugin accepts Development Sync declaration format version 1:
 
-## Reconciliation policy
+- `project_id` and positive `blog_id`;
+- complete `pages` and `media` lists;
+- stable object identities scoped to project and target blog.
 
-The configuration package is the only source of truth for managed objects:
+It uses WordPress native APIs to create/update Pages and image Attachments, resolve `{{media:ID}}` references, restore page hierarchy and template metadata, and delete stale managed objects after all desired upserts succeed.
 
-- existing managed pages and media are overwritten to match the declaration, including manual changes;
-- managed pages and attachments absent from the declaration are permanently deleted;
-- deletion starts only after all desired media/page updates and page-parent assignments succeed;
-- objects without matching project ownership metadata are never selected for update or deletion;
-- repeating the same declaration is safe.
+Ownership is recorded in private post metadata. Objects without matching project ownership metadata are never changed or deleted. Partial operations are reported and can be retried by submitting the same declaration. In Multisite, the plugin switches to the requested blog, checks capabilities there, and restores the original blog context.
 
-There is no conflict policy. The adapter reports every create, update, skip and delete operation. A partial failure can be retried by submitting the same declaration again.
+## Development-only warning
 
-The plugin scopes stable identity metadata by project and current blog. It uses native WordPress APIs for posts, attachments and uploads. It does not call OCDI and does not run inside the Theme Core compiler.
+The declaration is authoritative. Manual changes to managed objects are overwritten; managed objects removed from the declaration are permanently deleted after successful upserts. Do not point this endpoint at production content.
+
+The plugin currently supports Pages and image attachments. Theme Core v2 currently exports Pages only; the `media` list remains empty until an explicit managed Media Object model is implemented.
