@@ -260,7 +260,7 @@ final class DevelopmentContentSync
         $existingPath = $attachmentId ? get_attached_file($attachmentId) : false;
         $existingHash = is_string($existingPath) && is_file($existingPath) ? hash_file('sha256', $existingPath) : null;
         $expectedHash = hash('sha256', $bytes);
-                $expectedManagedHash = self::expectedMediaHash($expectedHash, $media);
+        $expectedManagedHash = self::expectedMediaHash($expectedHash, $media);
         $actualManagedHash = $attachmentId && is_string($existingHash)
             ? self::mediaManagedHash($attachmentId, $existingHash)
             : null;
@@ -392,7 +392,7 @@ final class DevelopmentContentSync
             'post_name' => sanitize_title($page['slug']),
             'post_status' => self::mapPageStatus($page['status']),
         ];
-                if ($postId) {
+        if ($postId) {
             $post = get_post($postId);
             if (!$post) {
                 return ['status' => 'failed', 'message' => 'Managed page could not be loaded.'];
