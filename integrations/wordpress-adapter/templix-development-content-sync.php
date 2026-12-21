@@ -244,16 +244,18 @@ final class DevelopmentContentSync
         $existingHash = is_string($existingPath) && is_file($existingPath) ? hash_file('sha256', $existingPath) : null;
         $expectedHash = hash('sha256', $bytes);
         $storedHash = $attachmentId ? get_post_meta($attachmentId, self::HASH_META, true) : '';
+        $expectedManagedHash = self::expectedMediaHash($expectedHash, $media);
+        $actualManagedHash = $attachmentId && is_string($existingHash)
+            ? self::mediaManagedHash($attachmentId, $existingHash)
+            : null;
 
-        if ($attachmentId && is_string($storedHash) && $storedHash !== '' && $existingHash !== $storedHash && $existingHash !== $expectedHash) {
+        if ($attachmentId && is_string($storedHash) && $storedHash !== '' && $actualManagedHash !== $storedHash && $actualManagedHash !== $expectedManagedHash) {
             if ($conflictPolicy !== 'overwrite') {
-                return ['status' => 'conflict', 'message' => 'Managed media file was modified outside Development Content Sync.', 'attachment_id' => $attachmentId];
+                return ['status' => 'conflict', 'message' => 'Managed media file or metadata was modified outside Development Content Sync.', 'attachment_id' => $attachmentId];
             }
         }
 
-        if ($attachmentId && $existingHash === $expectedHash) {
-            self::updateMediaMetadata($attachmentId, $media);
-            update_post_meta($attachmentId, self::HASH_META, $expectedHash);
+        if ($attachmentId && $actualManagedHash === $expectedManagedHash) {
             return ['status' => 'skipped', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
         }
 
@@ -299,9 +301,37 @@ final class DevelopmentContentSync
         }
 
         self::updateMediaMetadata($attachmentId, $media);
-        update_post_meta($attachmentId, self::HASH_META, $expectedHash);
+        update_post_meta($attachmentId, self::HASH_META, self::mediaManagedHash($attachmentId, $expectedHash));
 
         return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
+    }
+
+    /** @param array<string,mixed> $media */
+    private static function expectedMediaHash(string $fileHash, array $media): string
+    {
+        return hash('sha256', wp_json_encode([
+            'file' => $fileHash,
+            'title' => sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME)),
+            'caption' => sanitize_text_field($media['caption'] ?? ''),
+            'description' => sanitize_textarea_field($media['description'] ?? ''),
+            'alt' => sanitize_text_field($media['alt'] ?? ''),
+        ]));
+    }
+
+    private static function mediaManagedHash(int $attachmentId, string $fileHash): string
+    {
+        $post = get_post($attachmentId);
+        if (!$post) {
+            return '';
+        }
+
+        return hash('sha256', wp_json_encode([
+            'file' => $fileHash,
+            'title' => $post->post_title,
+            'caption' => $post->post_excerpt,
+            'description' => $post->post_content,
+            'alt' => (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true),
+        ]));
     }
 
     /** @param array<string,mixed> $media */
