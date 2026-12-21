@@ -327,6 +327,7 @@ final class DevelopmentContentSync
         $postId = self::findManagedObject('page', $projectId, $identity);
         $template = $page['template'] ?? '';
         $expected = [
+            'post_type' => 'page',
             'post_title' => $page['title'],
             'post_content' => $content,
             'post_name' => sanitize_title($page['slug']),
