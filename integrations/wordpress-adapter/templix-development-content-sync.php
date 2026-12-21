@@ -71,8 +71,8 @@ final class DevelopmentContentSync
             }
 
             $result = self::applyDeclaration($declaration);
-            $status = $result['failed'] > 0
-                ? ($result['succeeded'] > 0 ? 'partial' : 'failed')
+            $status = ($result['failed'] + $result['conflicts']) > 0
+                ? ($result['succeeded'] > 0 || $result['skipped'] > 0 ? 'partial' : 'failed')
                 : 'complete';
 
             return new WP_REST_Response([
@@ -87,7 +87,7 @@ final class DevelopmentContentSync
                     'failed' => $result['failed'],
                 ],
                 'operations' => $result['operations'],
-            ], $result['failed'] > 0 ? 207 : 200);
+            ], ($result['failed'] + $result['conflicts']) > 0 ? 207 : 200);
         } finally {
             if ($switched) {
                 restore_current_blog();
