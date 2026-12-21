@@ -1,6 +1,6 @@
 # Development Content Synchronization Contract
 
-**Status:** declaration and WordPress adapter foundation implemented; pipeline exporter, watcher expansion and end-to-end workflow verification remain open.
+**Status:** declaration DTO, initial Page exporter and WordPress adapter foundation implemented; Media export, application integration, Templix workflow/watcher and end-to-end verification remain open.
 
 ## Source of truth
 
@@ -77,6 +77,29 @@ The request includes `blog_id`. The adapter validates the site, switches into it
 ## Project configuration
 
 Project-specific values belong in Lusoria's `package.php` under `development_sync`: enabled flag, project ID, endpoint, local credentials, blog ID, timeout and declaration path. Do not duplicate project settings in Templix or Theme Core configuration. Do not commit populated credentials.
+
+## Theme Core v2 exporter status
+
+The initial `DevelopmentSyncDeclarationExporter` exports the currently
+supported Provisioning Pages from a loaded Content Configuration Package:
+
+- reads the page title and `formatted_content` resource;
+- resolves parent relationships to Provisioning Page IDs;
+- uses Provisioning Page IDs as stable declaration identities;
+- validates the final payload through `DevelopmentSyncDeclaration`;
+- performs no CMS operations and is not part of the Compiler Pipeline.
+
+This is an initial Page-only slice, not the complete exporter integration.
+The current Content Data model does not declare managed Media Objects, so
+the exporter currently emits an empty `media` list. Theme Assets must not
+be treated as managed WordPress Media Attachments implicitly. A dedicated
+media declaration model and file/metadata export are still required before
+Media synchronization can be enabled for packages that manage media.
+
+Page-to-Composition Assignment is not implicitly mapped to a WordPress
+Page Template. An explicit platform mapping is required before exporting
+the optional `template` field. The exporter is not yet registered in an
+application service/command or invoked by Templix.
 
 ## Implementation boundary
 

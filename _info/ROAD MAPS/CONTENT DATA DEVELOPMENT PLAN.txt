@@ -943,6 +943,17 @@ Content Synchronization отвечает за последующие измен�
 
 Реализовано в текущем изменении:
 
+- Добавлен начальный Theme Core v2 exporter для Pages:
+  он получает Content Configuration Package и Provisioning Configuration
+  Package, читает formatted_content из корня Content Package, формирует
+  полную декларацию страниц и переводит parent relationships в стабильные
+  Provisioning Page IDs.
+- Exporter проверяет совпадение Content Package, наличие ресурсов и
+  соответствие родительских Content Objects Provisioning declarations.
+- Добавлены unit-тесты exporter для формирования страниц, иерархии и
+  несовпадающих Content Packages.
+- Exporter не входит в Compiler Pipeline и не выполняет CMS operations.
+
 - WordPress adapter больше не рассматривает ручные изменения как конфликты:
   существующие managed Pages и Media приводятся к декларации.
 - Adapter удаляет stale managed Pages и Media после успешных upserts и
@@ -955,6 +966,15 @@ Content Synchronization отвечает за последующие измен�
 
 Остаётся незавершённым:
 
+- подключение exporter к отдельному Development Sync application/service entry
+  point и получение актуальных загруженных пакетов из рабочего контекста;
+- полноценная Media-модель и экспорт файлов/метаданных: текущая Content Data
+  модель не объявляет управляемые Media Objects, поэтому exporter пока
+  передаёт пустой media list и не считает изображения Theme Assets
+  управляемыми Media Attachments;
+- явное отображение Page Templates и связанных Theme Configuration данных
+  в WordPress template field; Page-to-Composition Assignment не является
+  автоматическим эквивалентом WordPress Page Template;
 - полный Theme Core pipeline exporter декларации;
 - Templix workflow capability registration и выполнение синхронизации;
 - расширение watcher/debounce для всех входов декларации;
