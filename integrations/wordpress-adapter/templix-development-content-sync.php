@@ -107,6 +107,9 @@ final class DevelopmentContentSync
         if (!is_int($data['blog_id'] ?? null) || $data['blog_id'] < 1) {
             return new WP_Error('templix_blog_id', 'blog_id must be a positive integer.', ['status' => 422]);
         }
+        if (isset($data['conflict_policy']) && !in_array($data['conflict_policy'], ['report', 'overwrite'], true)) {
+            return new WP_Error('templix_conflict_policy', 'conflict_policy must be report or overwrite.', ['status' => 422]);
+        }
         foreach (['pages', 'media'] as $key) {
             if (!is_array($data[$key] ?? null) || !array_is_list($data[$key])) {
                 return new WP_Error('templix_invalid_list', sprintf('%s must be a JSON list.', $key), ['status' => 422]);
@@ -176,7 +179,7 @@ final class DevelopmentContentSync
         $mediaUrls = [];
 
         foreach ($declaration['media'] as $media) {
-            $result = self::upsertMedia($declaration['project_id'], $media);
+            $result = self::upsertMedia($declaration['project_id'], $media, $declaration['conflict_policy'] ?? 'report');
             self::record($report, 'media', $media['id'], $result);
             if (isset($result['url'])) {
                 $mediaUrls[$media['id']] = $result['url'];
@@ -191,7 +194,7 @@ final class DevelopmentContentSync
                 self::record($report, 'page', $page['id'], ['status' => 'failed', 'message' => $content->get_error_message()]);
                 continue;
             }
-            $result = self::upsertPage($declaration['project_id'], $page, $content);
+            $result = self::upsertPage($declaration['project_id'], $page, $content, $declaration['conflict_policy'] ?? 'report');
             self::record($report, 'page', $page['id'], $result);
             if (isset($result['post_id'])) {
                 $pageIds[$page['id']] = $result['post_id'];
@@ -214,6 +217,10 @@ final class DevelopmentContentSync
                 if (is_wp_error($updated)) {
                     self::record($report, 'page_parent', $identity, ['status' => 'failed', 'message' => $updated->get_error_message()]);
                 } else {
+                    $updatedPost = get_post($postId);
+                    if ($updatedPost) {
+                        update_post_meta($postId, self::HASH_META, self::pageHash($updatedPost, get_post_meta($postId, '_wp_page_template', true)));
+                    }
                     self::record($report, 'page_parent', $identity, ['status' => 'success', 'post_id' => $postId]);
                 }
             }
@@ -225,7 +232,7 @@ final class DevelopmentContentSync
     /** @param array<string,mixed> $media
      *  @return array<string,mixed>
      */
-    private static function upsertMedia(string $projectId, array $media): array
+    private static function upsertMedia(string $projectId, array $media, string $conflictPolicy): array
     {
         $bytes = base64_decode($media['content_base64'], true);
         if ($bytes === false) {
@@ -239,7 +246,7 @@ final class DevelopmentContentSync
         $storedHash = $attachmentId ? get_post_meta($attachmentId, self::HASH_META, true) : '';
 
         if ($attachmentId && is_string($storedHash) && $storedHash !== '' && $existingHash !== $storedHash && $existingHash !== $expectedHash) {
-            if (($GLOBALS['templix_sync_conflict_policy'] ?? 'report') !== 'overwrite') {
+            if ($conflictPolicy !== 'overwrite') {
                 return ['status' => 'conflict', 'message' => 'Managed media file was modified outside Development Content Sync.', 'attachment_id' => $attachmentId];
             }
         }
@@ -264,6 +271,7 @@ final class DevelopmentContentSync
         if ($attachmentId) {
             $oldPath = get_attached_file($attachmentId);
             update_attached_file($attachmentId, $upload['file']);
+            require_once ABSPATH . 'wp-admin/includes/image.php';
             $attachment = wp_generate_attachment_metadata($attachmentId, $upload['file']);
             if (is_array($attachment)) {
                 wp_update_attachment_metadata($attachmentId, $attachment);
@@ -313,7 +321,7 @@ final class DevelopmentContentSync
     /** @param array<string,mixed> $page
      *  @return array<string,mixed>
      */
-    private static function upsertPage(string $projectId, array $page, string $content): array
+    private static function upsertPage(string $projectId, array $page, string $content, string $conflictPolicy): array
     {
         $identity = $page['id'];
         $postId = self::findManagedObject('page', $projectId, $identity);
@@ -330,12 +338,21 @@ final class DevelopmentContentSync
             if (!$post) {
                 return ['status' => 'failed', 'message' => 'Managed page could not be loaded.'];
             }
-            $actualHash = self::pageHash($post, get_post_meta($postId, '_wp_page_template', true));
-            $newHash = hash('sha256', wp_json_encode([$expected, $template]));
-            if (is_string($storedHash) && $storedHash !== '' && $actualHash !== $storedHash && $actualHash !== $newHash) {
+            $currentTemplate = (string) get_post_meta($postId, '_wp_page_template', true);
+            $actualHash = self::pageHash($post, $currentTemplate);
+            if (is_string($storedHash) && $storedHash !== '' && $actualHash !== $storedHash) {
                 if (($GLOBALS['templix_sync_conflict_policy'] ?? 'report') !== 'overwrite') {
                     return ['status' => 'conflict', 'message' => 'Managed page fields were modified manually.', 'post_id' => $postId];
                 }
+            }
+            if (
+                $post->post_title === $expected['post_title']
+                && $post->post_content === $expected['post_content']
+                && $post->post_name === $expected['post_name']
+                && $post->post_status === $expected['post_status']
+                && $currentTemplate === $template
+            ) {
+                return ['status' => 'skipped', 'post_id' => $postId];
             }
             $expected['ID'] = $postId;
         }
