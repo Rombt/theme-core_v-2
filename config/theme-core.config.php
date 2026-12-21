@@ -16,8 +16,8 @@ return [
 
         'output' => [
 
-            // 'absolute' => 'F:\web\local.wp\wp-content\themes',   // работа
-            'absolute' => 'D:\web\multisite\wp-content\themes',   // дом
+            'absolute' => 'F:\web\local.wp\wp-content\themes',   // работа
+            // 'absolute' => 'D:\web\multisite\wp-content\themes',   // дом
 
             // 'relative' => 'build/themes',
             // 'base' => 'wordpress',
@@ -28,11 +28,13 @@ return [
 
     'content' => [
         // 'packages_path' => 'config/content',
-        'packages_path' => 'D:/Projects/config_packages/lusoria/config/content',
+        'packages_path' => 'F:/projects/lusoria/config/content',        // работа
+        // 'packages_path' => 'D:/Projects/config_packages/lusoria/config/content',     // дом
     ],
 
     'provisioning' => [
-        'packages_path' => 'D:/Projects/config_packages/lusoria/config/provisioning',
+        'packages_path' => 'F:/projects/lusoria/config/provisioning',       // работа
+        // 'packages_path' => 'D:/Projects/config_packages/lusoria/config/provisioning',        // дом
     ],
 
     'theme' => [
@@ -44,8 +46,8 @@ return [
         // 'package' => 'tc2-test',
 
 
-        // 'packages_path' => 'F:/projects/',               // рабочий ПК
-        'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
+        'packages_path' => 'F:/projects/',               // рабочий ПК
+        // 'packages_path' => 'D:/Projects/config_packages',   // домашний ноут
         'package' => 'lusoria',
         'resource_package' => 'resources',
     ],
