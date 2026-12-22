@@ -533,6 +533,16 @@ final class DevelopmentContentSync
             wp_delete_file($path);
         }
 
+        foreach (['file', 'original_image'] as $metadataFileKey) {
+            $metadataFile = $metadata[$metadataFileKey] ?? null;
+            if (is_string($metadataFile) && basename($metadataFile) !== basename($path)) {
+                $metadataPath = dirname($path) . DIRECTORY_SEPARATOR . basename($metadataFile);
+                if (is_file($metadataPath)) {
+                    wp_delete_file($metadataPath);
+                }
+            }
+        }
+
         if (is_array($metadata['sizes'] ?? null)) {
             foreach ($metadata['sizes'] as $size) {
                 if (is_string($size['file'] ?? null)) {
@@ -550,7 +560,10 @@ final class DevelopmentContentSync
             $pattern = dirname($path) . DIRECTORY_SEPARATOR . $baseName . '-*.' . $extension;
             $generatedNamePattern = '/^' . preg_quote($baseName, '/') . '-[0-9]+x[0-9]+\\.' . preg_quote($extension, '/') . '$/i';
             foreach (glob($pattern) ?: [] as $generatedPath) {
-                if (is_file($generatedPath) && preg_match($generatedNamePattern, basename($generatedPath)) === 1) {
+                $generatedName = basename($generatedPath);
+                $isDimension = preg_match($generatedNamePattern, $generatedName) === 1;
+                $isScaled = $generatedName === $baseName . '-scaled.' . $extension;
+                if (is_file($generatedPath) && ($isDimension || $isScaled)) {
                     wp_delete_file($generatedPath);
                 }
             }
