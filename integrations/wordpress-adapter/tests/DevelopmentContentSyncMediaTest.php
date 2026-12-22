@@ -11,7 +11,7 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         parent::set_up();
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
         \Templix\WordPressSync\DevelopmentContentSync::register();
-        rest_get_server();
+        do_action('rest_api_init', rest_get_server());
     }
 
     public function testCreatesSkipsReplacesAndDeletesManagedMedia(): void
@@ -172,8 +172,8 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
 
     private function imageBytes(string $format): string
     {
-        if (!function_exists('imagecreatetruecolor')) {
-            self::markTestSkipped('The GD extension is required for generated image fixtures.');
+        if (!function_exists('imagecreatetruecolor') || ($format === 'jpeg' && !function_exists('imagejpeg'))) {
+            self::markTestSkipped('The required GD image encoder is unavailable for generated image fixtures.');
         }
 
         $image = imagecreatetruecolor(2, 2);
