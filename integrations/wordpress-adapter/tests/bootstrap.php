@@ -9,3 +9,5 @@ if (!is_string($wordpressTestsDirectory) || !is_file($wordpressTestsDirectory . 
 
 require_once $wordpressTestsDirectory . '/includes/bootstrap.php';
 require_once dirname(__DIR__) . '/templix-development-content-sync.php';
+
+\Templix\WordPressSync\DevelopmentContentSync::register();

@@ -10,7 +10,6 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
     {
         parent::set_up();
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
-        \Templix\WordPressSync\DevelopmentContentSync::register();
         do_action('rest_api_init', rest_get_server());
     }
 
