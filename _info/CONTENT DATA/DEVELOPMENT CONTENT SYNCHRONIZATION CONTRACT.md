@@ -173,4 +173,4 @@ $env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
 vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
 ```
 
-The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata updates, stale deletion, rollback after metadata-generation failure and preservation of unmanaged attachments. Multisite site-isolation acceptance remains a separate environment-level check.
+The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation failure and preservation of unmanaged attachments. It also contains a Multisite site-isolation test, which is skipped when the WordPress test installation is not configured for Multisite; run the suite in both single-site and Multisite configurations when both are supported.
