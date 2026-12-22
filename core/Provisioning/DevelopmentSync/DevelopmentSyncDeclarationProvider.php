@@ -52,6 +52,8 @@ final readonly class DevelopmentSyncDeclarationProvider
             throw new RuntimeException('Page Composition Assignments domain has an invalid configuration type.');
         }
 
+        $compositionTemplatesByObjectId = $this->resolvePageTemplates($themePackage, $assignments);
+
         $demoImport = $themeConfiguration['demo_import'] ?? null;
         if (!is_array($demoImport)) {
             throw new RuntimeException(
@@ -85,7 +87,60 @@ final readonly class DevelopmentSyncDeclarationProvider
             $provisioningPackage,
             $projectId,
             $blogId,
+            $compositionTemplatesByObjectId,
         );
+    }
+
+    /**
+     * Resolve explicit WordPress Page Template destinations through the
+     * existing Page-to-Composition Assignments and Compositions domains.
+     * A null value is meaningful: it resets a previously assigned WP template.
+     *
+     * @return array<string, string|null>
+     */
+    private function resolvePageTemplates(
+        ThemeConfigurationPackage $themePackage,
+        PageCompositionAssignmentsConfiguration $assignments,
+    ): array {
+        $compositions = [];
+        $compositionsDomainId = new DomainId('compositions');
+        if ($themePackage->domains()->has($compositionsDomainId)) {
+            $configuration = $themePackage->domains()->get($compositionsDomainId)->configuration();
+            if (!$configuration instanceof CompositionsConfiguration) {
+                throw new RuntimeException('Compositions domain has an invalid configuration type.');
+            }
+            $compositions = $configuration->compositions();
+        }
+
+        $templates = [];
+        foreach ($assignments->assignments() as $objectId => $compositionId) {
+            $composition = $compositions[$compositionId] ?? null;
+            if (!is_array($composition)) {
+                throw new RuntimeException(sprintf(
+                    'Page Composition Assignment for Content Object "%s" references unknown Composition "%s".',
+                    $objectId,
+                    $compositionId,
+                ));
+            }
+
+            $pageTemplate = $composition['page_template'] ?? null;
+            if ($pageTemplate === null) {
+                $templates[$objectId] = null;
+                continue;
+            }
+
+            $file = is_array($pageTemplate) ? ($pageTemplate['file'] ?? null) : null;
+            if (!is_string($file) || trim($file) === '') {
+                throw new RuntimeException(sprintf(
+                    'Composition "%s" has invalid Page Template metadata.',
+                    $compositionId,
+                ));
+            }
+
+            $templates[$objectId] = $file;
+        }
+
+        return $templates;
     }
 
     private function requiredPath(string $key): string
