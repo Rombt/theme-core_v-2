@@ -30,9 +30,15 @@ final class DevelopmentContentSync
     private const FILE_NAME_META = '_templix_sync_file_name';
     private const MAX_MEDIA_FILE_BYTES = 5 * 1024 * 1024;
     private const MAX_TOTAL_MEDIA_BYTES = 10 * 1024 * 1024;
+    private static bool $registered = false;
 
     public static function register(): void
     {
+        if (self::$registered) {
+            return;
+        }
+        self::$registered = true;
+
         add_action('rest_api_init', static function (): void {
             register_rest_route(self::REST_NAMESPACE, self::ROUTE, [
                 'methods' => 'POST',
