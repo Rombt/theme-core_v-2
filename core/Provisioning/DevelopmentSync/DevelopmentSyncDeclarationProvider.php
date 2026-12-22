@@ -16,6 +16,7 @@ use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackageD
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackageLoader;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\PageCompositionAssignments\PageCompositionAssignmentsConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 use RuntimeException;
 
