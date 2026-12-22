@@ -1041,27 +1041,49 @@ Content Synchronization отвечает за последующие измен�
   удаляется из содержимого.
 - DevelopmentSyncDeclaration больше не содержит conflict_policy.
 - Обновлены контракт и документация WordPress adapter.
+- DevelopmentSyncDeclarationProvider разрешает Page-to-Composition Assignment
+  через существующие Compositions и Page Composition Assignments domains.
+  Явный page_template.file экспортируется как pages[].template; отсутствие
+  custom Page Template передаётся как null, чтобы adapter сбрасывал прежнее
+  назначение. Composition ID и display name не используются как пути.
+- Добавлен unit test экспортируемого WordPress Page Template.
+- В Lusoria About назначен Composition page-full-width с явным
+  page_template.file = page-templates/full-width.php.
+- В Lusoria Content Package добавлены Content Type media, Media Object
+  about-hero и package-local JPEG; formatted HTML использует
+  {{media:about-hero}}. Caption и description заданы непустыми значениями.
+- В Lusoria Temforge Watch добавлена integration-only группа, наблюдающая
+  корневые PHP-конфигурации Theme Package и все файлы config/content/ и
+  config/provisioning/ без запуска Temforge build operations.
+- Temforge Watch tests расширены проверкой корневых Theme PHP файлов,
+  Content/Provisioning Package inputs и дополнительных локальных ресурсов;
+  существующий набор также проверяет debounce/coalescing и сериализацию
+  изменений, поступающих во время выполняющейся операции.
+- Удалены дублирующие методы workflow tests Templix, которые приводили
+  к повторному объявлению методов класса.
+- Обновлена документация Templix, Temforge и Lusoria по Page Templates,
+  Media, watch coverage и Development Workflow.
 
 Остаётся незавершённым:
 
-- application service и CLI entry point теперь подготавливают полную
-  Page/Media декларацию; Templix Development Workflow запускает exporter
-  после успешной сборки, валидирует и сохраняет декларацию, отправляет её
-  в WordPress, а BrowserSync reload выполняет только после успешной
-  синхронизации;
-- явное отображение Page Templates и связанных Theme Configuration данных
-  в WordPress template field; Page-to-Composition Assignment не является
-  автоматическим эквивалентом WordPress Page Template;
-- полный Theme Core pipeline exporter декларации;
-- полная проверка watcher coverage для всех PHP/HTML/media inputs из
-  Content/Provisioning Packages и всех дополнительных локальных ресурсов;
-  Temforge уже поддерживает integration-only Watch groups, которые передают
-  content-only изменения в Templix без несвязанных build operations. Полное
-  debounce/coalescing и конкурентное поведение ещё требуют локальной проверки;
-- полноценные WordPress integration tests и real WordPress/Multisite acceptance;
-- локальное подтверждение всех Media create/update/delete/retry сценариев.
-До завершения exporter и workflow Lusoria development_sync.enabled остаётся
-false. Stage 9 остаётся открытым.
+- локальная проверка полного watcher coverage на рабочем Lusoria workspace:
+  подтвердить, что все фактически используемые Theme/Content/Provisioning
+  inputs и локальные ресурсы попадают в объявленные Watch patterns;
+- запуск полного набора PHPUnit/Templix/Temforge tests после последних
+  изменений и исправление обнаруженных регрессий;
+- полноценные WordPress integration tests и real WordPress/Multisite
+  acceptance: create, repeat, update, delete, partial failure, retry,
+  ownership isolation, permissions и parent/template reconciliation;
+- локальное подтверждение Media create/update/delete/retry сценариев,
+  включая повторную синхронизацию без лишних metadata/file writes;
+- локальная проверка полного цикла Lusoria: изменение package/resource,
+  Watch event, Theme Core build/export, WordPress reconciliation и BrowserSync
+  reload только после полного успеха.
+
+Theme Core exporter, Page Template mapping, Temforge integration-only Watch
+механизм и конфигурация Lusoria реализованы в коде. Shared
+Lusoria development_sync.enabled остаётся false до завершения локальных
+WordPress acceptance checks. Stage 9 остаётся открытым.
 
 ЭТАП 10. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 
