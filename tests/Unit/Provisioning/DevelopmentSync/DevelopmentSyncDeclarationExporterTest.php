@@ -94,6 +94,7 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
             $provisioningPackage,
             'sample-project',
             1,
+            ['about' => 'page-templates/about.php'],
         );
 
         self::assertSame('sample-project', $declaration->projectId);
@@ -101,6 +102,7 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
         self::assertCount(2, $declaration->pages);
         self::assertSame('<h1>Home</h1>', $declaration->pages[0]['content']);
         self::assertSame('home-page', $declaration->pages[1]['parent']);
+        self::assertSame('page-templates/about.php', $declaration->pages[1]['template']);
         self::assertSame([], $declaration->media);
     }
 
