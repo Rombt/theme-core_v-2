@@ -71,22 +71,24 @@ final class DevelopmentSyncDeclarationTest extends TestCase
         ]);
     }
 
-    public function testRejectsMediaExceedingPerFileSizeLimit(): void
+    public function testRejectsMediaPayloadExceedingAggregateSizeLimit(): void
     {
+        $maximumFile = str_repeat('x', DevelopmentSyncDeclaration::MAX_MEDIA_FILE_BYTES);
+        $encodedFile = base64_encode($maximumFile);
+
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('maximum file size');
+        $this->expectExceptionMessage('maximum total size');
 
         DevelopmentSyncDeclaration::fromArray([
             'format_version' => 1,
             'project_id' => 'lusoria',
             'blog_id' => 1,
             'pages' => [],
-            'media' => [[
-                'id' => 'oversized-image',
-                'file_name' => 'oversized.jpg',
-                'mime_type' => 'image/jpeg',
-                'content_base64' => base64_encode(str_repeat('x', DevelopmentSyncDeclaration::MAX_MEDIA_FILE_BYTES + 1)),
-            ]],
+            'media' => [
+                ['id' => 'first', 'file_name' => 'first.jpg', 'mime_type' => 'image/jpeg', 'content_base64' => $encodedFile],
+                ['id' => 'second', 'file_name' => 'second.jpg', 'mime_type' => 'image/jpeg', 'content_base64' => $encodedFile],
+                ['id' => 'third', 'file_name' => 'third.jpg', 'mime_type' => 'image/jpeg', 'content_base64' => base64_encode('x')],
+            ],
         ]);
     }
 
