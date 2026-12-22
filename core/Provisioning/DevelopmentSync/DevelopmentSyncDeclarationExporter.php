@@ -32,6 +32,7 @@ final readonly class DevelopmentSyncDeclarationExporter
         ProvisioningConfigurationPackage $provisioningPackage,
         string $projectId,
         int $blogId,
+        array $pageTemplateByObjectId = [],
     ): DevelopmentSyncDeclaration {
         if ($provisioningPackage->contentPackageId()->value() !== $contentPackage->id()->value()) {
             throw new InvalidArgumentException(sprintf(
@@ -63,6 +64,7 @@ final readonly class DevelopmentSyncDeclarationExporter
                 $object,
                 $pageIdByObjectId,
                 $contentPackage->path(),
+                $pageTemplateByObjectId,
             );
         }
 
@@ -185,7 +187,8 @@ final readonly class DevelopmentSyncDeclarationExporter
     /**
      * @param array{content_object:string,slug:string,status:string} $definition
      * @param array<string, string> $pageIdByObjectId
-     * @return array{id:string,title:string,content:string,slug:string,status:string,parent?:string}
+     * @param array<string, string|null> $pageTemplateByObjectId
+     * @return array{id:string,title:string,content:string,slug:string,status:string,parent?:string,template?:string|null}
      */
     private function exportPage(
         string $pageId,
@@ -193,6 +196,7 @@ final readonly class DevelopmentSyncDeclarationExporter
         ContentObject $object,
         array $pageIdByObjectId,
         string $contentPackagePath,
+        array $pageTemplateByObjectId,
     ): array {
         $fields = $object->fields();
         $title = $fields['title'] ?? null;
@@ -235,6 +239,10 @@ final readonly class DevelopmentSyncDeclarationExporter
             'slug' => $definition['slug'],
             'status' => $definition['status'],
         ];
+
+        if (array_key_exists($object->objectId(), $pageTemplateByObjectId)) {
+            $page['template'] = $pageTemplateByObjectId[$object->objectId()];
+        }
 
         $parentObjectId = $object->relationships()['parent'] ?? null;
         if (is_string($parentObjectId)) {
