@@ -1085,6 +1085,26 @@ Theme Core exporter, Page Template mapping, Temforge integration-only Watch
 Lusoria development_sync.enabled остаётся false до завершения локальных
 WordPress acceptance checks. Stage 9 остаётся открытым.
 
+Обновление реализации Media Synchronization — 22.12.2026:
+
+- Контракт v1 ограничивает один Media файл 5 MiB, а суммарный decoded Media payload — 10 MiB; Theme Core DTO, exporter, Templix transport client и WordPress REST adapter проверяют эти ограничения.
+- Theme Core exporter проверяет размер до чтения, MIME по содержимому и стабильность размера файла при чтении; DTO проверяет canonical Base64, имя файла и соответствие расширения MIME.
+- MediaResourceResolver уже запрещает symlink и выход за package root; добавлен unit test на symlink escape (с platform skip, если создание symlink невозможно).
+- WordPress adapter проверяет MIME по decoded bytes и соответствие расширения; при замене Attachment сначала записывает новый файл, обновляет attached file и post_mime_type, генерирует и проверяет metadata, проверяет описательные поля, и только после успеха удаляет прежний файл и размеры.
+- При ошибке замены adapter восстанавливает прежний attached file, MIME, image metadata и descriptive metadata, удаляет staged file и сообщает об ошибке; source filename фиксируется в ownership metadata для обнаружения filename-only изменений.
+- Добавлены WordPress adapter integration tests для create, повторного skip, замены PNG на JPEG, обновления metadata и удаления, а также защиты unmanaged Attachment. Добавлен отдельный PHPUnit config, использующий WordPress core test suite через WP_TESTS_DIR.
+- Templix дополнительно валидирует полный declaration envelope и Media payload до HTTP запроса; добавлены unit tests на malformed Base64, MIME/extension mismatch, превышение размера и неверный envelope.
+- Обновлены Development Content Sync contracts и инструкции в Theme Core v2, Templix и Lusoria.
+
+Остаётся незавершённым:
+- запустить Theme Core и Templix PHPUnit suites после внесённых изменений;
+- запустить WordPress adapter integration suite на локальной WordPress test installation (GD требуется для генерации image fixtures);
+- добавить/выполнить Multisite acceptance для изоляции blog_id, ownership и deletion;
+- выполнить полный сценарий Lusoria на рабочем WordPress: create, unchanged repeat, file/MIME replacement, metadata-only update, delete и retry после искусственной ошибки;
+- подтвердить, что PHP/WordPress request body limit не ниже 16 MiB для Media payload v1.
+
+Этап 9 остаётся открытым до успешного выполнения этих проверок.
+
 ЭТАП 10. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 
 Цель:

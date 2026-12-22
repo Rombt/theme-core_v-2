@@ -105,6 +105,14 @@ final readonly class DevelopmentSyncDeclarationExporter
             }
 
             $resolvedPath = $this->mediaResolver->resolve($contentPackage->path(), $file);
+            $fileSize = filesize($resolvedPath);
+            if ($fileSize === false || $fileSize < 1) {
+                throw new RuntimeException(sprintf('Media file for Content Object "%s" is empty or cannot be measured.', $object->objectId()));
+            }
+            if ($fileSize > DevelopmentSyncDeclaration::MAX_MEDIA_FILE_BYTES) {
+                throw new InvalidArgumentException(sprintf('Media Content Object "%s" exceeds the maximum file size of %d bytes.', $object->objectId(), DevelopmentSyncDeclaration::MAX_MEDIA_FILE_BYTES));
+            }
+
             $detectedMimeType = $fileInfo->file($resolvedPath);
             if (!is_string($detectedMimeType) || $detectedMimeType !== $declaredMimeType) {
                 throw new InvalidArgumentException(sprintf(
@@ -114,10 +122,14 @@ final readonly class DevelopmentSyncDeclarationExporter
                     is_string($detectedMimeType) ? $detectedMimeType : 'unknown',
                 ));
             }
+            $totalBytes += $fileSize;
+            if ($totalBytes > DevelopmentSyncDeclaration::MAX_TOTAL_MEDIA_BYTES) {
+                throw new InvalidArgumentException(sprintf('Media declaration exceeds the maximum total size of %d bytes.', DevelopmentSyncDeclaration::MAX_TOTAL_MEDIA_BYTES));
+            }
 
             $bytes = file_get_contents($resolvedPath);
-            if ($bytes === false || $bytes === '') {
-                throw new RuntimeException(sprintf('Unable to read media file for Content Object "%s".', $object->objectId()));
+            if ($bytes === false || $bytes === '' || strlen($bytes) !== $fileSize) {
+                throw new RuntimeException(sprintf('Unable to read a stable, complete media file for Content Object "%s".', $object->objectId()));
             }
 
             $fileName = $fields['file_name'] ?? basename($file);

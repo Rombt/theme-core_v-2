@@ -1,6 +1,6 @@
 # Development Content Synchronization Contract
 
-**Status:** declaration DTO and Page exporter implemented; Templix now invokes the exporter after a successful build and posts the declaration to the WordPress adapter. Managed Media export, complete watcher coverage and real WordPress acceptance remain open.
+**Status:** Page/Media declaration export, Templix orchestration and the WordPress adapter are implemented. Media payload limits and staged Attachment replacement with rollback are enforced. WordPress integration/acceptance and Multisite verification remain open.
 
 ## Source of truth
 
@@ -145,3 +145,32 @@ does not perform CMS operations.
 ## Implementation boundary
 
 The declaration DTO, Page/Media exporter, application provider, CLI entry point, WordPress-side adapter and Templix build → export → sync → reload workflow are implemented. The WordPress adapter returns before metadata writes when a Media Object is unchanged. Relevant-file watcher coverage is provided by Temforge integration-only watch groups configured by the project; debounce/coalescing verification, WordPress integration tests and real WordPress/Multisite acceptance remain open. Stage 9 must remain open until those items are complete and tested.
+
+
+## Media payload limits and validation
+
+Declaration v1 supports JPEG, PNG, GIF and WebP Media. Each file is limited to 5 MiB and the aggregate decoded Media payload is limited to 10 MiB. The exporter rejects empty or oversized files, verifies the detected MIME type, and confirms that the byte count remains stable while reading. The declaration DTO requires canonical non-empty Base64, safe file names and an extension that matches the declared MIME type. The WordPress adapter independently repeats these checks at the REST boundary and verifies the MIME type from the decoded bytes rather than trusting the client declaration.
+
+MediaResourceResolver resolves every path segment and rejects symbolic links and paths outside the package root. Unit tests cover traversal and symbolic link escape attempts (the latter is skipped only on platforms that cannot create symbolic links).
+
+## WordPress Attachment replacement
+
+A replacement file is staged in the uploads directory and validated before mutating an existing Attachment. The adapter updates the attached file and post_mime_type, generates and verifies attachment metadata, and verifies the declared title, caption, description and alt text. Only after those operations succeed are the previous original and generated image sizes deleted. On failure, the previous file path, MIME type, image metadata and descriptive metadata are restored, and the staged file is removed. The declared source filename is stored in project-owned metadata so filename-only changes are reconciled even when file bytes remain identical.
+
+The receiving WordPress installation must allow request bodies large enough for the 10 MiB decoded aggregate payload plus Base64 and JSON overhead. Set PHP/WordPress request limits accordingly (at least 16 MiB is recommended).
+
+## Acceptance coverage still required
+
+The plugin must be exercised against a real WordPress test installation for create, repeat/skip, file replacement, MIME-type replacement, metadata-only updates, stale deletion, failed replacement recovery, unmanaged-object protection and Multisite site isolation. These tests cannot be substituted by the Theme Core unit tests because the plugin depends on native WordPress APIs.
+
+
+## Running WordPress adapter integration tests
+
+The adapter suite uses the official WordPress core PHPUnit test bootstrap. Set WP_TESTS_DIR to the WordPress core test suite directory (the directory containing includes/bootstrap.php), then run from the Theme Core v2 repository root:
+
+```powershell
+$env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
+vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
+```
+
+The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata updates, stale deletion, rollback after metadata-generation failure and preservation of unmanaged attachments. Multisite site-isolation acceptance remains a separate environment-level check.

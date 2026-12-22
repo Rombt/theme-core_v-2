@@ -41,4 +41,29 @@ final class MediaResourceResolverTest extends TestCase
         $this->expectExceptionMessage('unsafe path segment');
         (new MediaResourceResolver())->resolve($this->root, '../outside.png');
     }
+    public function testRejectsSymbolicLinkInsidePackagePointingOutside(): void
+    {
+        $outside = $this->root . '-outside.png';
+        $link = $this->root . '/resources/media/external.png';
+        file_put_contents($outside, 'outside');
+
+        if (!symlink($outside, $link)) {
+            unlink($outside);
+            self::markTestSkipped('The current platform does not allow creating symbolic links.');
+        }
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('symbolic link');
+            (new MediaResourceResolver())->resolve($this->root, 'resources/media/external.png');
+        } finally {
+            if (is_link($link)) {
+                unlink($link);
+            }
+            if (is_file($outside)) {
+                unlink($outside);
+            }
+        }
+    }
+
 }

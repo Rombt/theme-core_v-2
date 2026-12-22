@@ -27,6 +27,9 @@ final class DevelopmentContentSync
     private const IDENTITY_META = '_templix_sync_identity';
     private const PROJECT_META = '_templix_sync_project';
     private const HASH_META = '_templix_sync_hash';
+    private const FILE_NAME_META = '_templix_sync_file_name';
+    private const MAX_MEDIA_FILE_BYTES = 5 * 1024 * 1024;
+    private const MAX_TOTAL_MEDIA_BYTES = 10 * 1024 * 1024;
 
     public static function register(): void
     {
@@ -157,6 +160,8 @@ final class DevelopmentContentSync
         }
 
         $mediaIds = [];
+        $totalMediaBytes = 0;
+        $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
         foreach ($data['media'] as $index => $media) {
             if (!is_array($media)) {
                 return new WP_Error('templix_invalid_media', sprintf('media[%d] must be an object.', $index), ['status' => 422]);
@@ -170,19 +175,46 @@ final class DevelopmentContentSync
                 return new WP_Error('templix_invalid_media_identity', sprintf('media[%d].id is invalid or duplicated.', $index), ['status' => 422]);
             }
             $mediaIds[$media['id']] = true;
-            if ($media['file_name'] === '') {
-                return new WP_Error('templix_invalid_media', sprintf('media[%d].file_name must not be empty.', $index), ['status' => 422]);
+            if (
+                $media['file_name'] === ''
+                || trim($media['file_name']) !== $media['file_name']
+                || basename($media['file_name']) !== $media['file_name']
+                || in_array($media['file_name'], ['.', '..'], true)
+                || preg_match('/[<>:"\\/\\\\|?*\\x00-\\x1f\\x7f]/', $media['file_name']) === 1
+                || preg_match('/\\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\.|$)/i', $media['file_name']) === 1
+            ) {
+                return new WP_Error('templix_invalid_media', sprintf('media[%d].file_name is invalid.', $index), ['status' => 422]);
             }
             foreach (['title', 'alt', 'caption', 'description'] as $field) {
                 if (array_key_exists($field, $media) && !is_string($media[$field])) {
                     return new WP_Error('templix_invalid_media', sprintf('media[%d].%s must be a string.', $index, $field), ['status' => 422]);
                 }
             }
-            if (!in_array($media['mime_type'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
-                return new WP_Error('templix_unsupported_media_type', sprintf('media[%d].mime_type is not supported.', $index), ['status' => 422]);
+            $extensionsByMime = [
+                'image/jpeg' => ['jpg', 'jpeg'],
+                'image/png' => ['png'],
+                'image/gif' => ['gif'],
+                'image/webp' => ['webp'],
+            ];
+            $extension = strtolower(pathinfo($media['file_name'], PATHINFO_EXTENSION));
+            if (!in_array($extension, $extensionsByMime[$media['mime_type']] ?? [], true)) {
+                return new WP_Error('templix_media_extension_mismatch', sprintf('media[%d].file_name extension does not match mime_type.', $index), ['status' => 422]);
             }
-            if (base64_decode($media['content_base64'], true) === false) {
-                return new WP_Error('templix_invalid_media_data', sprintf('media[%d].content_base64 is invalid.', $index), ['status' => 422]);
+            $bytes = base64_decode($media['content_base64'], true);
+            if ($bytes === false || $bytes === '' || base64_encode($bytes) !== $media['content_base64']) {
+                return new WP_Error('templix_invalid_media_data', sprintf('media[%d].content_base64 must be canonical, non-empty Base64.', $index), ['status' => 422]);
+            }
+            $fileSize = strlen($bytes);
+            if ($fileSize > self::MAX_MEDIA_FILE_BYTES) {
+                return new WP_Error('templix_media_too_large', sprintf('media[%d] exceeds the maximum file size of %d bytes.', $index, self::MAX_MEDIA_FILE_BYTES), ['status' => 413]);
+            }
+            $totalMediaBytes += $fileSize;
+            if ($totalMediaBytes > self::MAX_TOTAL_MEDIA_BYTES) {
+                return new WP_Error('templix_media_payload_too_large', sprintf('Media declaration exceeds the maximum total size of %d bytes.', self::MAX_TOTAL_MEDIA_BYTES), ['status' => 413]);
+            }
+            $detectedMimeType = $fileInfo->buffer($bytes);
+            if (!is_string($detectedMimeType) || $detectedMimeType !== $media['mime_type']) {
+                return new WP_Error('templix_media_mime_mismatch', sprintf('media[%d] bytes do not match the declared MIME type.', $index), ['status' => 422]);
             }
         }
 
@@ -266,20 +298,25 @@ final class DevelopmentContentSync
     private static function upsertMedia(string $projectId, array $media): array
     {
         $bytes = base64_decode($media['content_base64'], true);
-        if ($bytes === false) {
-            return ['status' => 'failed', 'message' => 'Invalid base64 media content.'];
+        if ($bytes === false || $bytes === '') {
+            return ['status' => 'failed', 'message' => 'Invalid or empty Base64 media content.'];
         }
+
         $identity = $media['id'];
         $attachmentId = self::findManagedObject('attachment', $projectId, $identity);
-        $existingPath = $attachmentId ? get_attached_file($attachmentId) : false;
-        $existingHash = is_string($existingPath) && is_file($existingPath) ? hash_file('sha256', $existingPath) : null;
         $expectedHash = hash('sha256', $bytes);
         $expectedManagedHash = self::expectedMediaHash($expectedHash, $media);
+        $existingPath = $attachmentId ? get_attached_file($attachmentId) : false;
+        $existingHash = is_string($existingPath) && is_file($existingPath) ? hash_file('sha256', $existingPath) : null;
+        $existingPost = $attachmentId ? get_post($attachmentId) : null;
+        $storedFileName = $attachmentId ? get_post_meta($attachmentId, self::FILE_NAME_META, true) : '';
+        $existingMimeMatches = $existingPost instanceof \WP_Post && $existingPost->post_mime_type === $media['mime_type'];
+        $existingNameMatches = is_string($storedFileName) && $storedFileName === $media['file_name'];
         $actualManagedHash = $attachmentId && is_string($existingHash)
             ? self::mediaManagedHash($attachmentId, $existingHash)
             : null;
 
-        if ($attachmentId && $existingHash === $expectedHash) {
+        if ($attachmentId && $existingHash === $expectedHash && $existingMimeMatches && $existingNameMatches) {
             if ($actualManagedHash === $expectedManagedHash) {
                 return [
                     'status' => 'skipped',
@@ -288,16 +325,25 @@ final class DevelopmentContentSync
                 ];
             }
 
-            self::updateMediaMetadata($attachmentId, $media);
+            if (!self::updateMediaMetadata($attachmentId, $media)) {
+                return [
+                    'status' => 'failed',
+                    'message' => 'Unable to apply or verify the declared metadata on the existing attachment.',
+                    'attachment_id' => $attachmentId,
+                ];
+            }
             $updatedManagedHash = self::mediaManagedHash($attachmentId, $expectedHash);
             if ($updatedManagedHash !== $expectedManagedHash) {
                 return [
                     'status' => 'failed',
-                    'message' => 'Unable to apply the declared metadata to the existing attachment.',
+                    'message' => 'The existing attachment metadata does not match the declaration after update.',
                     'attachment_id' => $attachmentId,
                 ];
             }
             update_post_meta($attachmentId, self::HASH_META, $updatedManagedHash);
+            if (get_post_meta($attachmentId, self::HASH_META, true) !== $updatedManagedHash) {
+                return ['status' => 'failed', 'message' => 'Unable to persist the managed attachment hash.', 'attachment_id' => $attachmentId];
+            }
 
             return [
                 'status' => 'success',
@@ -307,61 +353,147 @@ final class DevelopmentContentSync
         }
 
         $upload = wp_upload_bits(sanitize_file_name($media['file_name']), null, $bytes);
-        if (!empty($upload['error'])) {
-            return ['status' => 'failed', 'message' => (string) $upload['error']];
+        if (!empty($upload['error']) || !is_string($upload['file'] ?? null) || !is_file($upload['file'])) {
+            return ['status' => 'failed', 'message' => (string) ($upload['error'] ?? 'WordPress did not create the uploaded media file.')];
         }
 
-        $fileType = wp_check_filetype_and_ext($upload['file'], $media['file_name']);
-        if (($fileType['type'] ?? '') !== $media['mime_type'] || empty($fileType['ext'])) {
-            wp_delete_file($upload['file']);
-            return ['status' => 'failed', 'message' => 'Uploaded file MIME type does not match the declaration.'];
+        $newPath = $upload['file'];
+        $detectedMimeType = (new \finfo(FILEINFO_MIME_TYPE))->file($newPath);
+        $fileType = wp_check_filetype_and_ext($newPath, $media['file_name']);
+        if (
+            !is_string($detectedMimeType)
+            || $detectedMimeType !== $media['mime_type']
+            || ($fileType['type'] ?? '') !== $media['mime_type']
+            || empty($fileType['ext'])
+        ) {
+            self::deleteStagedMediaFiles($newPath);
+            return ['status' => 'failed', 'message' => 'Uploaded file content, extension and declared MIME type do not match.'];
         }
 
-        if ($attachmentId) {
-            $oldPath = get_attached_file($attachmentId);
-            $oldMetadata = wp_get_attachment_metadata($attachmentId);
-            update_attached_file($attachmentId, $upload['file']);
-            require_once ABSPATH . 'wp-admin/includes/image.php';
-            $attachment = wp_generate_attachment_metadata($attachmentId, $upload['file']);
-            if (is_array($attachment)) {
-                wp_update_attachment_metadata($attachmentId, $attachment);
-            }
-            if (is_string($oldPath) && $oldPath !== $upload['file']) {
-                if (is_file($oldPath)) {
-                    wp_delete_file($oldPath);
-                }
-                if (is_array($oldMetadata['sizes'] ?? null)) {
-                    foreach ($oldMetadata['sizes'] as $size) {
-                        if (is_string($size['file'] ?? null)) {
-                            $oldSizePath = dirname($oldPath) . DIRECTORY_SEPARATOR . $size['file'];
-                            if (is_file($oldSizePath)) {
-                                wp_delete_file($oldSizePath);
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+
+        if (!$attachmentId) {
             $attachmentId = wp_insert_attachment([
                 'post_mime_type' => $media['mime_type'],
                 'post_title' => sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME)),
                 'post_status' => 'inherit',
-            ], $upload['file'], 0, true);
-            if (is_wp_error($attachmentId)) {
-                wp_delete_file($upload['file']);
-                return ['status' => 'failed', 'message' => $attachmentId->get_error_message()];
+            ], $newPath, 0, true);
+
+            if (is_wp_error($attachmentId) || !is_int($attachmentId) || $attachmentId < 1) {
+                self::deleteStagedMediaFiles($newPath);
+                return ['status' => 'failed', 'message' => is_wp_error($attachmentId) ? $attachmentId->get_error_message() : 'Unable to create the attachment.'];
             }
-            require_once ABSPATH . 'wp-admin/includes/image.php';
-            $metadata = wp_generate_attachment_metadata($attachmentId, $upload['file']);
-            if (is_array($metadata)) {
-                wp_update_attachment_metadata($attachmentId, $metadata);
+
+            $metadata = wp_generate_attachment_metadata($attachmentId, $newPath);
+            if (!is_array($metadata) || $metadata === []) {
+                wp_delete_attachment($attachmentId, true);
+                self::deleteStagedMediaFiles($newPath, $metadata);
+                return ['status' => 'failed', 'message' => 'WordPress could not generate attachment metadata.'];
             }
+            wp_update_attachment_metadata($attachmentId, $metadata);
+            $savedMetadata = wp_get_attachment_metadata($attachmentId);
+            if (!is_array($savedMetadata) || $savedMetadata !== $metadata || !self::updateMediaMetadata($attachmentId, $media)) {
+                wp_delete_attachment($attachmentId, true);
+                self::deleteStagedMediaFiles($newPath, $metadata);
+                return ['status' => 'failed', 'message' => 'The new attachment metadata could not be persisted and verified.'];
+            }
+
             update_post_meta($attachmentId, self::IDENTITY_META, $identity);
             update_post_meta($attachmentId, self::PROJECT_META, $projectId);
+            update_post_meta($attachmentId, self::FILE_NAME_META, $media['file_name']);
+            $managedHash = self::mediaManagedHash($attachmentId, $expectedHash);
+            update_post_meta($attachmentId, self::HASH_META, $managedHash);
+            if (
+                get_post_meta($attachmentId, self::IDENTITY_META, true) !== $identity
+                || get_post_meta($attachmentId, self::PROJECT_META, true) !== $projectId
+                || get_post_meta($attachmentId, self::FILE_NAME_META, true) !== $media['file_name']
+                || get_post_meta($attachmentId, self::HASH_META, true) !== $managedHash
+            ) {
+                wp_delete_attachment($attachmentId, true);
+                return ['status' => 'failed', 'message' => 'Unable to persist managed attachment ownership metadata.'];
+            }
+
+            return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
         }
 
-        self::updateMediaMetadata($attachmentId, $media);
-        update_post_meta($attachmentId, self::HASH_META, self::mediaManagedHash($attachmentId, $expectedHash));
+        $oldPath = is_string($existingPath) ? $existingPath : '';
+        $oldMetadata = wp_get_attachment_metadata($attachmentId);
+        $oldPost = get_post($attachmentId);
+        $oldAlt = (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true);
+        $oldFileName = get_post_meta($attachmentId, self::FILE_NAME_META, true);
+        $oldManagedHash = get_post_meta($attachmentId, self::HASH_META, true);
+        if (!($oldPost instanceof \WP_Post)) {
+            self::deleteStagedMediaFiles($newPath);
+            return ['status' => 'failed', 'message' => 'The managed attachment could not be loaded before replacement.', 'attachment_id' => $attachmentId];
+        }
+
+        $attached = update_attached_file($attachmentId, $newPath);
+        $attachedPath = get_attached_file($attachmentId);
+        $postUpdate = wp_update_post(['ID' => $attachmentId, 'post_mime_type' => $media['mime_type']], true);
+        $newMetadata = false;
+        if ((!$attached && $attachedPath !== $newPath) || is_wp_error($postUpdate) || $postUpdate === 0 || get_post_type($attachmentId) !== 'attachment') {
+            $newMetadata = false;
+        } else {
+            $updatedPost = get_post($attachmentId);
+            if ($updatedPost instanceof \WP_Post && $updatedPost->post_mime_type === $media['mime_type']) {
+                $newMetadata = wp_generate_attachment_metadata($attachmentId, $newPath);
+            }
+        }
+
+        $replacementValid = is_array($newMetadata) && $newMetadata !== [];
+        if ($replacementValid) {
+            wp_update_attachment_metadata($attachmentId, $newMetadata);
+            $savedMetadata = wp_get_attachment_metadata($attachmentId);
+            $replacementValid = is_array($savedMetadata)
+                && $savedMetadata === $newMetadata
+                && self::updateMediaMetadata($attachmentId, $media);
+        }
+        if ($replacementValid) {
+            update_post_meta($attachmentId, self::FILE_NAME_META, $media['file_name']);
+            $managedHash = self::mediaManagedHash($attachmentId, $expectedHash);
+            update_post_meta($attachmentId, self::HASH_META, $managedHash);
+            $replacementValid = get_post_meta($attachmentId, self::FILE_NAME_META, true) === $media['file_name']
+                && get_post_meta($attachmentId, self::HASH_META, true) === $managedHash;
+        }
+
+        if (!$replacementValid) {
+            if ($oldPath !== '') {
+                update_attached_file($attachmentId, $oldPath);
+            } else {
+                delete_post_meta($attachmentId, '_wp_attached_file');
+            }
+            wp_update_post([
+                'ID' => $attachmentId,
+                'post_mime_type' => $oldPost->post_mime_type,
+                'post_title' => $oldPost->post_title,
+                'post_excerpt' => $oldPost->post_excerpt,
+                'post_content' => $oldPost->post_content,
+            ]);
+            if (is_array($oldMetadata)) {
+                wp_update_attachment_metadata($attachmentId, $oldMetadata);
+            } else {
+                delete_post_meta($attachmentId, '_wp_attachment_metadata');
+            }
+            update_post_meta($attachmentId, '_wp_attachment_image_alt', $oldAlt);
+            update_post_meta($attachmentId, self::FILE_NAME_META, $oldFileName);
+            update_post_meta($attachmentId, self::HASH_META, $oldManagedHash);
+            self::deleteStagedMediaFiles($newPath, $newMetadata);
+            return ['status' => 'failed', 'message' => 'Attachment replacement failed; the previous attachment state was restored.', 'attachment_id' => $attachmentId];
+        }
+
+        if ($oldPath !== '' && $oldPath !== $newPath && is_file($oldPath)) {
+            wp_delete_file($oldPath);
+        }
+        if ($oldPath !== '' && is_array($oldMetadata['sizes'] ?? null)) {
+            foreach ($oldMetadata['sizes'] as $size) {
+                if (is_string($size['file'] ?? null)) {
+                    $oldSizePath = dirname($oldPath) . DIRECTORY_SEPARATOR . $size['file'];
+                    if (is_file($oldSizePath)) {
+                        wp_delete_file($oldSizePath);
+                    }
+                }
+            }
+        }
 
         return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
     }
@@ -371,6 +503,8 @@ final class DevelopmentContentSync
     {
         return hash('sha256', wp_json_encode([
             'file' => $fileHash,
+            'file_name' => $media['file_name'],
+            'mime_type' => $media['mime_type'],
             'title' => sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME)),
             'caption' => sanitize_text_field($media['caption'] ?? ''),
             'description' => sanitize_textarea_field($media['description'] ?? ''),
@@ -387,6 +521,8 @@ final class DevelopmentContentSync
 
         return hash('sha256', wp_json_encode([
             'file' => $fileHash,
+            'file_name' => (string) get_post_meta($attachmentId, self::FILE_NAME_META, true),
+            'mime_type' => $post->post_mime_type,
             'title' => $post->post_title,
             'caption' => $post->post_excerpt,
             'description' => $post->post_content,
@@ -394,16 +530,67 @@ final class DevelopmentContentSync
         ]));
     }
 
-    /** @param array<string,mixed> $media */
-    private static function updateMediaMetadata(int $attachmentId, array $media): void
+    /**
+     * Remove a staged original and any generated image sizes after a failed
+     * create or replacement. The upload name is unique within the uploads
+     * directory, so its basename prefix scopes cleanup to this staged file.
+     *
+     * @param array<string,mixed>|false|null $metadata
+     */
+    private static function deleteStagedMediaFiles(string $path, array|false|null $metadata = null): void
     {
-        wp_update_post([
+        if (is_file($path)) {
+            wp_delete_file($path);
+        }
+
+        if (is_array($metadata['sizes'] ?? null)) {
+            foreach ($metadata['sizes'] as $size) {
+                if (is_string($size['file'] ?? null)) {
+                    $sizePath = dirname($path) . DIRECTORY_SEPARATOR . $size['file'];
+                    if (is_file($sizePath)) {
+                        wp_delete_file($sizePath);
+                    }
+                }
+            }
+        }
+
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        $pattern = dirname($path) . DIRECTORY_SEPARATOR
+            . pathinfo($path, PATHINFO_FILENAME) . '-*'
+            . ($extension === '' ? '' : '.' . $extension);
+        foreach (glob($pattern) ?: [] as $generatedPath) {
+            if (is_file($generatedPath)) {
+                wp_delete_file($generatedPath);
+            }
+        }
+    }
+
+    /** @param array<string,mixed> $media */
+    private static function updateMediaMetadata(int $attachmentId, array $media): bool
+    {
+        $title = sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME));
+        $caption = sanitize_text_field($media['caption'] ?? '');
+        $description = sanitize_textarea_field($media['description'] ?? '');
+        $alt = sanitize_text_field($media['alt'] ?? '');
+
+        $updated = wp_update_post([
             'ID' => $attachmentId,
-            'post_title' => sanitize_text_field($media['title'] ?? pathinfo($media['file_name'], PATHINFO_FILENAME)),
-            'post_excerpt' => sanitize_text_field($media['caption'] ?? ''),
-            'post_content' => sanitize_textarea_field($media['description'] ?? ''),
-        ]);
-        update_post_meta($attachmentId, '_wp_attachment_image_alt', sanitize_text_field($media['alt'] ?? ''));
+            'post_title' => $title,
+            'post_excerpt' => $caption,
+            'post_content' => $description,
+        ], true);
+        if (is_wp_error($updated) || $updated === 0) {
+            return false;
+        }
+
+        update_post_meta($attachmentId, '_wp_attachment_image_alt', $alt);
+        $post = get_post($attachmentId);
+
+        return $post instanceof \WP_Post
+            && $post->post_title === $title
+            && $post->post_excerpt === $caption
+            && $post->post_content === $description
+            && (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true) === $alt;
     }
 
     /** @param array<string,mixed> $page

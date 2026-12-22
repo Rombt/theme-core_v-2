@@ -71,6 +71,25 @@ final class DevelopmentSyncDeclarationTest extends TestCase
         ]);
     }
 
+    public function testRejectsMediaExceedingPerFileSizeLimit(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('maximum file size');
+
+        DevelopmentSyncDeclaration::fromArray([
+            'format_version' => 1,
+            'project_id' => 'lusoria',
+            'blog_id' => 1,
+            'pages' => [],
+            'media' => [[
+                'id' => 'oversized-image',
+                'file_name' => 'oversized.jpg',
+                'mime_type' => 'image/jpeg',
+                'content_base64' => base64_encode(str_repeat('x', DevelopmentSyncDeclaration::MAX_MEDIA_FILE_BYTES + 1)),
+            ]],
+        ]);
+    }
+
     public function testRejectsUnsupportedContractVersion(): void
     {
         $this->expectException(InvalidArgumentException::class);

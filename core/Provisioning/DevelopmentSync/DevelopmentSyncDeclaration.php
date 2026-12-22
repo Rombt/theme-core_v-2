@@ -16,6 +16,8 @@ use JsonException;
 final readonly class DevelopmentSyncDeclaration
 {
     public const FORMAT_VERSION = 1;
+    public const MAX_MEDIA_FILE_BYTES = 5 * 1024 * 1024;
+    public const MAX_TOTAL_MEDIA_BYTES = 10 * 1024 * 1024;
 
     /**
      * @param list<array{
@@ -132,6 +134,7 @@ final readonly class DevelopmentSyncDeclaration
     private static function validateMedia(array $media): void
     {
         $identities = [];
+        $totalBytes = 0;
         foreach ($media as $index => $item) {
             if (!is_array($item)) {
                 throw new InvalidArgumentException(sprintf('media[%d] must be an object.', $index));
@@ -159,6 +162,14 @@ final readonly class DevelopmentSyncDeclaration
             $decoded = base64_decode($item['content_base64'], true);
             if ($decoded === false || $decoded === '' || base64_encode($decoded) !== $item['content_base64']) {
                 throw new InvalidArgumentException(sprintf('media[%d].content_base64 must contain canonical, non-empty base64 data.', $index));
+            }
+            $decodedBytes = strlen($decoded);
+            if ($decodedBytes > self::MAX_MEDIA_FILE_BYTES) {
+                throw new InvalidArgumentException(sprintf('media[%d] exceeds the maximum file size of %d bytes.', $index, self::MAX_MEDIA_FILE_BYTES));
+            }
+            $totalBytes += $decodedBytes;
+            if ($totalBytes > self::MAX_TOTAL_MEDIA_BYTES) {
+                throw new InvalidArgumentException(sprintf('Media declaration exceeds the maximum total size of %d bytes.', self::MAX_TOTAL_MEDIA_BYTES));
             }
             $extension = strtolower(pathinfo($item['file_name'], PATHINFO_EXTENSION));
             $extensionsByMime = [
