@@ -481,18 +481,8 @@ final class DevelopmentContentSync
             return ['status' => 'failed', 'message' => 'Attachment replacement failed; the previous attachment state was restored.', 'attachment_id' => $attachmentId];
         }
 
-        if ($oldPath !== '' && $oldPath !== $newPath && is_file($oldPath)) {
-            wp_delete_file($oldPath);
-        }
-        if ($oldPath !== '' && is_array($oldMetadata['sizes'] ?? null)) {
-            foreach ($oldMetadata['sizes'] as $size) {
-                if (is_string($size['file'] ?? null)) {
-                    $oldSizePath = dirname($oldPath) . DIRECTORY_SEPARATOR . $size['file'];
-                    if (is_file($oldSizePath)) {
-                        wp_delete_file($oldSizePath);
-                    }
-                }
-            }
+        if ($oldPath !== '' && $oldPath !== $newPath) {
+            self::deleteStagedMediaFiles($oldPath, $oldMetadata);
         }
 
         return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
