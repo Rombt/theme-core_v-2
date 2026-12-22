@@ -122,6 +122,47 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertFileDoesNotExist($oldPath);
     }
 
+    public function testMultisiteMediaOwnershipIsIsolatedByBlog(): void
+    {
+        if (!is_multisite()) {
+            self::markTestSkipped('Run this test in a WordPress Multisite test installation.');
+        }
+
+        $mainBlogId = get_current_blog_id();
+        $targetBlogId = (int) self::factory()->blog->create();
+        grant_super_admin(get_current_user_id());
+        $media = [[
+            'id' => 'shared-identity',
+            'file_name' => 'shared-identity.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($this->imageBytes('png')),
+        ]];
+
+        self::assertSame(200, $this->synchronize($media, $mainBlogId)->get_status());
+        $mainAttachmentId = $this->managedAttachmentId('shared-identity');
+        self::assertGreaterThan(0, $mainAttachmentId);
+
+        self::assertSame(200, $this->synchronize($media, $targetBlogId)->get_status());
+        switch_to_blog($targetBlogId);
+        try {
+            $targetAttachmentId = $this->managedAttachmentId('shared-identity');
+            self::assertGreaterThan(0, $targetAttachmentId);
+            self::assertNotSame($mainAttachmentId, $targetAttachmentId);
+        } finally {
+            restore_current_blog();
+        }
+
+        self::assertSame(200, $this->synchronize([], $targetBlogId)->get_status());
+        self::assertNotNull(get_post($mainAttachmentId));
+
+        switch_to_blog($targetBlogId);
+        try {
+            self::assertNull(get_post($targetAttachmentId));
+        } finally {
+            restore_current_blog();
+        }
+    }
+
     public function testDoesNotDeleteUnmanagedAttachments(): void
     {
         $unmanagedId = self::factory()->post->create([
@@ -136,14 +177,14 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertNotNull(get_post($unmanagedId));
     }
 
-    private function synchronize(array $media): WP_REST_Response
+    private function synchronize(array $media, ?int $blogId = null): WP_REST_Response
     {
         $request = new WP_REST_Request('POST', '/templix-sync/v1/synchronize');
         $request->set_header('content-type', 'application/json');
         $request->set_body(wp_json_encode([
             'format_version' => 1,
             'project_id' => self::PROJECT_ID,
-            'blog_id' => get_current_blog_id(),
+            'blog_id' => $blogId ?? get_current_blog_id(),
             'pages' => [],
             'media' => $media,
         ]));
