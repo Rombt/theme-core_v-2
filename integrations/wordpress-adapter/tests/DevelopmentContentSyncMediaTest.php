@@ -59,6 +59,20 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertFileDoesNotExist($oldPath);
         self::assertFileExists(get_attached_file($attachmentId));
 
+        $replacementPath = get_attached_file($attachmentId);
+        $metadataOnly = $this->synchronize([[
+            'id' => 'hero',
+            'file_name' => 'hero.jpg',
+            'mime_type' => 'image/jpeg',
+            'content_base64' => base64_encode($jpeg),
+            'title' => 'Metadata only update',
+            'alt' => 'Metadata-only alt',
+        ]]);
+        self::assertSame(200, $metadataOnly->get_status());
+        self::assertSame($replacementPath, get_attached_file($attachmentId));
+        self::assertSame('Metadata only update', get_the_title($attachmentId));
+        self::assertSame('Metadata-only alt', get_post_meta($attachmentId, '_wp_attachment_image_alt', true));
+
         $deleted = $this->synchronize([]);
         self::assertSame(200, $deleted->get_status());
         self::assertNull(get_post($attachmentId));

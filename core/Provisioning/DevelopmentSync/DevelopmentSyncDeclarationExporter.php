@@ -113,15 +113,6 @@ final readonly class DevelopmentSyncDeclarationExporter
                 throw new InvalidArgumentException(sprintf('Media Content Object "%s" exceeds the maximum file size of %d bytes.', $object->objectId(), DevelopmentSyncDeclaration::MAX_MEDIA_FILE_BYTES));
             }
 
-            $detectedMimeType = $fileInfo->file($resolvedPath);
-            if (!is_string($detectedMimeType) || $detectedMimeType !== $declaredMimeType) {
-                throw new InvalidArgumentException(sprintf(
-                    'Media Content Object "%s" declares MIME type "%s", but its file is "%s".',
-                    $object->objectId(),
-                    $declaredMimeType,
-                    is_string($detectedMimeType) ? $detectedMimeType : 'unknown',
-                ));
-            }
             $totalBytes += $fileSize;
             if ($totalBytes > DevelopmentSyncDeclaration::MAX_TOTAL_MEDIA_BYTES) {
                 throw new InvalidArgumentException(sprintf('Media declaration exceeds the maximum total size of %d bytes.', DevelopmentSyncDeclaration::MAX_TOTAL_MEDIA_BYTES));
@@ -130,6 +121,16 @@ final readonly class DevelopmentSyncDeclarationExporter
             $bytes = file_get_contents($resolvedPath);
             if ($bytes === false || $bytes === '' || strlen($bytes) !== $fileSize) {
                 throw new RuntimeException(sprintf('Unable to read a stable, complete media file for Content Object "%s".', $object->objectId()));
+            }
+
+            $detectedMimeType = $fileInfo->buffer($bytes);
+            if (!is_string($detectedMimeType) || $detectedMimeType !== $declaredMimeType) {
+                throw new InvalidArgumentException(sprintf(
+                    'Media Content Object "%s" declares MIME type "%s", but its file is "%s".',
+                    $object->objectId(),
+                    $declaredMimeType,
+                    is_string($detectedMimeType) ? $detectedMimeType : 'unknown',
+                ));
             }
 
             $fileName = $fields['file_name'] ?? basename($file);

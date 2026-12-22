@@ -555,12 +555,14 @@ final class DevelopmentContentSync
         }
 
         $extension = pathinfo($path, PATHINFO_EXTENSION);
-        $pattern = dirname($path) . DIRECTORY_SEPARATOR
-            . pathinfo($path, PATHINFO_FILENAME) . '-*'
-            . ($extension === '' ? '' : '.' . $extension);
-        foreach (glob($pattern) ?: [] as $generatedPath) {
-            if (is_file($generatedPath)) {
-                wp_delete_file($generatedPath);
+        if ($extension !== '') {
+            $baseName = pathinfo($path, PATHINFO_FILENAME);
+            $pattern = dirname($path) . DIRECTORY_SEPARATOR . $baseName . '-*.' . $extension;
+            $generatedNamePattern = '/^' . preg_quote($baseName, '/') . '-[0-9]+x[0-9]+\\.' . preg_quote($extension, '/') . '$/i';
+            foreach (glob($pattern) ?: [] as $generatedPath) {
+                if (is_file($generatedPath) && preg_match($generatedNamePattern, basename($generatedPath)) === 1) {
+                    wp_delete_file($generatedPath);
+                }
             }
         }
     }
