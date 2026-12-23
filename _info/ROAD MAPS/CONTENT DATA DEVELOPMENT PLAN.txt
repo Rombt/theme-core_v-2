@@ -1137,10 +1137,13 @@ Content Synchronization отвечает за последующие измен�
      его завершение.
 
 3. Templix:
-   - Полный PHPUnit выполнен пользователем 23.12.2026:
-     214 тестов, 1358 assertions, без failures и errors.
-     Проверка aggregate Media payload limit, ранее завершавшаяся ошибкой,
-     теперь проходит. Пункт полного набора Templix tests закрыт для этой версии.
+   - Полный PHPUnit ранее выполнен пользователем: 214 тестов, 1358 assertions,
+     без failures и errors. Этот результат предшествует добавленному workflow
+     integration test для content.sync.failed.
+   - Добавлен сценарий, подтверждающий, что failure content synchronization
+     после успешного build не запускает BrowserSync reload.
+   - Повторный полный PHPUnit после добавления этого сценария ожидает
+     подтверждения пользователя.
 
 4. Temforge:
    - Integration-only Watch group реализована в Temforge и подключена в Lusoria.
