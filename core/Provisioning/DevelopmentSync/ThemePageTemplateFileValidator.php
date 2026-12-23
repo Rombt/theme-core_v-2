@@ -10,7 +10,7 @@ use RuntimeException;
  * Validates theme-relative Page Template files before they enter a sync declaration.
  *
  * Symbolic links are rejected to keep the resolved file strictly inside the
- * selected Theme Package and to avoid platform-dependent path escapes.
+ * generated theme directory and to avoid platform-dependent path escapes.
  */
 final readonly class ThemePageTemplateFileValidator
 {
@@ -39,7 +39,7 @@ final readonly class ThemePageTemplateFileValidator
 
         $canonicalRoot = realpath($themeRoot);
         if ($canonicalRoot === false || !is_dir($canonicalRoot)) {
-            throw new RuntimeException(sprintf('Theme Package root "%s" does not exist or is not a directory.', $themeRoot));
+            throw new RuntimeException(sprintf('Generated theme directory "%s" does not exist or is not a directory.', $themeRoot));
         }
 
         $candidate = $canonicalRoot;
@@ -58,7 +58,7 @@ final readonly class ThemePageTemplateFileValidator
 
         $canonicalFile = realpath($candidate);
         if ($canonicalFile === false || !is_file($canonicalFile)) {
-            throw new RuntimeException(sprintf('Page Template file "%s" does not exist in Theme Package "%s".', $relativePath, $canonicalRoot));
+            throw new RuntimeException(sprintf('Page Template file "%s" does not exist in generated theme directory "%s".', $relativePath, $canonicalRoot));
         }
 
         $rootPrefix = rtrim($canonicalRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;

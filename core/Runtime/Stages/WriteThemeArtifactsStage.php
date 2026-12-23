@@ -9,6 +9,7 @@ use Throwable;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Artifacts\ArtifactCollection;
+use Rombt\ThemeCore\Artifacts\ThemeBuildPathResolver;
 use Rombt\ThemeCore\Artifacts\FileArtifactWriter;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
@@ -76,15 +77,7 @@ final class WriteThemeArtifactsStage implements StageInterface
                 ));
             }
 
-            $themeDirectory = sprintf(
-                '%s-%s',
-                $package->id()->value(),
-                $architecture,
-            );
-
-            $themePath = rtrim($outputPath, '/\\')
-                . DIRECTORY_SEPARATOR
-                . $themeDirectory;
+            $themePath = (new ThemeBuildPathResolver())->resolve($outputPath, $package);
 
             (new FileArtifactWriter($themePath))->write($themeArtifacts);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rombt\ThemeCore\Provisioning\DevelopmentSync;
 
 use InvalidArgumentException;
+use Rombt\ThemeCore\Artifacts\ThemeBuildPathResolver;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationDomainRegistryFactory;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationIntegrityValidator;
@@ -32,6 +33,7 @@ final readonly class DevelopmentSyncDeclarationProvider
         private ConfigurationInterface $configuration,
         private DevelopmentSyncDeclarationExporter $exporter = new DevelopmentSyncDeclarationExporter(),
         private ThemePageTemplateFileValidator $pageTemplateFileValidator = new ThemePageTemplateFileValidator(),
+        private ThemeBuildPathResolver $themeBuildPathResolver = new ThemeBuildPathResolver(),
     ) {
     }
 
@@ -54,7 +56,15 @@ final readonly class DevelopmentSyncDeclarationProvider
             throw new RuntimeException('Page Composition Assignments domain has an invalid configuration type.');
         }
 
-        $compositionTemplatesByObjectId = $this->resolvePageTemplates($themePackage, $assignments);
+        $themeBuildPath = $this->themeBuildPathResolver->resolve(
+            $this->requiredPath('paths.output'),
+            $themePackage->package(),
+        );
+        $compositionTemplatesByObjectId = $this->resolvePageTemplates(
+            $themePackage,
+            $assignments,
+            $themeBuildPath,
+        );
 
         $demoImport = $themeConfiguration['demo_import'] ?? null;
         if (!is_array($demoImport)) {
@@ -103,6 +113,7 @@ final readonly class DevelopmentSyncDeclarationProvider
     private function resolvePageTemplates(
         ThemeConfigurationPackage $themePackage,
         PageCompositionAssignmentsConfiguration $assignments,
+        string $themeBuildPath,
     ): array {
         $compositions = [];
         $compositionsDomainId = new DomainId('compositions');
@@ -139,7 +150,7 @@ final readonly class DevelopmentSyncDeclarationProvider
                 ));
             }
 
-            $this->pageTemplateFileValidator->assertExists($themePackage->path(), $file);
+            $this->pageTemplateFileValidator->assertExists($themeBuildPath, $file);
             $templates[$objectId] = $file;
         }
 
