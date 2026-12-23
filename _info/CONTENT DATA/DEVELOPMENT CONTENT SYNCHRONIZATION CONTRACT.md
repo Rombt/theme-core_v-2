@@ -28,7 +28,17 @@ The selected transport is the WordPress REST API:
 
 `POST /wp-json/templix-sync/v1/synchronize`
 
-Authentication is delegated to WordPress REST authentication. For local development, use a dedicated WordPress user with an Application Password. The endpoint checks `manage_options` in the target site context.
+Authentication is delegated to WordPress REST authentication. For local development, use a dedicated WordPress user with an Application Password. The REST `permission_callback` requires an authenticated user and checks the `manage_options` capability in the requested target site's context before the synchronization callback validates or processes the declaration. Unauthenticated requests receive HTTP 401; authenticated users without the capability receive HTTP 403. The check is capability-based, not role-name-based: any role explicitly granted `manage_options` is eligible. No CMS mutations occur for denied requests.
+
+
+
+## Authorization
+
+- Authentication is required before the synchronization callback is invoked.
+- The route permission callback checks `manage_options` in the requested site's context before declaration validation and before any CMS operation.
+- The required capability is independent of a WordPress role name. Administrators normally have it; another role may be granted it explicitly.
+- Unauthenticated requests are rejected with HTTP 401. Authenticated users without the capability are rejected with HTTP 403.
+- Authorization failures must not create, update, replace or delete Pages or Attachments.
 
 ## Declaration v1
 

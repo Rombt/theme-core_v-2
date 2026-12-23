@@ -43,9 +43,64 @@ final class DevelopmentContentSync
             register_rest_route(self::REST_NAMESPACE, self::ROUTE, [
                 'methods' => 'POST',
                 'callback' => [self::class, 'synchronize'],
-                'permission_callback' => static fn (): bool => is_user_logged_in(),
+                'permission_callback' => [self::class, 'authorizeRequest'],
             ]);
         });
+    }
+
+    /**
+     * Authorize the request before declaration validation or any synchronization work.
+     *
+     * The capability is evaluated in the requested site's context on Multisite.
+     */
+    public static function authorizeRequest(WP_REST_Request $request): true|WP_Error
+    {
+        if (!is_user_logged_in()) {
+            return new WP_Error(
+                'templix_unauthenticated',
+                'Authentication is required to synchronize development content.',
+                ['status' => 401],
+            );
+        }
+
+        $data = $request->get_json_params();
+        $blogId = is_array($data) && is_int($data['blog_id'] ?? null)
+            ? $data['blog_id']
+            : get_current_blog_id();
+
+        if (is_multisite()) {
+            // Let the request handler return the canonical unknown-site response.
+            if ($blogId < 1 || !get_site($blogId)) {
+                return true;
+            }
+
+            $switched = $blogId !== get_current_blog_id();
+            if ($switched) {
+                switch_to_blog($blogId);
+            }
+        } else {
+            // The handler reports a mismatched blog_id as a declaration error.
+            if ($blogId !== get_current_blog_id()) {
+                return true;
+            }
+            $switched = false;
+        }
+
+        try {
+            if (!current_user_can('manage_options')) {
+                return new WP_Error(
+                    'templix_forbidden',
+                    'The authenticated user must have manage_options on the target site.',
+                    ['status' => 403],
+                );
+            }
+
+            return true;
+        } finally {
+            if ($switched) {
+                restore_current_blog();
+            }
+        }
     }
 
     public static function synchronize(WP_REST_Request $request): WP_REST_Response|WP_Error

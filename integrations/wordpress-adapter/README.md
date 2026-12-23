@@ -7,7 +7,7 @@ This directory contains the standalone WordPress plugin used by Templix Developm
 1. Create `wp-content/plugins/templix-development-content-sync/`.
 2. Copy `templix-development-content-sync.php` into that directory.
 3. Activate **Templix Development Content Sync** in WordPress.
-4. Create a dedicated local development user with `manage_options` on the target site.
+4. Create a dedicated local development user whose role has the `manage_options` capability on the target site (the role does not have to be named Administrator).
 5. Generate an Application Password for that user.
 6. Configure the endpoint and credentials in the local Lusoria `package.php`. Never commit populated credentials.
 
@@ -16,6 +16,8 @@ The REST endpoint is:
 `POST /wp-json/templix-sync/v1/synchronize`
 
 Use the full site URL plus that path in `development_sync.endpoint`.
+
+The REST permission callback requires authentication and checks `manage_options` on the requested target site before declaration validation or synchronization. Requests without authentication receive HTTP 401; authenticated users without the capability receive HTTP 403. Denied requests do not mutate WordPress content.
 
 ## Contract
 

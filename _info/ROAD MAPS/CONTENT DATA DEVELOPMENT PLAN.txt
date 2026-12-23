@@ -937,6 +937,9 @@ Content Synchronization отвечает за последующие измен�
 4. Pages и Media приводятся к декларации, включая overwrite ручных
    изменений и удаление устаревших управляемых объектов.
 5. Неуправляемые объекты WordPress защищены проверенной ownership-моделью.
+   Проверка REST permissions выполняется до validation и mutations; отказ
+   неавторизованным пользователям и пользователям без manage_options
+   подтверждён integration tests.
 6. Повторный запуск и partial failure имеют протестированную семантику.
 7. Multisite проверяет изоляцию сайтов.
 8. Unit, contract, integration и workflow tests проходят; реальный
@@ -948,7 +951,14 @@ Content Synchronization отвечает за последующие измен�
 
 - Transport: WordPress REST API, POST /wp-json/templix-sync/v1/synchronize.
 - Authentication: WordPress Application Password для отдельного
-  development-пользователя; adapter проверяет manage_options в целевом site.
+  development-пользователя; REST permission_callback до вызова обработчика
+  требует авторизацию и проверяет manage_options в контексте целевого site.
+  Проверка основана на capability, а не на названии роли; отказ для
+  неавторизованного пользователя возвращает 401, для пользователя без
+  manage_options — 403. При отказе CMS mutations не выполняются.
+- Integration tests проверяют успешный доступ пользователя с необходимой
+  capability, отказ Editor и неавторизованного запроса, а также отсутствие
+  изменений/удалений Pages и Attachments при отказе.
 - Project configuration: development_sync в package.php Lusoria. Templix
   не вводит отдельный проектный конфигурационный файл.
 - Conflict semantics: отсутствуют. Конфигурационный пакет всегда побеждает.
