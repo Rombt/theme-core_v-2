@@ -92,3 +92,16 @@ command above.
 A successful project-wide test run does not replace the
 WordPress Adapter integration run: the latter validates the
 adapter against the real WordPress test bootstrap and APIs.
+
+The media integration tests generate small image fixtures with GD.
+Do not call imagedestroy() for these GD image objects: it has no
+effect since PHP 8.0 and is deprecated as of PHP 8.5. PHP releases
+used by this project release the resource automatically.
+
+The adapter suite normally runs against a single-site WordPress
+test installation. The media ownership isolation test explicitly
+skips when is_multisite() is false. This skip is expected in
+single-site mode; it does not validate multisite isolation.
+Treat multisite validation as outstanding until the adapter suite
+has been executed in a Multisite test installation and that test
+passes.
