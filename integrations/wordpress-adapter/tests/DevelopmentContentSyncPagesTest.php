@@ -135,6 +135,67 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertSame($childId, $this->managedPageId('child'));
     }
 
+    public function testSynchronizesThreeLevelHierarchyAndUpdatesParentAndTemplate(): void
+    {
+        add_filter('theme_page_templates', static function (array $templates): array {
+            $templates['templates/landing.php'] = 'Landing';
+            $templates['templates/full-width.php'] = 'Full width';
+            return $templates;
+        });
+
+        $pages = [
+            ['id' => 'root', 'title' => 'Root', 'content' => '<p>Root</p>', 'slug' => 'root', 'status' => 'published', 'template' => null],
+            ['id' => 'middle', 'title' => 'Middle', 'content' => '<p>Middle</p>', 'slug' => 'middle', 'status' => 'published', 'parent' => 'root', 'template' => 'templates/landing.php'],
+            ['id' => 'leaf', 'title' => 'Leaf', 'content' => '<p>Leaf</p>', 'slug' => 'leaf', 'status' => 'published', 'parent' => 'middle', 'template' => 'templates/landing.php'],
+            ['id' => 'alternate-root', 'title' => 'Alternate root', 'content' => '<p>Alternate</p>', 'slug' => 'alternate-root', 'status' => 'published', 'template' => null],
+        ];
+
+        $created = $this->synchronize($pages);
+        self::assertSame(200, $created->get_status(), $this->formatSyncFailure($created));
+
+        $rootId = $this->managedPageId('root');
+        $middleId = $this->managedPageId('middle');
+        $leafId = $this->managedPageId('leaf');
+        $alternateRootId = $this->managedPageId('alternate-root');
+        self::assertSame($rootId, (int) get_post_field('post_parent', $middleId));
+        self::assertSame($middleId, (int) get_post_field('post_parent', $leafId));
+        self::assertSame('templates/landing.php', get_post_meta($middleId, '_wp_page_template', true));
+        self::assertSame('templates/landing.php', get_post_meta($leafId, '_wp_page_template', true));
+
+        $pages[1]['parent'] = 'alternate-root';
+        $pages[1]['template'] = 'templates/full-width.php';
+        $pages[2]['template'] = null;
+        $resynchronized = $this->synchronize($pages);
+
+        self::assertSame(200, $resynchronized->get_status(), $this->formatSyncFailure($resynchronized));
+        self::assertSame($alternateRootId, (int) get_post_field('post_parent', $middleId));
+        self::assertSame($middleId, (int) get_post_field('post_parent', $leafId));
+        self::assertSame('templates/full-width.php', get_post_meta($middleId, '_wp_page_template', true));
+        self::assertSame('', get_post_meta($leafId, '_wp_page_template', true));
+    }
+
+    public function testRejectsPageDeclarationWithoutExplicitNullableTemplateField(): void
+    {
+        $response = $this->synchronizeDeclaration([
+            'format_version' => 1,
+            'project_id' => self::PROJECT_ID,
+            'blog_id' => get_current_blog_id(),
+            'pages' => [[
+                'id' => 'page-without-template',
+                'title' => 'Page',
+                'content' => '<p>Page</p>',
+                'slug' => 'page',
+                'status' => 'published',
+            ]],
+            'media' => [],
+        ]);
+
+        self::assertSame(422, $response->get_status());
+        self::assertSame('templix_invalid_page', $response->get_data()['code']);
+        self::assertStringContainsString('template is required', $response->get_data()['message']);
+        self::assertSame(0, $this->managedPageId('page-without-template'));
+    }
+
     public function testSynchronizesDeclarationProducedByThemeCoreExporter(): void
     {
         $packagePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'templix-pages-contract-' . wp_generate_uuid4();
@@ -317,7 +378,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'format_version' => 1,
             'project_id' => self::PROJECT_ID,
             'blog_id' => get_current_blog_id(),
-            'pages' => $pages,
+            'pages' => array_map(static fn (array $page): array => $page + ['template' => null], $pages),
             'media' => [],
         ]);
     }

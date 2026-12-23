@@ -1241,3 +1241,9 @@ Multisite-проверок и сквозных Lusoria acceptance-проверо
 Документация обновляется вместе с соответствующими архитектурными
 решениями и реализацией. Не следует заранее описывать как утверждённые
 контракты, которые ещё не согласованы.
+
+Проверка контракта Page Templates (дополнение к Stage 9):
+- Поле `template` обязательно присутствует в каждой Page declaration и допускает `null`.
+- Exporter передаёт `template: null`, если для Content Object нет явного Page Template mapping.
+- WordPress Adapter отклоняет декларацию без поля `template`; `null` очищает `_wp_page_template`.
+- Физическое наличие файла шаблона должно проверяться в Theme Core application/provider слое, располагающем корнем выбранной темы. Текущая TemplatesConfiguration описывает связь template/composition и не содержит пути к PHP-файлу; такую проверку нельзя считать реализованной до появления соответствующей theme-root-aware validation.

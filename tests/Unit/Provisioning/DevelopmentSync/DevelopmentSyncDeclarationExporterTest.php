@@ -104,6 +104,7 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
         self::assertSame('<h1>Home</h1>', $declaration->pages[0]['content']);
         self::assertSame('home-page', $declaration->pages[1]['parent']);
         self::assertSame('page-templates/about.php', $declaration->pages[1]['template']);
+        self::assertNull($declaration->pages[0]['template']);
         self::assertSame([], $declaration->media);
     }
 
@@ -165,6 +166,8 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
             base64_decode($declaration->media[0]['content_base64'], true),
         );
         self::assertStringContainsString('{{media:hero-image}}', $declaration->pages[0]['content']);
+        self::assertArrayHasKey('template', $declaration->pages[0]);
+        self::assertNull($declaration->pages[0]['template']);
     }
 
     public function testRejectsUndeclaredMediaReference(): void

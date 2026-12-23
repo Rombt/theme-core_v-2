@@ -22,7 +22,7 @@ final readonly class DevelopmentSyncDeclaration
     /**
      * @param list<array{
      *   id:string,title:string,content:string,slug:string,status:string,
-     *   parent?:string|null,template?:string|null
+     *   parent?:string|null,template:string|null
      * }> $pages
      * @param list<array{
      *   id:string,file_name:string,mime_type:string,content_base64:string,
@@ -120,10 +120,14 @@ final readonly class DevelopmentSyncDeclaration
             if ($page['slug'] === '' || !in_array($page['status'], ['published', 'draft', 'unpublished'], true)) {
                 throw new InvalidArgumentException(sprintf('pages[%d] has an invalid slug or status.', $index));
             }
-            foreach (['parent', 'template'] as $optional) {
-                if (array_key_exists($optional, $page) && $page[$optional] !== null && !is_string($page[$optional])) {
-                    throw new InvalidArgumentException(sprintf('pages[%d].%s must be a string or null.', $index, $optional));
-                }
+            if (array_key_exists('parent', $page) && $page['parent'] !== null && !is_string($page['parent'])) {
+                throw new InvalidArgumentException(sprintf('pages[%d].parent must be a string or null.', $index));
+            }
+            if (!array_key_exists('template', $page)) {
+                throw new InvalidArgumentException(sprintf('pages[%d].template is required; use null when no custom template is assigned.', $index));
+            }
+            if ($page['template'] !== null && !is_string($page['template'])) {
+                throw new InvalidArgumentException(sprintf('pages[%d].template must be a string or null.', $index));
             }
         }
     }

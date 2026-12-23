@@ -158,10 +158,14 @@ final class DevelopmentContentSync
             if ($page['slug'] === '' || !in_array($page['status'], ['published', 'draft', 'unpublished'], true)) {
                 return new WP_Error('templix_invalid_page', sprintf('pages[%d] has an invalid slug or status.', $index), ['status' => 422]);
             }
-            foreach (['parent', 'template'] as $field) {
-                if (isset($page[$field]) && !is_string($page[$field])) {
-                    return new WP_Error('templix_invalid_page', sprintf('pages[%d].%s must be a string or null.', $index, $field), ['status' => 422]);
-                }
+            if (isset($page['parent']) && !is_string($page['parent'])) {
+                return new WP_Error('templix_invalid_page', sprintf('pages[%d].parent must be a string or null.', $index), ['status' => 422]);
+            }
+            if (!array_key_exists('template', $page)) {
+                return new WP_Error('templix_invalid_page', sprintf('pages[%d].template is required; use null when no custom template is assigned.', $index), ['status' => 422]);
+            }
+            if ($page['template'] !== null && !is_string($page['template'])) {
+                return new WP_Error('templix_invalid_page', sprintf('pages[%d].template must be a string or null.', $index), ['status' => 422]);
             }
         }
 

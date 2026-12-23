@@ -40,7 +40,7 @@ The JSON envelope contains:
 - `pages`: complete list of pages managed by this project;
 - `media`: complete list of media attachments managed by this project.
 
-Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and optional `template`. Status values are `published`, `draft` and `unpublished`; the adapter maps `published` to `publish` and the other values to `draft`.
+Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and required nullable `template`. `template` must always be present: a relative custom Page Template file path assigns the template; explicit `null` means no custom template and clears any previously assigned `_wp_page_template`. Omitting `template` is invalid. The exporter emits `null` when no explicit Page Template mapping exists. Status values are `published`, `draft` and `unpublished`; the adapter maps `published` to `publish` and the other values to `draft`.
 
 Media fields: `id`, `file_name`, `mime_type`, `content_base64`, optional `title`, `alt`, `caption`, `description`.
 
@@ -55,7 +55,7 @@ The `pages` and `media` arrays are authoritative complete desired-state lists, n
 For each declaration, the adapter:
 
 1. Creates missing managed media and pages.
-2. Updates existing managed objects to match the declaration, including parent hierarchy and page template.
+2. Updates existing managed objects to match the declaration, including parent hierarchy and page template. Parent relationships are resolved after all desired pages are upserted; template metadata is applied after parent assignments. Explicit `template: null` deletes `_wp_page_template`.
 3. Skips unchanged objects.
 4. After all desired media/page upserts and parent assignments succeed, permanently deletes stale managed pages and media absent from the declaration.
 5. Leaves all objects without matching project ownership metadata untouched.
@@ -69,6 +69,14 @@ The adapter does not use manual-change hashes to protect local edits. Hashes may
 The endpoint returns an operation-level report. Successful earlier operations are not rolled back if a later operation fails. A repeated declaration is safe: stable identity lookup reuses existing managed objects, unchanged content is skipped, and incomplete operations can be retried.
 
 The response distinguishes complete, partial and failed outcomes. Templix must treat partial/failed synchronization as a workflow failure and must not report a successful browser reload as if synchronization succeeded.
+
+## Page hierarchy and Page Templates
+
+Page `parent` values are stable Provisioning Page IDs, never native WordPress IDs. The adapter resolves all declared pages first, then applies parent assignments using resolved native IDs. This supports multi-level hierarchies and parent changes on subsequent synchronizations. An omitted `parent` means a top-level page and is reconciled to `post_parent = 0`.
+
+The `template` field is required and nullable in Declaration v1. A non-null value is the explicit theme-relative Page Template file path; `null` clears the custom template assignment. A missing field is a contract validation error, not an alias for `null`. The exporter emits the field for every page.
+
+The current `TemplatesConfiguration` models template-to-composition relationships; it does not declare the physical Page Template file path. The exporter receives the resolved object-ID-to-file-path mapping from its caller. Therefore, physical file existence cannot be validated by the current exporter contract alone. This requires a theme-root-aware validation step in the application/provider layer and remains a separate outstanding validation item.
 
 ## Multisite
 
@@ -173,4 +181,4 @@ $env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
 vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
 ```
 
-The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation failure and preservation of unmanaged attachments. It also contains a Multisite site-isolation test, which is skipped when the WordPress test installation is not configured for Multisite; run the suite in both single-site and Multisite configurations when both are supported.
+The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation failure and preservation of unmanaged attachments. Page tests also cover three-level hierarchy, parent changes on repeat synchronization, template assignment/change/reset, and rejection of a missing `template` field. It also contains a Multisite site-isolation test, which is skipped when the WordPress test installation is not configured for Multisite; run the suite in both single-site and Multisite configurations when both are supported.

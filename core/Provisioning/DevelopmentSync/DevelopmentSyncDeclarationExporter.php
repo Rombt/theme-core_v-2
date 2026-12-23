@@ -202,7 +202,7 @@ final readonly class DevelopmentSyncDeclarationExporter
      * @param array{content_object:string,slug:string,status:string} $definition
      * @param array<string, string> $pageIdByObjectId
      * @param array<string, string|null> $pageTemplateByObjectId
-     * @return array{id:string,title:string,content:string,slug:string,status:string,parent?:string,template?:string|null}
+     * @return array{id:string,title:string,content:string,slug:string,status:string,parent?:string,template:string|null}
      */
     private function exportPage(
         string $pageId,
@@ -254,9 +254,8 @@ final readonly class DevelopmentSyncDeclarationExporter
             'status' => $definition['status'],
         ];
 
-        if (array_key_exists($object->objectId(), $pageTemplateByObjectId)) {
-            $page['template'] = $pageTemplateByObjectId[$object->objectId()];
-        }
+        // A complete desired-state declaration explicitly clears an unassigned template.
+        $page['template'] = $pageTemplateByObjectId[$object->objectId()] ?? null;
 
         $parentObjectId = $object->relationships()['parent'] ?? null;
         if (is_string($parentObjectId)) {

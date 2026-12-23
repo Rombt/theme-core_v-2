@@ -125,6 +125,26 @@ final class DevelopmentSyncDeclarationTest extends TestCase
         ]);
     }
 
+    public function testRejectsPageWithoutExplicitTemplateField(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('template is required');
+
+        DevelopmentSyncDeclaration::fromArray([
+            'format_version' => 1,
+            'project_id' => 'lusoria',
+            'blog_id' => 1,
+            'pages' => [[
+                'id' => 'home',
+                'title' => 'Home',
+                'content' => '',
+                'slug' => 'home',
+                'status' => 'published',
+            ]],
+            'media' => [],
+        ]);
+    }
+
     public function testIgnoresLegacyConflictPolicyField(): void
     {
         $declaration = DevelopmentSyncDeclaration::fromArray([
