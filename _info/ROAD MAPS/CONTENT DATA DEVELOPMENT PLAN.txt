@@ -1067,12 +1067,16 @@ Content Synchronization отвечает за последующие измен�
 Остаётся незавершённым по результатам аудита репозиториев на 23.12.2026:
 
 1. Theme Core v2:
-   - Исправить и покрыть тестом дефект DevelopmentSyncDeclarationExporter:
-     в exportMedia() переменная $totalBytes увеличивается до инициализации.
-     Инициализировать счётчик до цикла и проверить суммарный лимит Media payload.
-   - Запустить полный PHPUnit после последних изменений Media Synchronization.
-     Ранее подтверждённый результат 259 тестов / 668 assertions от 21.12.2026
-     предшествует последним изменениям Media и не закрывает эту проверку.
+   - Исправлена инициализация $totalBytes в DevelopmentSyncDeclarationExporter::exportMedia():
+     счётчик устанавливается в 0 до обхода Media Content Objects.
+   - В DevelopmentSyncDeclarationExporterTest добавлены проверки суммарного
+     Media payload: ниже лимита (9 MiB), ровно лимит (10 MiB) и выше лимита
+     при соблюдении ограничения размера каждого отдельного файла.
+     Существующая проверка пустого Media списка также сохраняется.
+   - Осталось выполнить целевой тест exporter и полный PHPUnit после этих
+     изменений. Ранее подтверждённый результат 259 тестов / 668 assertions
+     от 21.12.2026 предшествует последним изменениям Media и не закрывает
+     эту проверку.
 
 2. WordPress adapter:
    - Запустить integrations/wordpress-adapter/phpunit.xml.dist на локальной

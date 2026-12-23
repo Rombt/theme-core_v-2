@@ -88,6 +88,7 @@ final readonly class DevelopmentSyncDeclarationExporter
     {
         $media = [];
         $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
+        $totalBytes = 0;
 
         foreach ($contentPackage->contentObjects()->all() as $object) {
             if ($object->contentType() !== 'media') {

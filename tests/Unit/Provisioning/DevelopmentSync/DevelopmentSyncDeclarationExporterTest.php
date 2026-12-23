@@ -13,6 +13,7 @@ use Rombt\ThemeCore\ContentData\Objects\ContentObjectCollection;
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackage;
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningDefinitionsConfiguration;
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningPackageId;
+use Rombt\ThemeCore\Provisioning\DevelopmentSync\DevelopmentSyncDeclaration;
 use Rombt\ThemeCore\Provisioning\DevelopmentSync\DevelopmentSyncDeclarationExporter;
 use Rombt\ThemeCore\ThemeConfiguration\ConfigurationDomain;
 use Rombt\ThemeCore\ThemeConfiguration\DomainCollection;
@@ -259,5 +260,106 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         (new DevelopmentSyncDeclarationExporter())->export($contentPackage, $provisioningPackage, 'sample-project', 1);
+    }
+
+    public function testExportsMediaWhenAggregateSizeIsBelowLimit(): void
+    {
+        $declaration = $this->exportMediaWithSizes([
+            5 * 1024 * 1024,
+            4 * 1024 * 1024,
+        ]);
+
+        self::assertCount(2, $declaration->media);
+        self::assertSame(9 * 1024 * 1024, $this->getDecodedMediaPayloadSize($declaration));
+    }
+
+    public function testAcceptsMediaWhenAggregateSizeEqualsLimit(): void
+    {
+        $declaration = $this->exportMediaWithSizes([
+            5 * 1024 * 1024,
+            5 * 1024 * 1024,
+        ]);
+
+        self::assertCount(2, $declaration->media);
+        self::assertSame(DevelopmentSyncDeclaration::MAX_TOTAL_MEDIA_BYTES, $this->getDecodedMediaPayloadSize($declaration));
+    }
+
+    public function testRejectsMediaWhenAggregateSizeExceedsLimit(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Media declaration exceeds the maximum total size');
+
+        $this->exportMediaWithSizes([
+            5 * 1024 * 1024,
+            5 * 1024 * 1024,
+            128,
+        ]);
+    }
+
+    /**
+     * @param list<int> $fileSizes
+     */
+    private function exportMediaWithSizes(array $fileSizes): DevelopmentSyncDeclaration
+    {
+        $objects = [];
+        $png = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/h3sAAAAASUVORK5CYII=',
+            true,
+        );
+        self::assertIsString($png);
+
+        foreach ($fileSizes as $index => $fileSize) {
+            self::assertGreaterThanOrEqual(strlen($png), $fileSize);
+            $relativePath = sprintf('resources/media/aggregate-%d.png', $index);
+            $path = $this->contentPackagePath . '/' . $relativePath;
+            file_put_contents($path, $png . str_repeat("\0", $fileSize - strlen($png)));
+
+            $objects[] = new ContentObject(
+                sprintf('aggregate-media-%d', $index),
+                'media',
+                [
+                    'file' => $relativePath,
+                    'mime_type' => 'image/png',
+                ],
+                [],
+            );
+        }
+
+        $contentPackage = new ContentConfigurationPackage(
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-content'],
+            new DomainCollection(),
+            new ContentObjectCollection($objects),
+        );
+        $definitions = new ProvisioningDefinitionsConfiguration(['pages' => []]);
+        $provisioningPackage = new ProvisioningConfigurationPackage(
+            new ProvisioningPackageId('sample-site'),
+            new ContentPackageId('sample-content'),
+            $this->contentPackagePath,
+            ['id' => 'sample-site'],
+            new DomainCollection([
+                new ConfigurationDomain(new DomainId('provisioning-definitions'), $definitions),
+            ]),
+        );
+
+        return (new DevelopmentSyncDeclarationExporter())->export(
+            $contentPackage,
+            $provisioningPackage,
+            'sample-project',
+            1,
+        );
+    }
+
+    private function getDecodedMediaPayloadSize(DevelopmentSyncDeclaration $declaration): int
+    {
+        $totalBytes = 0;
+        foreach ($declaration->media as $item) {
+            $decoded = base64_decode($item['content_base64'], true);
+            self::assertIsString($decoded);
+            $totalBytes += strlen($decoded);
+        }
+
+        return $totalBytes;
     }
 }
