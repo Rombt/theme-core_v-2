@@ -70,6 +70,12 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
 
     public function testRestoresAllDeclaredPageFieldsAfterManualWordPressChanges(): void
     {
+        add_filter('theme_page_templates', static function (array $templates): array {
+            $templates['templates/landing.php'] = 'Landing';
+            $templates['templates/manual.php'] = 'Manual';
+            return $templates;
+        });
+
         $pages = [
             [
                 'id' => 'parent',
