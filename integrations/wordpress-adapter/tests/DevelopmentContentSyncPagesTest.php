@@ -139,19 +139,19 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         file_put_contents($packagePath . '/child.html', '<p>Child page</p>');
 
         try {
-            $contentPackage = new \\Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackage(
-                new \\Rombt\\ThemeCore\\ContentData\\Configuration\\ContentPackageId('pages-contract-content'),
+            $contentPackage = new \Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage(
+                new \Rombt\ThemeCore\ContentData\Configuration\ContentPackageId('pages-contract-content'),
                 $packagePath,
                 ['id' => 'pages-contract-content'],
-                new \\Rombt\\ThemeCore\\ThemeConfiguration\\DomainCollection(),
-                new \\Rombt\\ThemeCore\\ContentData\\Objects\\ContentObjectCollection([
-                    new \\Rombt\\ThemeCore\\ContentData\\Objects\\ContentObject(
+                new \Rombt\ThemeCore\ThemeConfiguration\DomainCollection(),
+                new \Rombt\ThemeCore\ContentData\Objects\ContentObjectCollection([
+                    new \Rombt\ThemeCore\ContentData\Objects\ContentObject(
                         'home-content',
                         'page',
                         ['title' => 'Home page', 'content' => 'home.html'],
                         [],
                     ),
-                    new \\Rombt\\ThemeCore\\ContentData\\Objects\\ContentObject(
+                    new \Rombt\ThemeCore\ContentData\Objects\ContentObject(
                         'child-content',
                         'page',
                         ['title' => 'Child page', 'content' => 'child.html'],
@@ -160,7 +160,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                 ]),
             );
 
-            $definitions = new \\Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningDefinitionsConfiguration([
+            $definitions = new \Rombt\ThemeCore\Provisioning\Configuration\ProvisioningDefinitionsConfiguration([
                 'pages' => [
                     'home-page' => [
                         'content_object' => 'home-content',
@@ -174,20 +174,20 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                     ],
                 ],
             ]);
-            $provisioningPackage = new \\Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningConfigurationPackage(
-                new \\Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningPackageId('pages-contract-site'),
-                new \\Rombt\\ThemeCore\\ContentData\\Configuration\\ContentPackageId('pages-contract-content'),
+            $provisioningPackage = new \Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackage(
+                new \Rombt\ThemeCore\Provisioning\Configuration\ProvisioningPackageId('pages-contract-site'),
+                new \Rombt\ThemeCore\ContentData\Configuration\ContentPackageId('pages-contract-content'),
                 $packagePath,
                 ['id' => 'pages-contract-site'],
-                new \\Rombt\\ThemeCore\\ThemeConfiguration\\DomainCollection([
-                    new \\Rombt\\ThemeCore\\ThemeConfiguration\\ConfigurationDomain(
-                        new \\Rombt\\ThemeCore\\ThemeConfiguration\\DomainId('provisioning-definitions'),
+                new \Rombt\ThemeCore\ThemeConfiguration\DomainCollection([
+                    new \Rombt\ThemeCore\ThemeConfiguration\ConfigurationDomain(
+                        new \Rombt\ThemeCore\ThemeConfiguration\DomainId('provisioning-definitions'),
                         $definitions,
                     ),
                 ]),
             );
 
-            $declaration = (new \\Rombt\\ThemeCore\\Provisioning\\DevelopmentSync\\DevelopmentSyncDeclarationExporter())->export(
+            $declaration = (new \Rombt\ThemeCore\Provisioning\DevelopmentSync\DevelopmentSyncDeclarationExporter())->export(
                 $contentPackage,
                 $provisioningPackage,
                 self::PROJECT_ID,
