@@ -68,7 +68,6 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertSame('draft', get_post_status($pageId));
     }
 
-
     public function testRestoresAllDeclaredPageFieldsAfterManualWordPressChanges(): void
     {
         $pages = [
@@ -129,7 +128,6 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertNotNull(get_post($unmanagedParentId));
         self::assertSame($childId, $this->managedPageId('child'));
     }
-
 
     public function testSynchronizesDeclarationProducedByThemeCoreExporter(): void
     {
