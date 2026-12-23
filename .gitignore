@@ -3,9 +3,8 @@ node_modules/
 
 # Composer
 vendor/
-composer.lock
 .cache/
-.deptrac.cache
+.deptrac.cache/
 
 # OS
 .DS_Store

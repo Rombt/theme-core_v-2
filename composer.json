@@ -26,7 +26,8 @@
   "require-dev": {
     "squizlabs/php_codesniffer": "^3.13.5",
     "friendsofphp/php-cs-fixer": "^3.95",
-    "phpunit/phpunit": "^13.1",
+    "phpunit/phpunit": "^12.5",
+    "yoast/phpunit-polyfills": "^4.0",
     "phpstan/phpstan": "^2.1.30",
     "deptrac/deptrac": "^4.1",
     "wp-coding-standards/wpcs": "^3.0"

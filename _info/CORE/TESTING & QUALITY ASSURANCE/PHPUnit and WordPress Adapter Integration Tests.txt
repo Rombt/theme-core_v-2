@@ -1,0 +1,94 @@
+theme-core v-2
+PHPUNIT AND WORDPRESS ADAPTER INTEGRATION TESTING
+
+==================================================
+1. PROJECT-WIDE PHPUNIT VERSION
+==================================================
+
+The project uses PHPUnit 12.5 across its test suites.
+
+Composer constraints:
+    - phpunit/phpunit: ^12.5
+    - yoast/phpunit-polyfills: ^4.0
+
+The project PHP requirement remains ^8.4. PHPUnit 12.5 supports
+this runtime, and the PHPUnit Polyfills package provides the
+compatibility layer required by the WordPress test suite.
+
+The PHPUnit version is intentionally shared by:
+    - Unit tests
+    - Integration tests
+    - End-to-end tests
+    - WordPress Adapter integration tests
+
+Do not introduce a separate PHPUnit installation for the
+WordPress Adapter.
+
+==================================================
+2. COMPOSER LOCK FILE
+==================================================
+
+composer.lock is part of the project and must be committed.
+
+After changing Composer dependency constraints, run:
+
+    composer update --with-all-dependencies
+
+Review the dependency changes, run the test suites, and commit
+composer.json and composer.lock together.
+
+For subsequent installations and CI environments use:
+
+    composer install
+
+Do not ignore composer.lock in .gitignore.
+
+==================================================
+3. WORDPRESS TEST SUITE
+==================================================
+
+The WordPress Adapter integration tests use an external
+wordpress-develop checkout. It is test infrastructure and is
+not part of the Theme Core v2 source tree.
+
+Required local setup:
+    - A wordpress-develop checkout
+    - A configured wp-tests-config.php in its root
+    - A dedicated, disposable MySQL test database
+    - PHP extensions required by WordPress tests
+    - Theme Core v2 Composer dependencies installed
+
+Set WP_TESTS_DIR to the checkout's tests/phpunit directory.
+
+PowerShell example:
+
+    $env:WP_TESTS_DIR = "F:\web\wordpress-develop\tests\phpunit"
+
+Run from the Theme Core v2 project root:
+
+    vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
+
+The integration bootstrap loads the project's Composer autoloader
+and points the WordPress test bootstrap to the PHPUnit Polyfills
+installed in the project's vendor directory. This keeps the
+WordPress Adapter on the same PHPUnit installation as the rest
+of Theme Core v2.
+
+The WordPress test suite may drop and recreate tables matching
+the configured test table prefix. Never point it at a production
+database or a database containing data that must be retained.
+
+==================================================
+4. VALIDATION
+==================================================
+
+After dependency installation, run the complete project suite:
+
+    vendor/bin/phpunit
+
+Then run the WordPress Adapter integration suite using the
+command above.
+
+A successful project-wide test run does not replace the
+WordPress Adapter integration run: the latter validates the
+adapter against the real WordPress test bootstrap and APIs.
