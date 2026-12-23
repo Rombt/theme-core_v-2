@@ -90,7 +90,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         ];
 
         $created = $this->synchronize($pages);
-        self::assertSame(200, $created->get_status());
+        self::assertSame(200, $created->get_status(), $this->formatSyncFailure($created));
 
         $parentId = $this->managedPageId('parent');
         $childId = $this->managedPageId('child');
@@ -195,7 +195,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
 
             $response = $this->synchronizeDeclaration($declaration->toArray());
 
-            self::assertSame(200, $response->get_status());
+            self::assertSame(200, $response->get_status(), $this->formatSyncFailure($response));
             $homeId = $this->managedPageId('home-page');
             $childId = $this->managedPageId('child-page');
             self::assertGreaterThan(0, $homeId);
@@ -297,6 +297,12 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertGreaterThan(0, $parentId);
         self::assertGreaterThan(0, $childId);
         self::assertSame($parentId, (int) get_post_field('post_parent', $childId));
+    }
+
+    private function formatSyncFailure(WP_REST_Response $response): string
+    {
+        return wp_json_encode($response->get_data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+            ?: 'Unable to encode Development Content Sync response.';
     }
 
     private function synchronize(array $pages): WP_REST_Response
