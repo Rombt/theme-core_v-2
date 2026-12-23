@@ -68,6 +68,68 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertSame('draft', get_post_status($pageId));
     }
 
+
+    public function testRestoresAllDeclaredPageFieldsAfterManualWordPressChanges(): void
+    {
+        $pages = [
+            [
+                'id' => 'parent',
+                'title' => 'Declared parent',
+                'content' => '<p>Parent content</p>',
+                'slug' => 'declared-parent',
+                'status' => 'published',
+            ],
+            [
+                'id' => 'child',
+                'title' => 'Declared child',
+                'content' => '<p>Child content</p>',
+                'slug' => 'declared-child',
+                'status' => 'published',
+                'parent' => 'parent',
+                'template' => 'templates/landing.php',
+            ],
+        ];
+
+        $created = $this->synchronize($pages);
+        self::assertSame(200, $created->get_status());
+
+        $parentId = $this->managedPageId('parent');
+        $childId = $this->managedPageId('child');
+        self::assertGreaterThan(0, $parentId);
+        self::assertGreaterThan(0, $childId);
+        self::assertSame($parentId, (int) get_post_field('post_parent', $childId));
+        self::assertSame('templates/landing.php', get_post_meta($childId, '_wp_page_template', true));
+
+        $unmanagedParentId = self::factory()->post->create([
+            'post_type' => 'page',
+            'post_status' => 'publish',
+            'post_title' => 'Unmanaged parent',
+        ]);
+
+        $manualUpdate = wp_update_post([
+            'ID' => $childId,
+            'post_title' => 'Manually changed title',
+            'post_content' => '<p>Manually changed content</p>',
+            'post_name' => 'manually-changed-child',
+            'post_status' => 'draft',
+            'post_parent' => $unmanagedParentId,
+        ], true);
+        self::assertNotWPError($manualUpdate);
+        update_post_meta($childId, '_wp_page_template', 'templates/manual.php');
+
+        $resynchronized = $this->synchronize($pages);
+
+        self::assertSame(200, $resynchronized->get_status());
+        self::assertSame('Declared child', get_the_title($childId));
+        self::assertSame('<p>Child content</p>', get_post_field('post_content', $childId));
+        self::assertSame('declared-child', get_post_field('post_name', $childId));
+        self::assertSame('publish', get_post_status($childId));
+        self::assertSame($parentId, (int) get_post_field('post_parent', $childId));
+        self::assertSame('templates/landing.php', get_post_meta($childId, '_wp_page_template', true));
+        self::assertNotNull(get_post($unmanagedParentId));
+        self::assertSame($childId, $this->managedPageId('child'));
+    }
+
     public function testDeletesStaleManagedPagesWithoutDeletingUnmanagedPages(): void
     {
         $created = $this->synchronize([[
