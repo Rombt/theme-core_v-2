@@ -1126,9 +1126,10 @@ Content Synchronization отвечает за последующие измен�
      реальным Theme Core v2 DevelopmentSyncDeclarationExporter и передаёт
      её в WordPress adapter. Это связывает exporter contract tests с
      проверкой фактического REST adapter.
-   - Повторный запуск WordPress adapter suite после этих дополнений
-     ожидает подтверждения пользователя. Предыдущий результат (7 тестов,
-     91 assertions, 1 skipped) относится к состоянию до новых тестов.
+   - Предыдущий подтверждённый пользователем WordPress adapter suite:
+     13 тестов, 154 assertions, 1 skipped, 0 failures. Этот запуск выполнен
+     до добавления новых сценариев partial failure/retry; обновлённый набор
+     ожидает повторного запуска.
    - DevelopmentContentSyncMediaTest дополнен сценариями failed-create cleanup
      и retry, metadata-only rollback, replacement rollback с проверкой
      восстановленных метаданных и retry после отказа stale Attachment deletion.
