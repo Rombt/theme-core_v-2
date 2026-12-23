@@ -130,6 +130,90 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertSame($childId, $this->managedPageId('child'));
     }
 
+
+    public function testSynchronizesDeclarationProducedByThemeCoreExporter(): void
+    {
+        $packagePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'templix-pages-contract-' . wp_generate_uuid4();
+        self::assertTrue(mkdir($packagePath, 0777, true));
+        file_put_contents($packagePath . '/home.html', '<h1>Home</h1>');
+        file_put_contents($packagePath . '/child.html', '<p>Child page</p>');
+
+        try {
+            $contentPackage = new \\Rombt\\ThemeCore\\ContentData\\Configuration\\ContentConfigurationPackage(
+                new \\Rombt\\ThemeCore\\ContentData\\Configuration\\ContentPackageId('pages-contract-content'),
+                $packagePath,
+                ['id' => 'pages-contract-content'],
+                new \\Rombt\\ThemeCore\\ThemeConfiguration\\DomainCollection(),
+                new \\Rombt\\ThemeCore\\ContentData\\Objects\\ContentObjectCollection([
+                    new \\Rombt\\ThemeCore\\ContentData\\Objects\\ContentObject(
+                        'home-content',
+                        'page',
+                        ['title' => 'Home page', 'content' => 'home.html'],
+                        [],
+                    ),
+                    new \\Rombt\\ThemeCore\\ContentData\\Objects\\ContentObject(
+                        'child-content',
+                        'page',
+                        ['title' => 'Child page', 'content' => 'child.html'],
+                        ['parent' => 'home-content'],
+                    ),
+                ]),
+            );
+
+            $definitions = new \\Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningDefinitionsConfiguration([
+                'pages' => [
+                    'home-page' => [
+                        'content_object' => 'home-content',
+                        'slug' => 'home',
+                        'status' => 'published',
+                    ],
+                    'child-page' => [
+                        'content_object' => 'child-content',
+                        'slug' => 'child',
+                        'status' => 'draft',
+                    ],
+                ],
+            ]);
+            $provisioningPackage = new \\Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningConfigurationPackage(
+                new \\Rombt\\ThemeCore\\Provisioning\\Configuration\\ProvisioningPackageId('pages-contract-site'),
+                new \\Rombt\\ThemeCore\\ContentData\\Configuration\\ContentPackageId('pages-contract-content'),
+                $packagePath,
+                ['id' => 'pages-contract-site'],
+                new \\Rombt\\ThemeCore\\ThemeConfiguration\\DomainCollection([
+                    new \\Rombt\\ThemeCore\\ThemeConfiguration\\ConfigurationDomain(
+                        new \\Rombt\\ThemeCore\\ThemeConfiguration\\DomainId('provisioning-definitions'),
+                        $definitions,
+                    ),
+                ]),
+            );
+
+            $declaration = (new \\Rombt\\ThemeCore\\Provisioning\\DevelopmentSync\\DevelopmentSyncDeclarationExporter())->export(
+                $contentPackage,
+                $provisioningPackage,
+                self::PROJECT_ID,
+                get_current_blog_id(),
+                ['child-content' => 'templates/child.php'],
+            );
+
+            $response = $this->synchronizeDeclaration($declaration->toArray());
+
+            self::assertSame(200, $response->get_status());
+            $homeId = $this->managedPageId('home-page');
+            $childId = $this->managedPageId('child-page');
+            self::assertGreaterThan(0, $homeId);
+            self::assertGreaterThan(0, $childId);
+            self::assertSame('<h1>Home</h1>', get_post_field('post_content', $homeId));
+            self::assertSame('<p>Child page</p>', get_post_field('post_content', $childId));
+            self::assertSame($homeId, (int) get_post_field('post_parent', $childId));
+            self::assertSame('templates/child.php', get_post_meta($childId, '_wp_page_template', true));
+            self::assertSame('draft', get_post_status($childId));
+        } finally {
+            unlink($packagePath . '/home.html');
+            unlink($packagePath . '/child.html');
+            rmdir($packagePath);
+        }
+    }
+
     public function testDeletesStaleManagedPagesWithoutDeletingUnmanagedPages(): void
     {
         $created = $this->synchronize([[
@@ -214,15 +298,20 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
 
     private function synchronize(array $pages): WP_REST_Response
     {
-        $request = new WP_REST_Request('POST', '/templix-sync/v1/synchronize');
-        $request->set_header('content-type', 'application/json');
-        $request->set_body(wp_json_encode([
+        return $this->synchronizeDeclaration([
             'format_version' => 1,
             'project_id' => self::PROJECT_ID,
             'blog_id' => get_current_blog_id(),
             'pages' => $pages,
             'media' => [],
-        ]));
+        ]);
+    }
+
+    private function synchronizeDeclaration(array $declaration): WP_REST_Response
+    {
+        $request = new WP_REST_Request('POST', '/templix-sync/v1/synchronize');
+        $request->set_header('content-type', 'application/json');
+        $request->set_body(wp_json_encode($declaration));
 
         $response = rest_do_request($request);
         self::assertInstanceOf(WP_REST_Response::class, $response);
