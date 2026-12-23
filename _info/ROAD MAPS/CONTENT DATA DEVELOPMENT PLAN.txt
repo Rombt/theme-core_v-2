@@ -1246,4 +1246,4 @@ Multisite-проверок и сквозных Lusoria acceptance-проверо
 - Поле `template` обязательно присутствует в каждой Page declaration и допускает `null`.
 - Exporter передаёт `template: null`, если для Content Object нет явного Page Template mapping.
 - WordPress Adapter отклоняет декларацию без поля `template`; `null` очищает `_wp_page_template`.
-- Физическое наличие файла шаблона должно проверяться в Theme Core application/provider слое, располагающем корнем выбранной темы. Текущая TemplatesConfiguration описывает связь template/composition и не содержит пути к PHP-файлу; такую проверку нельзя считать реализованной до появления соответствующей theme-root-aware validation.
+- DevelopmentSyncDeclarationProvider проверяет каждый непустой page_template.file относительно ThemeConfigurationPackage::path() (корень выбранного Theme Package). Допускаются только существующие PHP-файлы по относительному пути с разделителями `/`; абсолютные пути, `\\`, пустые сегменты, `.`/`..`, отсутствующие файлы, директории и символические ссылки отклоняются. Для null filesystem-проверка не выполняется.

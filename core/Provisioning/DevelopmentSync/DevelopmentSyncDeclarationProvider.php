@@ -31,6 +31,7 @@ final readonly class DevelopmentSyncDeclarationProvider
     public function __construct(
         private ConfigurationInterface $configuration,
         private DevelopmentSyncDeclarationExporter $exporter = new DevelopmentSyncDeclarationExporter(),
+        private ThemePageTemplateFileValidator $pageTemplateFileValidator = new ThemePageTemplateFileValidator(),
     ) {
     }
 
@@ -138,6 +139,7 @@ final readonly class DevelopmentSyncDeclarationProvider
                 ));
             }
 
+            $this->pageTemplateFileValidator->assertExists($themePackage->path(), $file);
             $templates[$objectId] = $file;
         }
 

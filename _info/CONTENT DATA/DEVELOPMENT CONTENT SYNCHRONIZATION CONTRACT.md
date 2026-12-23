@@ -76,7 +76,7 @@ Page `parent` values are stable Provisioning Page IDs, never native WordPress ID
 
 The `template` field is required and nullable in Declaration v1. A non-null value is the explicit theme-relative Page Template file path; `null` clears the custom template assignment. A missing field is a contract validation error, not an alias for `null`. The exporter emits the field for every page.
 
-The current `TemplatesConfiguration` models template-to-composition relationships; it does not declare the physical Page Template file path. The exporter receives the resolved object-ID-to-file-path mapping from its caller. Therefore, physical file existence cannot be validated by the current exporter contract alone. This requires a theme-root-aware validation step in the application/provider layer and remains a separate outstanding validation item.
+The current `TemplatesConfiguration` models template-to-composition relationships; the explicit `page_template.file` value is supplied by the Composition configuration. `DevelopmentSyncDeclarationProvider` validates each non-null file against `ThemeConfigurationPackage::path()`, which is the root directory of the selected Theme Package. The path must be relative, use forward slashes, contain no empty, `.` or `..` segments, and have a `.php` extension. The target must exist as a regular file inside the package root. Absolute paths, backslash separators, directory targets, missing files and symbolic links in any path segment are rejected. A null template mapping remains valid and skips filesystem validation.
 
 ## Multisite
 
