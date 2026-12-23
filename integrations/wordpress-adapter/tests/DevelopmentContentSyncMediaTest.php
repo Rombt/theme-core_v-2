@@ -224,7 +224,6 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
             imagepng($image);
         }
         $bytes = ob_get_clean();
-        imagedestroy($image);
 
         self::assertIsString($bytes);
         self::assertNotSame('', $bytes);
