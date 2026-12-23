@@ -91,6 +91,7 @@ final class DevelopmentContentSyncPermissionsTest extends WP_UnitTestCase
             'post_type' => 'page',
             'post_status' => 'publish',
             'post_title' => $title,
+            'post_name' => $identity,
         ]);
         update_post_meta($postId, '_templix_sync_identity', $identity);
         update_post_meta($postId, '_templix_sync_project', self::PROJECT_ID);

@@ -958,7 +958,11 @@ Content Synchronization отвечает за последующие измен�
   manage_options — 403. При отказе CMS mutations не выполняются.
 - Integration tests проверяют успешный доступ пользователя с необходимой
   capability, отказ Editor и неавторизованного запроса, а также отсутствие
-  изменений/удалений Pages и Attachments при отказе.
+  изменений/удалений Pages и Attachments при отказе. В fixture для managed
+  Pages явно задаётся `post_name`, равный stable identity: это исключает
+  зависимость проверки неизменности slug от автоматической генерации slug
+  WordPress из заголовка.
+
 - Project configuration: development_sync в package.php Lusoria. Templix
   не вводит отдельный проектный конфигурационный файл.
 - Conflict semantics: отсутствуют. Конфигурационный пакет всегда побеждает.

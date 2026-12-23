@@ -39,6 +39,7 @@ Authentication is delegated to WordPress REST authentication. For local developm
 - The required capability is independent of a WordPress role name. Administrators normally have it; another role may be granted it explicitly.
 - Unauthenticated requests are rejected with HTTP 401. Authenticated users without the capability are rejected with HTTP 403.
 - Authorization failures must not create, update, replace or delete Pages or Attachments.
+- The permission integration tests create managed Pages with an explicit `post_name` matching their stable test identity. This keeps the fixture deterministic and ensures assertions about unchanged slugs test authorization behavior rather than WordPress slug generation.
 
 ## Declaration v1
 
