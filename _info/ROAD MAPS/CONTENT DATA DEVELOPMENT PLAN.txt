@@ -1089,9 +1089,18 @@ Content Synchronization отвечает за последующие измен�
 2. WordPress adapter:
    - Запустить integrations/wordpress-adapter/phpunit.xml.dist на локальной
      WordPress test installation (WP_TESTS_DIR; для image fixtures требуется GD).
-   - Дополнить интеграционные тесты Pages: create, unchanged repeat, update,
-     delete; ручное изменение managed Page; parent hierarchy и Page Template;
-     защита unmanaged Pages; permissions; partial failure и retry.
+   - Интеграционные тесты Pages дополнены:
+     create, unchanged repeat, update, delete; защита unmanaged Pages;
+     partial failure и retry; восстановление всех объявленных полей после
+     ручных изменений WordPress (title, content, slug, status, parent,
+     template).
+   - Добавлен интеграционный сценарий, который формирует декларацию
+     реальным Theme Core v2 DevelopmentSyncDeclarationExporter и передаёт
+     её в WordPress adapter. Это связывает exporter contract tests с
+     проверкой фактического REST adapter.
+   - Повторный запуск WordPress adapter suite после этих дополнений
+     ожидает подтверждения пользователя. Предыдущий результат (7 тестов,
+     91 assertions, 1 skipped) относится к состоянию до новых тестов.
    - Существующий DevelopmentContentSyncMediaTest содержит четыре сценария:
      create/repeat/replace/metadata-only update/delete, rollback и retry
      неудачной замены, Multisite isolation и защита unmanaged Attachments.
