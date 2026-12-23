@@ -250,6 +250,7 @@ final class DevelopmentContentSync
 
         $pageIds = [];
         $pendingParents = [];
+        $pendingTemplates = [];
         foreach ($declaration['pages'] as $page) {
             $content = self::resolveMediaReferences($page['content'], $mediaUrls);
             if (is_wp_error($content)) {
@@ -261,6 +262,7 @@ final class DevelopmentContentSync
             if (isset($result['post_id']) && in_array($result['status'] ?? null, ['success', 'skipped'], true)) {
                 $pageIds[$page['id']] = $result['post_id'];
                 $pendingParents[$page['id']] = $page['parent'] ?? null;
+                $pendingTemplates[$page['id']] = $page['template'] ?? '';
             }
         }
 
@@ -279,12 +281,25 @@ final class DevelopmentContentSync
                 if (is_wp_error($updated)) {
                     self::record($report, 'page_parent', $identity, ['status' => 'failed', 'message' => $updated->get_error_message()]);
                 } else {
-                    $updatedPost = get_post($postId);
-                    if ($updatedPost) {
-                        update_post_meta($postId, self::HASH_META, self::pageHash($updatedPost, get_post_meta($postId, '_wp_page_template', true)));
-                    }
                     self::record($report, 'page_parent', $identity, ['status' => 'success', 'post_id' => $postId]);
                 }
+            }
+        }
+
+        // Apply page templates only after parent updates. WordPress validates the
+        // existing page template during wp_update_post(), so applying a custom
+        // template first can make an otherwise valid parent update fail.
+        foreach ($pendingTemplates as $identity => $template) {
+            $postId = $pageIds[$identity];
+            if ($template !== '') {
+                update_post_meta($postId, '_wp_page_template', sanitize_text_field($template));
+            } else {
+                delete_post_meta($postId, '_wp_page_template');
+            }
+
+            $savedPost = get_post($postId);
+            if ($savedPost) {
+                update_post_meta($postId, self::HASH_META, self::pageHash($savedPost, (string) get_post_meta($postId, '_wp_page_template', true)));
             }
         }
 
@@ -645,15 +660,9 @@ final class DevelopmentContentSync
             update_post_meta($savedId, self::IDENTITY_META, $identity);
             update_post_meta($savedId, self::PROJECT_META, $projectId);
         }
-        if ($template !== '') {
-            update_post_meta($savedId, '_wp_page_template', sanitize_text_field($template));
-        } else {
-            delete_post_meta($savedId, '_wp_page_template');
-        }
-        $savedPost = get_post($savedId);
-        if ($savedPost) {
-            update_post_meta($savedId, self::HASH_META, self::pageHash($savedPost, get_post_meta($savedId, '_wp_page_template', true)));
-        }
+        // Template metadata is applied after all parent updates in applyDeclaration().
+        // This avoids WordPress rejecting wp_update_post() for a page that already
+        // carries a custom template not registered by the active test/runtime theme.
 
         return ['status' => 'success', 'post_id' => $savedId];
     }
