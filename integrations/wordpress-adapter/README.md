@@ -28,7 +28,7 @@ $env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
 vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist --display-errors --display-warnings
 ```
 
-The permissions tests use explicit stable slugs for managed Page fixtures so that slug-preservation assertions are independent of WordPress title-to-slug generation.
+The permissions tests use explicit stable slugs for managed Page fixtures so that slug-preservation assertions are independent of WordPress title-to-slug generation. The updated suite is run against WordPress Single Site; Multisite acceptance is outside the current Stage 9 scope.
 
 ## Contract
 

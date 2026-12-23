@@ -1,6 +1,6 @@
 # Development Content Synchronization Contract
 
-**Status:** Page/Media declaration export, Templix orchestration and the WordPress adapter are implemented. Page ownership/template writes and Media metadata/replacement rollback are verified; partial failures and retries are covered by WordPress integration tests. Remaining real-environment acceptance is tracked in the development plan.
+**Status:** Page/Media declaration export, Templix orchestration and the WordPress adapter are implemented. Page ownership/template writes and Media metadata/replacement rollback are implemented with integration coverage; the updated WordPress test suite and Lusoria acceptance remain to be confirmed. Multisite acceptance is outside the current Stage 9 scope.
 
 ## Source of truth
 
@@ -186,7 +186,7 @@ The receiving WordPress installation must allow request bodies large enough for 
 
 ## Acceptance coverage still required
 
-The plugin must be exercised against a real WordPress test installation for create, repeat/skip, file replacement, MIME-type replacement, metadata-only updates, stale deletion, failed replacement recovery, unmanaged-object protection and Multisite site isolation. These tests cannot be substituted by the Theme Core unit tests because the plugin depends on native WordPress APIs.
+The plugin must be exercised against a real WordPress Single Site test installation for create, repeat/skip, file replacement, MIME-type replacement, metadata-only updates, stale deletion, failed-create cleanup, failed replacement recovery, retry after stale deletion failure and unmanaged-object protection. These tests cannot be substituted by the Theme Core unit tests because the plugin depends on native WordPress APIs. Multisite site-isolation acceptance is explicitly outside the current Stage 9 scope.
 
 
 ## Running WordPress adapter integration tests
@@ -198,4 +198,4 @@ $env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
 vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
 ```
 
-The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, failed-create staged-file cleanup and retry, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation and metadata-write failures, retry after failed stale deletion, and preservation of unmanaged attachments. Page tests cover ownership metadata write failure, Page Template write failure, retry after failed stale deletion, and retry after a missing parent. Page tests also cover three-level hierarchy, parent changes on repeat synchronization, template assignment/change/reset, and rejection of a missing `template` field. It also contains a Multisite site-isolation test, which is skipped when the WordPress test installation is not configured for Multisite; run the suite in both single-site and Multisite configurations when both are supported.
+The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, failed-create staged-file cleanup and retry, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation and metadata-write failures, retry after failed stale deletion, and preservation of unmanaged attachments. Page tests cover ownership metadata write failure, Page Template write failure, retry after failed stale deletion, and retry after a missing parent. Page tests also cover three-level hierarchy, parent changes on repeat synchronization, template assignment/change/reset, and rejection of a missing `template` field. The suite also contains a Multisite site-isolation test, but Multisite is not a completion requirement for the current Stage 9 scope.

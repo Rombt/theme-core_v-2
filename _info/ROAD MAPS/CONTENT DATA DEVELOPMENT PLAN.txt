@@ -896,15 +896,15 @@ Content Synchronization отвечает за последующие измен�
     WordPress, потери соединения и повторного запуска. Не удалять устаревшие
     объекты, пока все desired upserts и parent assignments не завершились
     успешно. Частичное удаление должно быть повторяемым.
-13. Обеспечить изоляцию WordPress Multisite по blog_id: native IDs, identity,
-    ownership, операции и отчёты не должны пересекаться.
+13. Multisite isolation исключена из текущего объёма Stage 9 по отдельному
+    решению; при необходимости она оформляется самостоятельной задачей.
 14. Интегрировать механизм в Templix Development Workflow. Первоначальный
     импорт OCDI не запускается автоматически при rebuild.
 15. Добавить contract/unit/integration/workflow tests для полного состояния,
     overwrite ручных изменений, удаления только управляемых объектов,
     защиты чужого контента, идемпотентности, parent hierarchy, Media,
     partial failure, повторного запуска, watcher и orchestration. Проверить
-    реальный WordPress и Multisite.
+    реальный WordPress Single Site.
 16. Обновить документацию Theme Core v2, Templix, Temforge и Lusoria.
     Нечувствительные значения по умолчанию находятся в package.php Lusoria
     под development_sync; локальные endpoint/credentials и другие overrides
@@ -924,7 +924,6 @@ Content Synchronization отвечает за последующие измен�
 - частичные ошибки диагностируются, успешные операции не дублируются при retry,
   rollback восстанавливает и проверяет предыдущее состояние, а stale deletion
   повторяется после устранения причины сбоя;
-- Multisite состояния изолированы;
 - BrowserSync reload выполняется только после полного успешного завершения
   синхронизации; HTTP 207 и failed outcomes не маскируются успешным reload.
 
@@ -943,7 +942,7 @@ Content Synchronization отвечает за последующие измен�
    неавторизованным пользователям и пользователям без manage_options
    подтверждён integration tests.
 6. Повторный запуск и partial failure имеют протестированную семантику.
-7. Multisite проверяет изоляцию сайтов.
+7. Multisite acceptance не является критерием завершения Stage 9 и отложена.
 8. Unit, contract, integration и workflow tests проходят; реальный
    WordPress acceptance подтверждён пользователем.
 9. Документация и Git обновлены. Этап закрывается только после
@@ -982,7 +981,8 @@ Content Synchronization отвечает за последующие измен�
   REST endpoint, проверка manage_options в контексте целевого сайта,
   project-scoped ownership metadata, Pages/Media reconciliation,
   idempotent skip/update, parent hierarchy, media reference resolution,
-  stale deletion после успешных upserts, operation report и Multisite context.
+  stale deletion после успешных upserts и operation report. Multisite
+  acceptance исключена из текущего объёма Stage 9.
 - Templix регистрирует content.synchronize только при
   development_sync.enabled=true.
 - После успешного Theme Core build Templix запускает
@@ -1129,13 +1129,12 @@ Content Synchronization отвечает за последующие измен�
    - Повторный запуск WordPress adapter suite после этих дополнений
      ожидает подтверждения пользователя. Предыдущий результат (7 тестов,
      91 assertions, 1 skipped) относится к состоянию до новых тестов.
-   - Существующий DevelopmentContentSyncMediaTest содержит четыре сценария:
-     create/repeat/replace/metadata-only update/delete, rollback и retry
-     неудачной замены, Multisite isolation и защита unmanaged Attachments.
-     Это тестовый код, но результат его выполнения пока не подтверждён.
-   - Выполнить тесты на реальной Multisite installation. Multisite-тест
-     пропускается в обычной single-site среде; одного наличия такого теста
-     недостаточно для подтверждения изоляции blog_id.
+   - DevelopmentContentSyncMediaTest дополнен сценариями failed-create cleanup
+     и retry, metadata-only rollback, replacement rollback с проверкой
+     восстановленных метаданных и retry после отказа stale Attachment deletion.
+     Выполнение обновлённого набора ожидает подтверждения пользователя.
+   - Multisite acceptance исключена из текущего объёма Stage 9 и не блокирует
+     его завершение.
 
 3. Templix:
    - Полный PHPUnit выполнен пользователем 23.12.2026:
@@ -1177,8 +1176,9 @@ Content Synchronization отвечает за последующие измен�
 - Theme Core v2 exporter/provider/DTO, WordPress adapter, Templix transport
   и orchestration, Temforge Watch и конфигурация Lusoria присутствуют в коде.
 - Наличие реализации не приравнивается к подтверждённой работе на WordPress:
-  WordPress adapter integration suite, Multisite и сквозная Lusoria acceptance
-  пока не подтверждены.
+  обновлённый WordPress adapter integration suite и сквозная Lusoria acceptance
+  пока ожидают подтверждения пользователя. Multisite acceptance исключена
+  из текущего объёма Stage 9.
 - В Theme Core v2 исправлена инициализация aggregate Media byte counter,
   добавлены проверки aggregate payload limit; целевой и полный PHPUnit
   выполнены без failures/errors.
@@ -1186,9 +1186,10 @@ Content Synchronization отвечает за последующие измен�
   на создание symlink; тест адаптирован к этому ограничению. Повторный полный
   прогон после адаптации ещё требуется для окончательного подтверждения.
 
-Этап 9 остаётся открытым до завершения WordPress adapter integration tests,
-Multisite-проверок и сквозных Lusoria acceptance-проверок. Для Theme Core v2
-остаётся повторить полный PHPUnit после адаптации symlink-теста.
+Этап 9 остаётся открытым до подтверждения обновлённого WordPress adapter
+integration suite, сквозных Lusoria acceptance-проверок и повторного полного
+PHPUnit Theme Core v2 после адаптации symlink-теста. Multisite-проверки
+не входят в критерии завершения текущего этапа.
 
 ЭТАП 10. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 
