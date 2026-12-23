@@ -77,6 +77,50 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertNull(get_post($attachmentId));
     }
 
+    public function testFailedNewMediaCreationCleansStagedFilesAndCanBeRetried(): void
+    {
+        $png = $this->imageBytes('png');
+        $uploadDirectory = wp_upload_dir()['path'];
+
+        add_filter('wp_generate_attachment_metadata', '__return_false', 999);
+        try {
+            $failed = $this->synchronize([[
+                'id' => 'new-media-retry',
+                'file_name' => 'new-media-retry.png',
+                'mime_type' => 'image/png',
+                'content_base64' => base64_encode($png),
+                'title' => 'New media retry',
+            ]]);
+        } finally {
+            remove_filter('wp_generate_attachment_metadata', '__return_false', 999);
+        }
+
+        self::assertSame(207, $failed->get_status());
+        self::assertSame(0, $this->managedAttachmentId('new-media-retry'));
+        self::assertSame([], glob($uploadDirectory . DIRECTORY_SEPARATOR . 'new-media-retry*') ?: []);
+
+        $retried = $this->synchronize([[
+            'id' => 'new-media-retry',
+            'file_name' => 'new-media-retry.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+            'title' => 'New media retry',
+        ]]);
+        self::assertSame(200, $retried->get_status());
+        $attachmentId = $this->managedAttachmentId('new-media-retry');
+        self::assertGreaterThan(0, $attachmentId);
+        self::assertSame(1, count(get_posts([
+            'post_type' => 'attachment',
+            'post_status' => 'any',
+            'numberposts' => -1,
+            'fields' => 'ids',
+            'meta_query' => [
+                ['key' => '_templix_sync_project', 'value' => self::PROJECT_ID],
+                ['key' => '_templix_sync_identity', 'value' => 'new-media-retry'],
+            ],
+        ])));
+    }
+
     public function testFailedReplacementRestoresPreviousFileAndCanBeRetried(): void
     {
         $png = $this->imageBytes('png');
@@ -94,6 +138,8 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
 
         $attachmentId = $this->managedAttachmentId('rollback-hero');
         $oldPath = get_attached_file($attachmentId);
+        $oldMetadata = wp_get_attachment_metadata($attachmentId);
+        $oldFileHash = hash_file('sha256', $oldPath);
         self::assertFileExists($oldPath);
 
         $jpeg = $this->imageBytes('jpeg');
@@ -121,6 +167,8 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertSame('Original caption', get_post_field('post_excerpt', $attachmentId));
         self::assertSame('Original description', get_post_field('post_content', $attachmentId));
         self::assertSame('Original alt', get_post_meta($attachmentId, '_wp_attachment_image_alt', true));
+        self::assertSame($oldMetadata, wp_get_attachment_metadata($attachmentId));
+        self::assertSame($oldFileHash, hash_file('sha256', $oldPath));
         self::assertFileExists($oldPath);
 
         $retried = $this->synchronize([[

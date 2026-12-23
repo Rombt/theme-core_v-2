@@ -1111,8 +1111,8 @@ Content Synchronization отвечает за последующие измен�
      rollback и проверку восстановленного состояния. Неуспешный rollback
      явно отражается в operation report.
    - Добавлены integration tests на сбой ownership metadata, Page Template,
-     metadata-only Media update, rollback replacement и повтор после отказа
-     stale Page/Attachment deletion.
+     metadata-only Media update, rollback replacement, cleanup failed Media
+     create и повтор после отказа stale Page/Attachment deletion.
    - Пользователь должен выполнить полный WordPress adapter suite после
      получения коммита и подтвердить результат.
    - Запустить integrations/wordpress-adapter/phpunit.xml.dist на локальной
