@@ -202,11 +202,16 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             $childId = $this->managedPageId('child-page');
             self::assertGreaterThan(0, $homeId);
             self::assertGreaterThan(0, $childId);
+            self::assertSame('Home page', get_the_title($homeId));
             self::assertSame('<h1>Home</h1>', get_post_field('post_content', $homeId));
+            self::assertSame('home', get_post_field('post_name', $homeId));
+            self::assertSame('publish', get_post_status($homeId));
+            self::assertSame('Child page', get_the_title($childId));
             self::assertSame('<p>Child page</p>', get_post_field('post_content', $childId));
+            self::assertSame('child', get_post_field('post_name', $childId));
+            self::assertSame('draft', get_post_status($childId));
             self::assertSame($homeId, (int) get_post_field('post_parent', $childId));
             self::assertSame('templates/child.php', get_post_meta($childId, '_wp_page_template', true));
-            self::assertSame('draft', get_post_status($childId));
         } finally {
             unlink($packagePath . '/home.html');
             unlink($packagePath . '/child.html');
