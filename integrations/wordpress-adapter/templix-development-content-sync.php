@@ -438,7 +438,7 @@ final class DevelopmentContentSync
                 ];
             }
 
-            if (!($existingPost instanceof \\WP_Post)) {
+            if (!($existingPost instanceof \WP_Post)) {
                 return ['status' => 'failed', 'message' => 'The existing attachment could not be loaded before metadata update.', 'attachment_id' => $attachmentId];
             }
             $oldAlt = (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true);
@@ -616,7 +616,7 @@ final class DevelopmentContentSync
         return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
     }
 
-    private static function restoreAttachmentDescriptiveMetadata(int $attachmentId, \\WP_Post $oldPost, string $oldAlt): bool
+    private static function restoreAttachmentDescriptiveMetadata(int $attachmentId, \WP_Post $oldPost, string $oldAlt): bool
     {
         $updated = wp_update_post([
             'ID' => $attachmentId,
@@ -630,7 +630,7 @@ final class DevelopmentContentSync
         $savedPost = get_post($attachmentId);
         return !is_wp_error($updated)
             && $updated !== 0
-            && $savedPost instanceof \\WP_Post
+            && $savedPost instanceof \WP_Post
             && $savedPost->post_mime_type === $oldPost->post_mime_type
             && $savedPost->post_title === $oldPost->post_title
             && $savedPost->post_excerpt === $oldPost->post_excerpt
@@ -656,7 +656,7 @@ final class DevelopmentContentSync
     private static function restoreAttachmentState(
         int $attachmentId,
         string $oldPath,
-        \\WP_Post $oldPost,
+        \WP_Post $oldPost,
         array|false $oldMetadata,
         string $oldAlt,
         mixed $oldFileName,
@@ -690,7 +690,7 @@ final class DevelopmentContentSync
         $savedPath = get_attached_file($attachmentId);
         return !is_wp_error($postUpdate)
             && $postUpdate !== 0
-            && $savedPost instanceof \\WP_Post
+            && $savedPost instanceof \WP_Post
             && $savedPost->post_type === 'attachment'
             && $savedPost->post_mime_type === $oldPost->post_mime_type
             && $savedPost->post_title === $oldPost->post_title

@@ -345,7 +345,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertCount(0, get_posts([
             'post_type' => 'page',
             'post_status' => 'any',
-            'title' => 'New page',
+            'name' => 'new-page',
         ]));
 
         $retried = $this->synchronize([[
