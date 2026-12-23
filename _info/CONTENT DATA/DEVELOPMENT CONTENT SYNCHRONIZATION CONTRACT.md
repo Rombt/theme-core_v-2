@@ -1,6 +1,6 @@
 # Development Content Synchronization Contract
 
-**Status:** Page/Media declaration export, Templix orchestration and the WordPress adapter are implemented. Media payload limits and staged Attachment replacement with rollback are enforced. WordPress integration/acceptance and Multisite verification remain open.
+**Status:** Page/Media declaration export, Templix orchestration and the WordPress adapter are implemented. Page ownership/template writes and Media metadata/replacement rollback are verified; partial failures and retries are covered by WordPress integration tests. Remaining real-environment acceptance is tracked in the development plan.
 
 ## Source of truth
 
@@ -73,13 +73,19 @@ For each declaration, the adapter:
 
 Deletion is deliberately deferred until desired-state upserts succeed. If an upsert or parent assignment fails, stale-object deletion is skipped for that request. If deletion itself partially fails, the operation report records the failures; resubmitting the same declaration safely retries reconciliation.
 
-The adapter does not use manual-change hashes to protect local edits. Hashes may be retained for detecting unchanged state and avoiding unnecessary writes, but they never override the declaration.
+The adapter does not use manual-change hashes to protect local edits. Hashes may be retained for detecting unchanged state and avoiding unnecessary writes, but they never override the declaration. Ownership metadata and Page Template assignments are verified after writes; a failed verification is an operation failure and blocks stale deletion.
 
 ## Partial failure and idempotency
 
 The endpoint returns an operation-level report. Successful earlier operations are not rolled back if a later operation fails. A repeated declaration is safe: stable identity lookup reuses existing managed objects, unchanged content is skipped, and incomplete operations can be retried.
 
-The response distinguishes complete, partial and failed outcomes. Templix must treat partial/failed synchronization as a workflow failure and must not report a successful browser reload as if synchronization succeeded.
+A newly inserted Page is not considered successful until both project and stable-identity ownership metadata have been persisted and read back. If ownership persistence fails, the adapter attempts to remove the incomplete Page; cleanup failure is reported explicitly. Parent assignments, Page Template writes and the Page state hash are read back and verified. Any failure is reported and prevents stale-object deletion.
+
+For existing Media, both file replacement and metadata-only updates are recoverable operations. The adapter snapshots the previous file reference, MIME type, attachment metadata, descriptive fields, alt text and managed metadata. On failure it restores the snapshot and verifies the restored state. A rollback that cannot be verified is reported as such; it is never reported as a successful restoration.
+
+Stale Page and Attachment deletion is also retryable. A failed delete is included in the operation report, the request returns HTTP 207, and a subsequent identical declaration retries the remaining stale object without recreating successfully synchronized objects.
+
+The response distinguishes complete, partial and failed outcomes. Templix must treat HTTP 207 and other partial/failed synchronization outcomes as workflow failures and must not report a successful browser reload as if synchronization succeeded.
 
 ## Page hierarchy and Page Templates
 
@@ -174,7 +180,7 @@ MediaResourceResolver resolves every path segment and rejects symbolic links and
 
 ## WordPress Attachment replacement
 
-A replacement file is staged in the uploads directory and validated before mutating an existing Attachment. The adapter updates the attached file and post_mime_type, generates and verifies attachment metadata, and verifies the declared title, caption, description and alt text. Only after those operations succeed are the previous original and generated image sizes deleted. On failure, the previous file path, MIME type, image metadata and descriptive metadata are restored, and the staged file is removed. The declared source filename is stored in project-owned metadata so filename-only changes are reconciled even when file bytes remain identical.
+A replacement file is staged in the uploads directory and validated before mutating an existing Attachment. The adapter updates the attached file and post_mime_type, generates and verifies attachment metadata, and verifies the declared title, caption, description and alt text. Only after those operations succeed are the previous original and generated image sizes deleted. On failure, the previous file path, MIME type, image metadata, descriptive metadata, alt text and managed metadata are restored and read back for verification; the staged file and generated sizes are removed. Metadata-only updates use the same restore-and-verify principle. The declared source filename is stored in project-owned metadata so filename-only changes are reconciled even when file bytes remain identical.
 
 The receiving WordPress installation must allow request bodies large enough for the 10 MiB decoded aggregate payload plus Base64 and JSON overhead. Set PHP/WordPress request limits accordingly (at least 16 MiB is recommended).
 
@@ -192,4 +198,4 @@ $env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
 vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
 ```
 
-The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation failure and preservation of unmanaged attachments. Page tests also cover three-level hierarchy, parent changes on repeat synchronization, template assignment/change/reset, and rejection of a missing `template` field. It also contains a Multisite site-isolation test, which is skipped when the WordPress test installation is not configured for Multisite; run the suite in both single-site and Multisite configurations when both are supported.
+The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation and metadata-write failures, retry after failed stale deletion, and preservation of unmanaged attachments. Page tests cover ownership metadata write failure, Page Template write failure, retry after failed stale deletion, and retry after a missing parent. Page tests also cover three-level hierarchy, parent changes on repeat synchronization, template assignment/change/reset, and rejection of a missing `template` field. It also contains a Multisite site-isolation test, which is skipped when the WordPress test installation is not configured for Multisite; run the suite in both single-site and Multisite configurations when both are supported.

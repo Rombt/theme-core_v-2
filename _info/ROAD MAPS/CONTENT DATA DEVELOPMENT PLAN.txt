@@ -921,10 +921,12 @@ Content Synchronization отвечает за последующие измен�
 - устаревшие управляемые объекты удаляются;
 - чужие WordPress-объекты остаются нетронутыми;
 - повторная синхронизация безопасна и не создаёт дубликатов;
-- частичные ошибки диагностируются и восстанавливаются;
+- частичные ошибки диагностируются, успешные операции не дублируются при retry,
+  rollback восстанавливает и проверяет предыдущее состояние, а stale deletion
+  повторяется после устранения причины сбоя;
 - Multisite состояния изолированы;
-- BrowserSync reload выполняется только после успешного завершения
-  необходимых операций.
+- BrowserSync reload выполняется только после полного успешного завершения
+  синхронизации; HTTP 207 и failed outcomes не маскируются успешным reload.
 
 Критерии завершения:
 
@@ -1101,6 +1103,18 @@ Content Synchronization отвечает за последующие измен�
      подтвердить отсутствие warning в текущем состоянии.
 
 2. WordPress adapter:
+   - Код partial failure/retry усилен: создание Page считается успешным только
+     после записи и проверки ownership metadata; при сбое выполняется cleanup.
+     Назначение parent и Page Template проверяется read-back; ошибка блокирует
+     удаление stale objects.
+   - Media metadata-only update и file replacement используют snapshot,
+     rollback и проверку восстановленного состояния. Неуспешный rollback
+     явно отражается в operation report.
+   - Добавлены integration tests на сбой ownership metadata, Page Template,
+     metadata-only Media update, rollback replacement и повтор после отказа
+     stale Page/Attachment deletion.
+   - Пользователь должен выполнить полный WordPress adapter suite после
+     получения коммита и подтвердить результат.
    - Запустить integrations/wordpress-adapter/phpunit.xml.dist на локальной
      WordPress test installation (WP_TESTS_DIR; для image fixtures требуется GD).
    - Интеграционные тесты Pages дополнены:

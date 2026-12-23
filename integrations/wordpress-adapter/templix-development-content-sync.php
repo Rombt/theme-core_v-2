@@ -337,8 +337,15 @@ final class DevelopmentContentSync
             $parentId = $parentIdentity === null ? 0 : $pageIds[$parentIdentity];
             if ((int) get_post_field('post_parent', $postId) !== $parentId) {
                 $updated = wp_update_post(['ID' => $postId, 'post_parent' => $parentId], true);
-                if (is_wp_error($updated)) {
-                    self::record($report, 'page_parent', $identity, ['status' => 'failed', 'message' => $updated->get_error_message()]);
+                $savedParentId = (int) get_post_field('post_parent', $postId);
+                if (is_wp_error($updated) || $updated === 0 || $savedParentId !== $parentId) {
+                    self::record($report, 'page_parent', $identity, [
+                        'status' => 'failed',
+                        'message' => is_wp_error($updated)
+                            ? $updated->get_error_message()
+                            : 'WordPress did not persist the declared parent assignment.',
+                        'post_id' => $postId,
+                    ]);
                 } else {
                     self::record($report, 'page_parent', $identity, ['status' => 'success', 'post_id' => $postId]);
                 }
@@ -350,15 +357,41 @@ final class DevelopmentContentSync
         // template first can make an otherwise valid parent update fail.
         foreach ($pendingTemplates as $identity => $template) {
             $postId = $pageIds[$identity];
-            if ($template !== '') {
-                update_post_meta($postId, '_wp_page_template', sanitize_text_field($template));
+            $expectedTemplate = $template === '' ? '' : sanitize_text_field($template);
+            if ($expectedTemplate !== '') {
+                update_post_meta($postId, '_wp_page_template', $expectedTemplate);
             } else {
                 delete_post_meta($postId, '_wp_page_template');
             }
 
+            $savedTemplate = (string) get_post_meta($postId, '_wp_page_template', true);
+            if ($savedTemplate !== $expectedTemplate) {
+                self::record($report, 'page_template', $identity, [
+                    'status' => 'failed',
+                    'message' => 'WordPress did not persist the declared Page Template assignment.',
+                    'post_id' => $postId,
+                ]);
+                continue;
+            }
+
             $savedPost = get_post($postId);
-            if ($savedPost) {
-                update_post_meta($postId, self::HASH_META, self::pageHash($savedPost, (string) get_post_meta($postId, '_wp_page_template', true)));
+            if (!$savedPost) {
+                self::record($report, 'page_template', $identity, [
+                    'status' => 'failed',
+                    'message' => 'The managed Page could not be reloaded after applying its template.',
+                    'post_id' => $postId,
+                ]);
+                continue;
+            }
+
+            $pageHash = self::pageHash($savedPost, $savedTemplate);
+            update_post_meta($postId, self::HASH_META, $pageHash);
+            if (get_post_meta($postId, self::HASH_META, true) !== $pageHash) {
+                self::record($report, 'page_state', $identity, [
+                    'status' => 'failed',
+                    'message' => 'WordPress did not persist the managed Page state hash.',
+                    'post_id' => $postId,
+                ]);
             }
         }
 
@@ -405,24 +438,44 @@ final class DevelopmentContentSync
                 ];
             }
 
+            if (!($existingPost instanceof \\WP_Post)) {
+                return ['status' => 'failed', 'message' => 'The existing attachment could not be loaded before metadata update.', 'attachment_id' => $attachmentId];
+            }
+            $oldAlt = (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true);
+            $oldManagedHash = get_post_meta($attachmentId, self::HASH_META, true);
             if (!self::updateMediaMetadata($attachmentId, $media)) {
+                $restored = self::restoreAttachmentDescriptiveMetadata($attachmentId, $existingPost, $oldAlt);
                 return [
                     'status' => 'failed',
-                    'message' => 'Unable to apply or verify the declared metadata on the existing attachment.',
+                    'message' => $restored
+                        ? 'Unable to apply declared metadata; the previous attachment metadata was restored.'
+                        : 'Unable to apply declared metadata and the previous attachment metadata could not be fully restored.',
                     'attachment_id' => $attachmentId,
                 ];
             }
             $updatedManagedHash = self::mediaManagedHash($attachmentId, $expectedHash);
             if ($updatedManagedHash !== $expectedManagedHash) {
+                $restored = self::restoreAttachmentDescriptiveMetadata($attachmentId, $existingPost, $oldAlt);
+                self::restoreMetaValue($attachmentId, self::HASH_META, $oldManagedHash);
                 return [
                     'status' => 'failed',
-                    'message' => 'The existing attachment metadata does not match the declaration after update.',
+                    'message' => $restored
+                        ? 'The declared attachment metadata did not verify; the previous metadata was restored.'
+                        : 'The declared attachment metadata did not verify and rollback could not be fully verified.',
                     'attachment_id' => $attachmentId,
                 ];
             }
             update_post_meta($attachmentId, self::HASH_META, $updatedManagedHash);
             if (get_post_meta($attachmentId, self::HASH_META, true) !== $updatedManagedHash) {
-                return ['status' => 'failed', 'message' => 'Unable to persist the managed attachment hash.', 'attachment_id' => $attachmentId];
+                $restored = self::restoreAttachmentDescriptiveMetadata($attachmentId, $existingPost, $oldAlt);
+                self::restoreMetaValue($attachmentId, self::HASH_META, $oldManagedHash);
+                return [
+                    'status' => 'failed',
+                    'message' => $restored
+                        ? 'Unable to persist the managed attachment hash; the previous metadata was restored.'
+                        : 'Unable to persist the managed attachment hash and rollback could not be fully verified.',
+                    'attachment_id' => $attachmentId,
+                ];
             }
 
             return [
@@ -537,28 +590,23 @@ final class DevelopmentContentSync
         }
 
         if (!$replacementValid) {
-            if ($oldPath !== '') {
-                update_attached_file($attachmentId, $oldPath);
-            } else {
-                delete_post_meta($attachmentId, '_wp_attached_file');
-            }
-            wp_update_post([
-                'ID' => $attachmentId,
-                'post_mime_type' => $oldPost->post_mime_type,
-                'post_title' => $oldPost->post_title,
-                'post_excerpt' => $oldPost->post_excerpt,
-                'post_content' => $oldPost->post_content,
-            ]);
-            if (is_array($oldMetadata)) {
-                wp_update_attachment_metadata($attachmentId, $oldMetadata);
-            } else {
-                delete_post_meta($attachmentId, '_wp_attachment_metadata');
-            }
-            update_post_meta($attachmentId, '_wp_attachment_image_alt', $oldAlt);
-            update_post_meta($attachmentId, self::FILE_NAME_META, $oldFileName);
-            update_post_meta($attachmentId, self::HASH_META, $oldManagedHash);
+            $restored = self::restoreAttachmentState(
+                $attachmentId,
+                $oldPath,
+                $oldPost,
+                $oldMetadata,
+                $oldAlt,
+                $oldFileName,
+                $oldManagedHash,
+            );
             self::deleteStagedMediaFiles($newPath, $newMetadata);
-            return ['status' => 'failed', 'message' => 'Attachment replacement failed; the previous attachment state was restored.', 'attachment_id' => $attachmentId];
+            return [
+                'status' => 'failed',
+                'message' => $restored
+                    ? 'Attachment replacement failed; the previous attachment state was restored and verified.'
+                    : 'Attachment replacement failed and rollback could not be fully restored or verified.',
+                'attachment_id' => $attachmentId,
+            ];
         }
 
         if ($oldPath !== '' && $oldPath !== $newPath) {
@@ -566,6 +614,93 @@ final class DevelopmentContentSync
         }
 
         return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
+    }
+
+    private static function restoreAttachmentDescriptiveMetadata(int $attachmentId, \\WP_Post $oldPost, string $oldAlt): bool
+    {
+        $updated = wp_update_post([
+            'ID' => $attachmentId,
+            'post_mime_type' => $oldPost->post_mime_type,
+            'post_title' => $oldPost->post_title,
+            'post_excerpt' => $oldPost->post_excerpt,
+            'post_content' => $oldPost->post_content,
+        ], true);
+        update_post_meta($attachmentId, '_wp_attachment_image_alt', $oldAlt);
+
+        $savedPost = get_post($attachmentId);
+        return !is_wp_error($updated)
+            && $updated !== 0
+            && $savedPost instanceof \\WP_Post
+            && $savedPost->post_mime_type === $oldPost->post_mime_type
+            && $savedPost->post_title === $oldPost->post_title
+            && $savedPost->post_excerpt === $oldPost->post_excerpt
+            && $savedPost->post_content === $oldPost->post_content
+            && (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true) === $oldAlt;
+    }
+
+    private static function restoreMetaValue(int $objectId, string $key, mixed $value): void
+    {
+        if ($value === '' || $value === false || $value === null) {
+            delete_post_meta($objectId, $key);
+            return;
+        }
+
+        update_post_meta($objectId, $key, $value);
+    }
+
+    /**
+     * Restore and verify all mutable state of an existing managed attachment.
+     *
+     * @param array<string,mixed>|false $oldMetadata
+     */
+    private static function restoreAttachmentState(
+        int $attachmentId,
+        string $oldPath,
+        \\WP_Post $oldPost,
+        array|false $oldMetadata,
+        string $oldAlt,
+        mixed $oldFileName,
+        mixed $oldManagedHash,
+    ): bool {
+        if ($oldPath !== '') {
+            update_attached_file($attachmentId, $oldPath);
+        } else {
+            delete_post_meta($attachmentId, '_wp_attached_file');
+        }
+
+        $postUpdate = wp_update_post([
+            'ID' => $attachmentId,
+            'post_mime_type' => $oldPost->post_mime_type,
+            'post_title' => $oldPost->post_title,
+            'post_excerpt' => $oldPost->post_excerpt,
+            'post_content' => $oldPost->post_content,
+        ], true);
+
+        if (is_array($oldMetadata)) {
+            wp_update_attachment_metadata($attachmentId, $oldMetadata);
+        } else {
+            delete_post_meta($attachmentId, '_wp_attachment_metadata');
+        }
+
+        update_post_meta($attachmentId, '_wp_attachment_image_alt', $oldAlt);
+        self::restoreMetaValue($attachmentId, self::FILE_NAME_META, $oldFileName);
+        self::restoreMetaValue($attachmentId, self::HASH_META, $oldManagedHash);
+
+        $savedPost = get_post($attachmentId);
+        $savedPath = get_attached_file($attachmentId);
+        return !is_wp_error($postUpdate)
+            && $postUpdate !== 0
+            && $savedPost instanceof \\WP_Post
+            && $savedPost->post_type === 'attachment'
+            && $savedPost->post_mime_type === $oldPost->post_mime_type
+            && $savedPost->post_title === $oldPost->post_title
+            && $savedPost->post_excerpt === $oldPost->post_excerpt
+            && $savedPost->post_content === $oldPost->post_content
+            && ($oldPath === '' ? !$savedPath : $savedPath === $oldPath)
+            && wp_get_attachment_metadata($attachmentId) === $oldMetadata
+            && (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true) === $oldAlt
+            && get_post_meta($attachmentId, self::FILE_NAME_META, true) === ($oldFileName === false || $oldFileName === null ? '' : $oldFileName)
+            && get_post_meta($attachmentId, self::HASH_META, true) === ($oldManagedHash === false || $oldManagedHash === null ? '' : $oldManagedHash);
     }
 
     /** @param array<string,mixed> $media */
@@ -712,16 +847,32 @@ final class DevelopmentContentSync
         }
 
         $savedId = wp_insert_post($expected, true);
-        if (is_wp_error($savedId)) {
-            return ['status' => 'failed', 'message' => $savedId->get_error_message()];
+        if (is_wp_error($savedId) || !is_int($savedId) || $savedId < 1) {
+            return [
+                'status' => 'failed',
+                'message' => is_wp_error($savedId) ? $savedId->get_error_message() : 'WordPress did not return a valid Page ID.',
+            ];
         }
+
         if (!$postId) {
-            update_post_meta($savedId, self::IDENTITY_META, $identity);
-            update_post_meta($savedId, self::PROJECT_META, $projectId);
+            $identitySaved = add_post_meta($savedId, self::IDENTITY_META, $identity, true);
+            $projectSaved = add_post_meta($savedId, self::PROJECT_META, $projectId, true);
+            $ownershipVerified = $identitySaved !== false
+                && $projectSaved !== false
+                && get_post_meta($savedId, self::IDENTITY_META, true) === $identity
+                && get_post_meta($savedId, self::PROJECT_META, true) === $projectId;
+
+            if (!$ownershipVerified) {
+                $deleted = wp_delete_post($savedId, true);
+                return [
+                    'status' => 'failed',
+                    'message' => $deleted
+                        ? 'The new Page ownership metadata could not be persisted; the incomplete Page was removed.'
+                        : 'The new Page ownership metadata could not be persisted and cleanup of the incomplete Page failed.',
+                    'post_id' => $savedId,
+                ];
+            }
         }
-        // Template metadata is applied after all parent updates in applyDeclaration().
-        // This avoids WordPress rejecting wp_update_post() for a page that already
-        // carries a custom template not registered by the active test/runtime theme.
 
         return ['status' => 'success', 'post_id' => $savedId];
     }

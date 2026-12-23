@@ -310,6 +310,137 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertSame(1, $deleted->get_data()['summary']['succeeded']);
     }
 
+    public function testOwnershipMetadataFailureCleansUpNewPageAndRetryDoesNotDuplicate(): void
+    {
+        $stale = $this->synchronize([[
+            'id' => 'stale-page',
+            'title' => 'Stale page',
+            'content' => '<p>Stale</p>',
+            'slug' => 'stale-page',
+            'status' => 'published',
+        ]]);
+        self::assertSame(200, $stale->get_status());
+        $staleId = $this->managedPageId('stale-page');
+
+        $rejectProjectOwnership = static function ($check, int $objectId, string $metaKey) {
+            return $metaKey === '_templix_sync_project' ? false : $check;
+        };
+        add_filter('add_post_metadata', $rejectProjectOwnership, 10, 3);
+        try {
+            $failed = $this->synchronize([[
+                'id' => 'new-page',
+                'title' => 'New page',
+                'content' => '<p>New</p>',
+                'slug' => 'new-page',
+                'status' => 'published',
+            ]]);
+        } finally {
+            remove_filter('add_post_metadata', $rejectProjectOwnership, 10);
+        }
+
+        self::assertSame(207, $failed->get_status());
+        self::assertSame(1, $failed->get_data()['summary']['failed']);
+        self::assertSame(0, $this->managedPageId('new-page'));
+        self::assertNotNull(get_post($staleId));
+        self::assertCount(0, get_posts([
+            'post_type' => 'page',
+            'post_status' => 'any',
+            'title' => 'New page',
+        ]));
+
+        $retried = $this->synchronize([[
+            'id' => 'new-page',
+            'title' => 'New page',
+            'content' => '<p>New</p>',
+            'slug' => 'new-page',
+            'status' => 'published',
+        ]]);
+        self::assertSame(200, $retried->get_status());
+        $newId = $this->managedPageId('new-page');
+        self::assertGreaterThan(0, $newId);
+        self::assertSame($newId, $this->managedPageId('new-page'));
+        self::assertNull(get_post($staleId));
+    }
+
+    public function testPageTemplatePersistenceFailureIsReportedAndCanBeRetried(): void
+    {
+        $this->synchronize([[
+            'id' => 'stale-template-page',
+            'title' => 'Stale template page',
+            'content' => '<p>Stale</p>',
+            'slug' => 'stale-template-page',
+            'status' => 'published',
+        ]]);
+        $staleId = $this->managedPageId('stale-template-page');
+
+        $rejectTemplateWrite = static function ($check, int $objectId, string $metaKey) {
+            return $metaKey === '_wp_page_template' ? false : $check;
+        };
+        add_filter('update_post_metadata', $rejectTemplateWrite, 10, 3);
+        try {
+            $failed = $this->synchronize([[
+                'id' => 'template-page',
+                'title' => 'Template page',
+                'content' => '<p>Template</p>',
+                'slug' => 'template-page',
+                'status' => 'published',
+                'template' => 'templates/landing.php',
+            ]]);
+        } finally {
+            remove_filter('update_post_metadata', $rejectTemplateWrite, 10);
+        }
+
+        self::assertSame(207, $failed->get_status());
+        self::assertSame(1, $failed->get_data()['summary']['failed']);
+        $pageId = $this->managedPageId('template-page');
+        self::assertGreaterThan(0, $pageId);
+        self::assertSame('', get_post_meta($pageId, '_wp_page_template', true));
+        self::assertNotNull(get_post($staleId));
+
+        $retried = $this->synchronize([[
+            'id' => 'template-page',
+            'title' => 'Template page',
+            'content' => '<p>Template</p>',
+            'slug' => 'template-page',
+            'status' => 'published',
+            'template' => 'templates/landing.php',
+        ]]);
+        self::assertSame(200, $retried->get_status(), $this->formatSyncFailure($retried));
+        self::assertSame('templates/landing.php', get_post_meta($pageId, '_wp_page_template', true));
+        self::assertNull(get_post($staleId));
+        self::assertSame($pageId, $this->managedPageId('template-page'));
+    }
+
+    public function testStalePageDeletionFailureCanBeRetried(): void
+    {
+        $this->synchronize([[
+            'id' => 'delete-retry-page',
+            'title' => 'Delete retry page',
+            'content' => '<p>Delete me</p>',
+            'slug' => 'delete-retry-page',
+            'status' => 'published',
+        ]]);
+        $pageId = $this->managedPageId('delete-retry-page');
+        self::assertGreaterThan(0, $pageId);
+
+        $rejectDeletion = static function ($delete, WP_Post $post) use ($pageId) {
+            return (int) $post->ID === $pageId ? false : $delete;
+        };
+        add_filter('pre_delete_post', $rejectDeletion, 10, 2);
+        try {
+            $failed = $this->synchronize([]);
+        } finally {
+            remove_filter('pre_delete_post', $rejectDeletion, 10);
+        }
+
+        self::assertSame(207, $failed->get_status());
+        self::assertNotNull(get_post($pageId));
+
+        $retried = $this->synchronize([]);
+        self::assertSame(200, $retried->get_status(), $this->formatSyncFailure($retried));
+        self::assertNull(get_post($pageId));
+    }
+
     public function testPartialFailurePreservesStalePagesAndCanBeRetried(): void
     {
         $this->synchronize([[

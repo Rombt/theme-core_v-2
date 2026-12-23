@@ -47,7 +47,11 @@ For Pages, the declaration is authoritative for all transported fields:
 
 A subsequent synchronization overwrites manual WordPress edits to these managed fields. Parent references are resolved against Page IDs in the same complete declaration. The Theme Core v2 exporter derives the page identity, slug and status from Provisioning, title/content and parent relationship from Content Data, and template from Page-to-Composition Assignments and Composition metadata.
 
-Ownership is recorded in private post metadata. Objects without matching project ownership metadata are never changed or deleted. Partial operations are reported and can be retried by submitting the same declaration. In Multisite, the plugin switches to the requested blog, checks capabilities there, and restores the original blog context.
+Ownership is recorded in private post metadata. A newly created Page is reported as successful only after its project and identity metadata are persisted and verified; incomplete Pages are removed where possible and cleanup failures are reported. Parent and Page Template assignments are also verified after writes.
+
+Media updates snapshot the prior file and metadata state. If replacement or metadata-only updates fail, the adapter restores and verifies the previous state; an unverifiable rollback is reported explicitly. Objects without matching project ownership metadata are never changed or deleted.
+
+Partial operations are reported with HTTP 207 and can be retried by submitting the same declaration. Stale Page and Attachment deletion is deferred until all desired upserts and parent assignments succeed. If a stale deletion itself fails, the remaining deletion is retried on the next identical declaration. Templix must treat HTTP 207 or any partial/failed result as a workflow failure and must not trigger a success BrowserSync reload. In Multisite, the plugin switches to the requested blog, checks capabilities there, and restores the original blog context.
 
 ## Development-only warning
 

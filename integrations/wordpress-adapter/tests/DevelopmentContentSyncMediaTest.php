@@ -85,6 +85,10 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
             'file_name' => 'rollback-hero.png',
             'mime_type' => 'image/png',
             'content_base64' => base64_encode($png),
+            'title' => 'Original title',
+            'caption' => 'Original caption',
+            'description' => 'Original description',
+            'alt' => 'Original alt',
         ]]);
         self::assertSame(200, $created->get_status());
 
@@ -100,6 +104,10 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
                 'file_name' => 'rollback-hero.jpg',
                 'mime_type' => 'image/jpeg',
                 'content_base64' => base64_encode($jpeg),
+                'title' => 'Replacement title',
+                'caption' => 'Replacement caption',
+                'description' => 'Replacement description',
+                'alt' => 'Replacement alt',
             ]]);
         } finally {
             remove_filter('wp_generate_attachment_metadata', '__return_false', 999);
@@ -109,6 +117,11 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertSame($oldPath, get_attached_file($attachmentId));
         self::assertFileExists($oldPath);
         self::assertSame('image/png', get_post_mime_type($attachmentId));
+        self::assertSame('Original title', get_the_title($attachmentId));
+        self::assertSame('Original caption', get_post_field('post_excerpt', $attachmentId));
+        self::assertSame('Original description', get_post_field('post_content', $attachmentId));
+        self::assertSame('Original alt', get_post_meta($attachmentId, '_wp_attachment_image_alt', true));
+        self::assertFileExists($oldPath);
 
         $retried = $this->synchronize([[
             'id' => 'rollback-hero',
@@ -119,6 +132,102 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         self::assertSame(200, $retried->get_status());
         self::assertSame('image/jpeg', get_post_mime_type($attachmentId));
         self::assertFileDoesNotExist($oldPath);
+    }
+
+    public function testMetadataOnlyUpdateFailureRestoresPreviousMetadataAndCanBeRetried(): void
+    {
+        $png = $this->imageBytes('png');
+        $created = $this->synchronize([[
+            'id' => 'metadata-rollback',
+            'file_name' => 'metadata-rollback.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+            'title' => 'Original title',
+            'caption' => 'Original caption',
+            'description' => 'Original description',
+            'alt' => 'Original alt',
+        ]]);
+        self::assertSame(200, $created->get_status());
+        $attachmentId = $this->managedAttachmentId('metadata-rollback');
+        $originalPath = get_attached_file($attachmentId);
+        $originalMetadata = wp_get_attachment_metadata($attachmentId);
+
+        $rejectAltOnce = null;
+        $rejectAltOnce = static function ($check, int $objectId, string $metaKey) use (&$rejectAltOnce, $attachmentId) {
+            if ($objectId === $attachmentId && $metaKey === '_wp_attachment_image_alt') {
+                remove_filter('update_post_metadata', $rejectAltOnce, 10);
+                return false;
+            }
+            return $check;
+        };
+        add_filter('update_post_metadata', $rejectAltOnce, 10, 3);
+        $failed = $this->synchronize([[
+            'id' => 'metadata-rollback',
+            'file_name' => 'metadata-rollback.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+            'title' => 'Changed title',
+            'caption' => 'Changed caption',
+            'description' => 'Changed description',
+            'alt' => 'Changed alt',
+        ]]);
+
+        self::assertSame(207, $failed->get_status());
+        self::assertSame('Original title', get_the_title($attachmentId));
+        self::assertSame('Original caption', get_post_field('post_excerpt', $attachmentId));
+        self::assertSame('Original description', get_post_field('post_content', $attachmentId));
+        self::assertSame('Original alt', get_post_meta($attachmentId, '_wp_attachment_image_alt', true));
+        self::assertSame($originalPath, get_attached_file($attachmentId));
+        self::assertSame($originalMetadata, wp_get_attachment_metadata($attachmentId));
+
+        $retried = $this->synchronize([[
+            'id' => 'metadata-rollback',
+            'file_name' => 'metadata-rollback.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+            'title' => 'Changed title',
+            'caption' => 'Changed caption',
+            'description' => 'Changed description',
+            'alt' => 'Changed alt',
+        ]]);
+        self::assertSame(200, $retried->get_status());
+        self::assertSame('Changed title', get_the_title($attachmentId));
+        self::assertSame('Changed caption', get_post_field('post_excerpt', $attachmentId));
+        self::assertSame('Changed description', get_post_field('post_content', $attachmentId));
+        self::assertSame('Changed alt', get_post_meta($attachmentId, '_wp_attachment_image_alt', true));
+    }
+
+    public function testStaleAttachmentDeletionFailureCanBeRetried(): void
+    {
+        $png = $this->imageBytes('png');
+        $this->synchronize([[
+            'id' => 'delete-retry-media',
+            'file_name' => 'delete-retry-media.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+        ]]);
+        $attachmentId = $this->managedAttachmentId('delete-retry-media');
+        self::assertGreaterThan(0, $attachmentId);
+        $path = get_attached_file($attachmentId);
+
+        $rejectDeletion = static function ($delete, WP_Post $post) use ($attachmentId) {
+            return (int) $post->ID === $attachmentId ? false : $delete;
+        };
+        add_filter('pre_delete_attachment', $rejectDeletion, 10, 2);
+        try {
+            $failed = $this->synchronize([]);
+        } finally {
+            remove_filter('pre_delete_attachment', $rejectDeletion, 10);
+        }
+
+        self::assertSame(207, $failed->get_status());
+        self::assertNotNull(get_post($attachmentId));
+        self::assertFileExists($path);
+
+        $retried = $this->synchronize([]);
+        self::assertSame(200, $retried->get_status());
+        self::assertNull(get_post($attachmentId));
+        self::assertFileDoesNotExist($path);
     }
 
     public function testMultisiteMediaOwnershipIsIsolatedByBlog(): void
