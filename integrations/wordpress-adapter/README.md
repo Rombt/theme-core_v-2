@@ -40,4 +40,4 @@ Ownership is recorded in private post metadata. Objects without matching project
 
 The declaration is authoritative. Manual changes to managed objects are overwritten; managed objects removed from the declaration are permanently deleted after successful upserts. Do not point this endpoint at production content.
 
-The plugin currently supports Pages and image attachments. Theme Core v2 currently exports Pages only; the `media` list remains empty until an explicit managed Media Object model is implemented.
+The plugin supports Pages and image Attachments. Theme Core v2 exports Pages and declared Media Content Objects; Media files are transferred in the declaration and resolved in managed Page content through `{{media:ID}}` references.
