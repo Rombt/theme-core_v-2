@@ -1064,46 +1064,77 @@ Content Synchronization отвечает за последующие измен�
 - Обновлена документация Templix, Temforge и Lusoria по Page Templates,
   Media, watch coverage и Development Workflow.
 
-Остаётся незавершённым:
+Остаётся незавершённым по результатам аудита репозиториев на 23.12.2026:
 
-- локальная проверка полного watcher coverage на рабочем Lusoria workspace:
-  подтвердить, что все фактически используемые Theme/Content/Provisioning
-  inputs и локальные ресурсы попадают в объявленные Watch patterns;
-- запуск полного набора PHPUnit/Templix/Temforge tests после последних
-  изменений и исправление обнаруженных регрессий;
-- полноценные WordPress integration tests и real WordPress/Multisite
-  acceptance: create, repeat, update, delete, partial failure, retry,
-  ownership isolation, permissions и parent/template reconciliation;
-- локальное подтверждение Media create/update/delete/retry сценариев,
-  включая повторную синхронизацию без лишних metadata/file writes;
-- локальная проверка полного цикла Lusoria: изменение package/resource,
-  Watch event, Theme Core build/export, WordPress reconciliation и BrowserSync
-  reload только после полного успеха.
+1. Theme Core v2:
+   - Исправить и покрыть тестом дефект DevelopmentSyncDeclarationExporter:
+     в exportMedia() переменная $totalBytes увеличивается до инициализации.
+     Инициализировать счётчик до цикла и проверить суммарный лимит Media payload.
+   - Запустить полный PHPUnit после последних изменений Media Synchronization.
+     Ранее подтверждённый результат 259 тестов / 668 assertions от 21.12.2026
+     предшествует последним изменениям Media и не закрывает эту проверку.
 
-Theme Core exporter, Page Template mapping, Temforge integration-only Watch
-механизм и конфигурация Lusoria реализованы в коде. Shared
-Lusoria development_sync.enabled остаётся false до завершения локальных
-WordPress acceptance checks. Stage 9 остаётся открытым.
+2. WordPress adapter:
+   - Запустить integrations/wordpress-adapter/phpunit.xml.dist на локальной
+     WordPress test installation (WP_TESTS_DIR; для image fixtures требуется GD).
+   - Дополнить интеграционные тесты Pages: create, unchanged repeat, update,
+     delete; ручное изменение managed Page; parent hierarchy и Page Template;
+     защита unmanaged Pages; permissions; partial failure и retry.
+   - Существующий DevelopmentContentSyncMediaTest содержит четыре сценария:
+     create/repeat/replace/metadata-only update/delete, rollback и retry
+     неудачной замены, Multisite isolation и защита unmanaged Attachments.
+     Это тестовый код, но результат его выполнения пока не подтверждён.
+   - Выполнить тесты на реальной Multisite installation. Multisite-тест
+     пропускается в обычной single-site среде; одного наличия такого теста
+     недостаточно для подтверждения изоляции blog_id.
 
-Обновление реализации Media Synchronization — 22.12.2026:
+3. Templix:
+   - Полный PHPUnit выполнен пользователем 23.12.2026:
+     214 тестов, 1358 assertions, без failures и errors.
+     Проверка aggregate Media payload limit, ранее завершавшаяся ошибкой,
+     теперь проходит. Пункт полного набора Templix tests закрыт для этой версии.
 
-- Контракт v1 ограничивает один Media файл 5 MiB, а суммарный decoded Media payload — 10 MiB; Theme Core DTO, exporter, Templix transport client и WordPress REST adapter проверяют эти ограничения.
-- Theme Core exporter проверяет размер до чтения, MIME по содержимому и стабильность размера файла при чтении; DTO проверяет canonical Base64, имя файла и соответствие расширения MIME.
-- MediaResourceResolver уже запрещает symlink и выход за package root; добавлен unit test на symlink escape (с platform skip, если создание symlink невозможно).
-- WordPress adapter проверяет MIME по decoded bytes и соответствие расширения; при замене Attachment сначала записывает новый файл, обновляет attached file и post_mime_type, генерирует и проверяет metadata, проверяет описательные поля, и только после успеха удаляет прежний файл и размеры.
-- При ошибке замены adapter восстанавливает прежний attached file, MIME, image metadata и descriptive metadata, удаляет staged file и сообщает об ошибке; source filename фиксируется в ownership metadata для обнаружения filename-only изменений.
-- Добавлены WordPress adapter integration tests для create, повторного skip, замены PNG на JPEG, обновления metadata и удаления, а также защиты unmanaged Attachment. Добавлен отдельный PHPUnit config, использующий WordPress core test suite через WP_TESTS_DIR.
-- Templix дополнительно валидирует полный declaration envelope и Media payload до HTTP запроса; добавлены unit tests на malformed Base64, MIME/extension mismatch, превышение размера и неверный envelope.
-- Обновлены Development Content Sync contracts и инструкции в Theme Core v2, Templix и Lusoria.
+4. Temforge:
+   - Integration-only Watch group реализована в Temforge и подключена в Lusoria.
+   - Watch tests выполнены пользователем 22.12.2026:
+     34 теста, 34 passed, 0 failed, 0 skipped.
+   - Полный npm test выполнен пользователем 22.12.2026:
+     355 passed, 0 failed, 0 skipped.
+   - Остаётся подтвердить на рабочем Lusoria workspace, что реальные входы
+     декларации и локальные ресурсы полностью покрываются Watch patterns
+     и что изменение каждого такого входа приводит к ожидаемому событию
+     Templix без запуска лишних Temforge build operations.
 
-Остаётся незавершённым:
-- запустить Theme Core и Templix PHPUnit suites после внесённых изменений;
-- запустить WordPress adapter integration suite на локальной WordPress test installation (GD требуется для генерации image fixtures);
-- добавить/выполнить Multisite acceptance для изоляции blog_id, ownership и deletion;
-- выполнить полный сценарий Lusoria на рабочем WordPress: create, unchanged repeat, file/MIME replacement, metadata-only update, delete и retry после искусственной ошибки;
-- подтвердить, что PHP/WordPress request body limit не ниже 16 MiB для Media payload v1.
+5. Lusoria / сквозная проверка:
+   - Конфигурация Content Package, Provisioning Package, Page-to-Composition
+     Assignment, Page Template, Media Object about-hero и integration-only
+     Watch group присутствуют в репозитории.
+   - development_sync.enabled в общем package.php остаётся false; это
+     намеренное безопасное состояние до локальной acceptance-проверки.
+   - Выполнить полный цикл на рабочем WordPress: изменение Theme/Content/
+     Provisioning input или Media resource → Watch event → успешный
+     Theme Core build/export → WordPress reconciliation → BrowserSync reload.
+   - Проверить Page и Media create/update/delete, unchanged repeat,
+     overwrite ручных изменений, разрешение media references, parent/template
+     reconciliation, retry после искусственной ошибки и отсутствие reload
+     при неуспешной синхронизации.
+   - Подтвердить, что PHP/WordPress request body limit не ниже 16 MiB
+     для Development Sync Media payload v1.
 
-Этап 9 остаётся открытым до успешного выполнения этих проверок.
+Итог аудита:
+
+- Templix и Temforge test suites подтверждены успешными пользовательскими
+  запусками с указанными выше результатами.
+- Theme Core v2 exporter/provider/DTO, WordPress adapter, Templix transport
+  и orchestration, Temforge Watch и конфигурация Lusoria присутствуют в коде.
+- Наличие реализации не приравнивается к подтверждённой работе на WordPress:
+  WordPress adapter integration suite, Multisite и сквозная Lusoria acceptance
+  пока не подтверждены.
+- В Theme Core v2 обнаружен дефект инициализации aggregate Media byte counter;
+  до его исправления нельзя считать проверку Media exporter завершённой.
+
+Этап 9 остаётся открытым до исправления указанного дефекта и успешного
+выполнения оставшихся WordPress, Multisite и сквозных acceptance-проверок.
 
 ЭТАП 10. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 
@@ -1118,8 +1149,11 @@ WordPress acceptance checks. Stage 9 остаётся открытым.
 - Shopify и OpenCart не входят в текущую разработку;
 - форматы пакетов, нативные механизмы и ограничения этих платформ
   не исследуются и не реализуются в рамках Этапа 8;
-- самостоятельная универсальная модель ресурсов/медиа также
-  не вводится без конкретной потребности.
+- Этап 9 вводит только Content Type `media` и ограниченный набор
+  image formats для конкретного сценария Development Content Sync.
+  Это не означает появления универсальной модели произвольных ресурсов.
+  В Этапе 10 такая модель не вводится без отдельной подтверждённой
+  потребности.
 
 Будущие работы:
 
