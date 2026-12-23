@@ -47,7 +47,7 @@ final class MediaResourceResolverTest extends TestCase
         $link = $this->root . '/resources/media/external.png';
         file_put_contents($outside, 'outside');
 
-        if (!symlink($outside, $link)) {
+        if (!@symlink($outside, $link)) {
             unlink($outside);
             self::markTestSkipped('The current platform does not allow creating symbolic links.');
         }
