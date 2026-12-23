@@ -27,6 +27,13 @@ The plugin accepts Development Sync declaration format version 1:
 
 It uses WordPress native APIs to create/update Pages and image Attachments, resolve `{{media:ID}}` references, restore page hierarchy and template metadata, and delete stale managed objects after all desired upserts succeed.
 
+For Pages, the declaration is authoritative for all transported fields:
+
+- required: `id`, `title`, `content`, `slug`, `status`;
+- optional: `parent` (stable Provisioning Page ID) and `template` (WordPress page-template file; `null`/omitted clears the assigned template).
+
+A subsequent synchronization overwrites manual WordPress edits to these managed fields. Parent references are resolved against Page IDs in the same complete declaration. The Theme Core v2 exporter derives the page identity, slug and status from Provisioning, title/content and parent relationship from Content Data, and template from Page-to-Composition Assignments and Composition metadata.
+
 Ownership is recorded in private post metadata. Objects without matching project ownership metadata are never changed or deleted. Partial operations are reported and can be retried by submitting the same declaration. In Multisite, the plugin switches to the requested blog, checks capabilities there, and restores the original blog context.
 
 ## Development-only warning
