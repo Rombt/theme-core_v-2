@@ -121,6 +121,46 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         ])));
     }
 
+    public function testFailedNewMediaOwnershipPersistenceCleansStagedFilesAndCanBeRetried(): void
+    {
+        $png = $this->imageBytes('png');
+        $uploadDirectory = wp_upload_dir()['path'];
+
+        $rejectProjectOwnershipOnce = null;
+        $rejectProjectOwnershipOnce = static function ($check, $objectId, string $metaKey) use (&$rejectProjectOwnershipOnce) {
+            if ($metaKey === '_templix_sync_project') {
+                remove_filter('add_post_metadata', $rejectProjectOwnershipOnce, 10);
+                return false;
+            }
+
+            return $check;
+        };
+        add_filter('add_post_metadata', $rejectProjectOwnershipOnce, 10, 3);
+
+        $failed = $this->synchronize([[
+            'id' => 'ownership-cleanup-retry',
+            'file_name' => 'ownership-cleanup-retry.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+            'title' => 'Ownership cleanup retry',
+        ]]);
+
+        self::assertSame(207, $failed->get_status());
+        self::assertSame(0, $this->managedAttachmentId('ownership-cleanup-retry'));
+        self::assertSame([], glob($uploadDirectory . DIRECTORY_SEPARATOR . 'ownership-cleanup-retry*') ?: []);
+
+        $retried = $this->synchronize([[
+            'id' => 'ownership-cleanup-retry',
+            'file_name' => 'ownership-cleanup-retry.png',
+            'mime_type' => 'image/png',
+            'content_base64' => base64_encode($png),
+            'title' => 'Ownership cleanup retry',
+        ]]);
+
+        self::assertSame(200, $retried->get_status());
+        self::assertGreaterThan(0, $this->managedAttachmentId('ownership-cleanup-retry'));
+    }
+
     public function testFailedReplacementRestoresPreviousFileAndCanBeRetried(): void
     {
         $png = $this->imageBytes('png');
