@@ -62,7 +62,11 @@ final readonly class ConfigurationPackageSources
 
     public function themePackageId(): string
     {
-        if (!$this->testing || $this->mode === 'integration') {
+        if (!$this->testing) {
+            return $this->nonEmptyString($this->value('theme.package'), 'theme.package');
+        }
+
+        if ($this->mode === 'integration') {
             $override = $this->testingValue('theme', 'package');
             if ($override !== null) {
                 return $this->nonEmptyString($override, 'testing.package_sources.theme.package');
