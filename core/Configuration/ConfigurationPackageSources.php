@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\Configuration;
+namespace Rombt\ThemeCore\Configuration;
 
-use Rombt\\ThemeCore\\Configuration\\Contracts\\ConfigurationInterface;
-use Rombt\\ThemeCore\\Configuration\\Exception\\PackageSourceException;
+use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
+use Rombt\ThemeCore\Configuration\Exception\PackageSourceException;
 
 final readonly class ConfigurationPackageSources
 {
@@ -120,24 +120,16 @@ final readonly class ConfigurationPackageSources
 
         if (!$this->testing) {
             $value = $this->value($legacyKey);
-            $kind = 'application';
         } elseif ($this->mode === 'isolated') {
             $value = $fixture;
-            $kind = 'fixture';
         } else {
             $override = $this->testingValue($type, 'packages_path');
-            if ($override !== null) {
-                $value = $override;
-                $kind = 'explicit';
-            } else {
-                $value = $fixture;
-                $kind = 'fixture';
-            }
+            $value = $override !== null ? $override : $fixture;
         }
 
         $path = $this->nonEmptyString($value, $legacyKey);
-        if (!str_starts_with($path, DIRECTORY_SEPARATOR) && preg_match('/^[A-Za-z]:[\\\\\\/]/', $path) !== 1) {
-            $path = $this->projectRoot . DIRECTORY_SEPARATOR . str_replace(['/', '\\\\'], DIRECTORY_SEPARATOR, $path);
+        if (!str_starts_with($path, DIRECTORY_SEPARATOR) && preg_match('~^[A-Za-z]:[\\\\/]~', $path) !== 1) {
+            $path = $this->projectRoot . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
         }
 
         $path = rtrim($path, DIRECTORY_SEPARATOR);
