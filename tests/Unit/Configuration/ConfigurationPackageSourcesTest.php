@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit\\Configuration;
+namespace Tests\Unit\Configuration;
 
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\Configuration\\Configuration;
-use Rombt\\ThemeCore\\Configuration\\ConfigurationPackageSources;
-use Rombt\\ThemeCore\\Configuration\\Exception\\PackageSourceException;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\Configuration\Configuration;
+use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
+use Rombt\ThemeCore\Configuration\Exception\PackageSourceException;
 
 final class ConfigurationPackageSourcesTest extends TestCase
 {
@@ -67,6 +67,11 @@ final class ConfigurationPackageSourcesTest extends TestCase
     public function testSupportsAllEightIndependentSourceCombinations(): void
     {
         $root = dirname(__DIR__, 3);
+        $fixturePaths = [
+            'theme' => 'config/themes',
+            'content' => 'config/content',
+            'provisioning' => 'config/provisioning',
+        ];
         $tempRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tc2-package-source-matrix-' . bin2hex(random_bytes(5));
         $realPaths = [];
 
@@ -97,7 +102,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
                     self::assertSame($expectedKinds[$type], $details[$type]['kind'], 'Combination mask: ' . $mask . ', type: ' . $type);
                     $expectedPath = $expectedKinds[$type] === 'explicit'
                         ? realpath($realPaths[$type])
-                        : realpath($root . '/config/' . $type . 's');
+                        : realpath($root . '/' . $fixturePaths[$type]);
                     self::assertSame($expectedPath, $details[$type]['path']);
                 }
             }
