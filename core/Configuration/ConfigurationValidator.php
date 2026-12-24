@@ -8,6 +8,11 @@ use Rombt\ThemeCore\Configuration\Exception\InvalidConfigurationException;
 
 final class ConfigurationValidator
 {
+    public function __construct(
+        private readonly ConfigurationSchema $schema,
+    ) {
+    }
+
     /**
      * @param array<string, mixed> $configuration
      */
