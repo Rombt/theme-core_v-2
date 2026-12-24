@@ -781,7 +781,10 @@ final class DevelopmentContentSync
 
         $baseName = pathinfo($path, PATHINFO_FILENAME);
         $extension = pathinfo($path, PATHINFO_EXTENSION);
-        $candidates = [$path];
+        // Rebuild the primary path from the canonical upload directory. The
+        // path returned by wp_handle_sideload() may contain mixed separators
+        // on Windows and must not fail a string-equality directory check.
+        $candidates = [$directory . DIRECTORY_SEPARATOR . basename($path)];
 
         foreach (['file', 'original_image'] as $metadataFileKey) {
             $metadataFile = $metadata[$metadataFileKey] ?? null;
@@ -811,7 +814,12 @@ final class DevelopmentContentSync
 
         $candidates = array_values(array_unique($candidates));
         foreach ($candidates as $candidate) {
-            if (realpath(dirname($candidate)) !== $directory || is_link($candidate) || !is_file($candidate)) {
+            // Every candidate is reconstructed from the canonical upload
+            // directory plus a basename, so it cannot escape that directory.
+            // Avoid strict realpath string comparisons: Windows may report
+            // equivalent paths with different separators or casing.
+            $candidate = $directory . DIRECTORY_SEPARATOR . basename($candidate);
+            if (is_link($candidate) || !is_file($candidate)) {
                 continue;
             }
 
