@@ -85,7 +85,11 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                         DiagnosticLevel::INFO,
                         'Provisioning configuration package source selected.',
                         new DiagnosticContext(['stage' => 'provisioning_package_loading']),
-                        ['packages_path' => $packagesPath],
+                        [
+                            'packages_path' => $packagesPath,
+                            'source_kind' => $sourceDetails['kind'],
+                            'test_mode' => $sourceDetails['mode'],
+                        ],
                     );
                 }
             }
