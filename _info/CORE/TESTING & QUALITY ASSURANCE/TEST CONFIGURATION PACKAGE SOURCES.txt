@@ -37,29 +37,32 @@ Bootstrap tests/phpunit-bootstrap.php включает THEME_CORE_TESTING
 
 Интеграционный набор:
 
-    vendor/bin/phpunit -c phpunit.integration.xml
+    composer test:integration
 
-Он включает Integration и EndToEnd suites и устанавливает
-THEME_CORE_TEST_MODE=integration.
+Он включает Integration и EndToEnd suites. Режим задаётся
+конфигурацией phpunit.integration.xml через THEME_CORE_TEST_MODE.
 
-Пути реальных пакетов задаются независимо переменными окружения.
-Пример PowerShell для проекта Lusoria:
+Пути реальных пакетов задаются только в config/theme-core.config.php
+в секции testing.package_sources. Например:
 
-    $env:THEME_CORE_TEST_THEME_PACKAGES_PATH = 'F:\projects'
-    $env:THEME_CORE_TEST_THEME_PACKAGE = 'lusoria'
-    $env:THEME_CORE_TEST_CONTENT_PACKAGES_PATH = 'F:\projects\lusoria\config\content'
-    $env:THEME_CORE_TEST_PROVISIONING_PACKAGES_PATH = 'F:\projects\lusoria\config\provisioning'
+    'testing' => [
+        'package_sources' => [
+            'theme' => [
+                'packages_path' => 'F:/projects',
+                'package' => 'lusoria',
+            ],
+            'content' => [
+                'packages_path' => 'F:/projects/lusoria/config/content',
+            ],
+            'provisioning' => [
+                'packages_path' => 'F:/projects/lusoria/config/provisioning',
+            ],
+        ],
+    ],
 
-    vendor/bin/phpunit -c phpunit.integration.xml
-
-Чтобы использовать фикстуру для отдельного типа, не задавайте
-соответствующую переменную окружения. После тестирования переменные
-можно очистить:
-
-    Remove-Item Env:THEME_CORE_TEST_THEME_PACKAGES_PATH -ErrorAction SilentlyContinue
-    Remove-Item Env:THEME_CORE_TEST_THEME_PACKAGE -ErrorAction SilentlyContinue
-    Remove-Item Env:THEME_CORE_TEST_CONTENT_PACKAGES_PATH -ErrorAction SilentlyContinue
-    Remove-Item Env:THEME_CORE_TEST_PROVISIONING_PACKAGES_PATH -ErrorAction SilentlyContinue
+Для использования фикстуры отдельного типа удалите его
+testing.package_sources.<type>.packages_path или задайте null.
+Переменные окружения для путей к пакетам не используются.
 
 ==================================================
 3. ПРАВИЛА ВЫБОРА ИСТОЧНИКОВ
@@ -83,9 +86,10 @@ THEME_CORE_TEST_MODE=integration.
 
 Интеграционный режим:
 
-- если testing.package_sources.<type>.packages_path задан,
-  используется именно этот каталог;
-- если путь не задан, используется фикстура соответствующего типа;
+- если testing.package_sources.<type>.packages_path задан
+  в config/theme-core.config.php, используется именно этот каталог;
+- если путь отсутствует или равен null, используется фикстура
+  соответствующего типа;
 - для Theme package ID берётся из testing.package_sources.theme.package,
   а при его отсутствии и заданном внешнем пути — из theme.package;
 - явно заданный пустой или недоступный путь приводит к ошибке;
@@ -148,16 +152,14 @@ Content и Provisioning loading stages записывают в diagnostics:
 6. КОНФИГУРАЦИЯ
 ==================================================
 
-Пути для интеграционного запуска читаются в
-config/theme-core.config.php из переменных:
+Все пути интеграционных источников задаются непосредственно
+в config/theme-core.config.php в секции testing.package_sources.
+Никакие переменные окружения не используются для передачи путей.
 
-- THEME_CORE_TEST_THEME_PACKAGES_PATH;
-- THEME_CORE_TEST_THEME_PACKAGE;
-- THEME_CORE_TEST_CONTENT_PACKAGES_PATH;
-- THEME_CORE_TEST_PROVISIONING_PACKAGES_PATH.
-
-Эти значения относятся только к testing.package_sources.
-Обычные theme/content/provisioning настройки не переписываются.
+Единственная переменная окружения, относящаяся к выбору режима, —
+THEME_CORE_TEST_MODE. Её устанавливают phpunit.xml и
+phpunit.integration.xml. Отсутствие пути в testing.package_sources
+означает использование соответствующей fixture.
 
 Ключевые реализации:
 

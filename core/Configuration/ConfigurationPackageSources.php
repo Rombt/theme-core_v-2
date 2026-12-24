@@ -66,15 +66,13 @@ final readonly class ConfigurationPackageSources
             return $this->nonEmptyString($this->value('theme.package'), 'theme.package');
         }
 
-        if ($this->mode === 'integration') {
+        if ($this->mode === 'integration' && $this->testingValue('theme', 'packages_path') !== null) {
             $override = $this->testingValue('theme', 'package');
-            if ($override !== null) {
-                return $this->nonEmptyString($override, 'testing.package_sources.theme.package');
-            }
 
-            if ($this->mode === 'integration' && $this->testingValue('theme', 'packages_path') !== null) {
-                return $this->nonEmptyString($this->value('theme.package'), 'theme.package');
-            }
+            return $this->nonEmptyString(
+                $override ?? $this->value('theme.package'),
+                $override !== null ? 'testing.package_sources.theme.package' : 'theme.package',
+            );
         }
 
         return 'tc2-test';

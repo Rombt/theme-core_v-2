@@ -144,6 +144,17 @@ final class ConfigurationValidator
                     }
                 }
             }
+
+            $themeSource = $testing['package_sources']['theme'] ?? [];
+            if (
+                is_array($themeSource)
+                && ($themeSource['package'] ?? null) !== null
+                && ($themeSource['packages_path'] ?? null) === null
+            ) {
+                throw new InvalidConfigurationException(
+                    'Configuration field [testing.package_sources.theme.package] requires testing.package_sources.theme.packages_path.',
+                );
+            }
         }
     }
 

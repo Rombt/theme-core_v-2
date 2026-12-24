@@ -118,6 +118,34 @@ final class ConfigurationPackageSourcesTest extends TestCase
         }
     }
 
+    public function testUsesAllConfiguredSourcesInIntegrationMode(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $sources = ConfigurationPackageSources::from(new Configuration([
+            'theme' => ['package' => 'legacy-theme'],
+            'testing' => [
+                'package_sources' => [
+                    'theme' => [
+                        'packages_path' => $root . '/config/themes',
+                        'package' => 'tc2-test',
+                    ],
+                    'content' => ['packages_path' => $root . '/config/content'],
+                    'provisioning' => ['packages_path' => $root . '/config/provisioning'],
+                ],
+            ],
+        ]), 'integration');
+
+        $details = $sources->selectedSourceDetails();
+
+        self::assertSame(realpath($root . '/config/themes'), $details['theme']['path']);
+        self::assertSame(realpath($root . '/config/content'), $details['content']['path']);
+        self::assertSame(realpath($root . '/config/provisioning'), $details['provisioning']['path']);
+        self::assertSame('tc2-test', $sources->themePackageId());
+        self::assertSame('explicit', $details['theme']['kind']);
+        self::assertSame('explicit', $details['content']['kind']);
+        self::assertSame('explicit', $details['provisioning']['kind']);
+    }
+
     public function testDoesNotFallBackWhenAnExplicitPathIsInvalid(): void
     {
         $sources = ConfigurationPackageSources::from(new Configuration([

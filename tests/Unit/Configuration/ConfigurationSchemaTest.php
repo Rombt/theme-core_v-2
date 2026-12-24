@@ -34,6 +34,30 @@ final class ConfigurationSchemaTest extends TestCase
 
     }
 
+    public function testRejectsThemePackageIdWithoutThemePackagesPath(): void
+    {
+        $this->expectException(\Rombt\ThemeCore\Configuration\Exception\InvalidConfigurationException::class);
+
+        (new ConfigurationValidator(new ConfigurationSchema()))->validate([
+            'project' => ['name' => 'test-project'],
+            'theme' => [
+                'packages_path' => 'config/themes',
+                'package' => 'test-package',
+                'resource_package' => 'resources',
+            ],
+            'environment' => [],
+            'paths' => [],
+            'php_parser' => [],
+            'logging' => [],
+            'diagnostic' => [],
+            'testing' => [
+                'package_sources' => [
+                    'theme' => ['package' => 'external-theme'],
+                ],
+            ],
+        ]);
+    }
+
     public function testRejectsUnknownTestingPackageSourceTypes(): void
     {
         $this->expectException(\Rombt\ThemeCore\Configuration\Exception\InvalidConfigurationException::class);

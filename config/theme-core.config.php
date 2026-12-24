@@ -8,18 +8,19 @@ return [
 
     'environment' => [],
 
-    // PHPUnit-only package sources. Override individual paths for integration runs.
+    // PHPUnit package sources. Integration paths are configured here;
+    // an omitted source uses the corresponding built-in fixture.
     'testing' => [
         'package_sources' => [
             'theme' => [
-                'packages_path' => getenv('THEME_CORE_TEST_THEME_PACKAGES_PATH') ?: null,
-                'package' => getenv('THEME_CORE_TEST_THEME_PACKAGE') ?: null,
+                'packages_path' => 'F:/projects/',
+                'package' => 'lusoria',
             ],
             'content' => [
-                'packages_path' => getenv('THEME_CORE_TEST_CONTENT_PACKAGES_PATH') ?: null,
+                'packages_path' => 'F:/projects/lusoria/config/content',
             ],
             'provisioning' => [
-                'packages_path' => getenv('THEME_CORE_TEST_PROVISIONING_PACKAGES_PATH') ?: null,
+                'packages_path' => 'F:/projects/lusoria/config/provisioning',
             ],
         ],
     ],
