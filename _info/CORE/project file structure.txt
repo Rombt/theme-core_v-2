@@ -119,17 +119,32 @@ Functions, Static Resources, запуск и ограничения реализ
 3.3 config/
 --------------------------------------------------
 
-Конфигурация приложения и локальные примеры Theme
-Configuration Packages.
+Конфигурация приложения и локальные конфигурационные пакеты,
+включая тестовые fixture packages.
 
     config/theme-core.config.php
-        Application Configuration.
+        Application Configuration, including PHPUnit-only
+        testing.package_sources settings.
 
     config/themes/
-        Примеры конфигурационных пакетов и их Resources.
+        Theme Configuration Packages, including tc2-test.
+
+    config/content/
+        Content Configuration Package fixtures, including
+        tc2-demo-content.
+
+    config/provisioning/
+        Provisioning Configuration Package fixtures, including
+        tc2-initial-site.
+
+Тестовые каталоги пакетов используются по умолчанию при запуске
+PHPUnit. Пути к реальным пакетам можно независимо переопределить
+для Theme, Content и Provisioning в testing.package_sources.
+Эти настройки не меняют обычную сборку приложения.
 
 В реальном проекте пакеты могут располагаться вне репозитория;
-их каталог задаётся через theme.packages_path.
+обычные пути приложения задаются в секциях theme/content/
+provisioning, а тестовые переопределения — в testing.package_sources.
 
 --------------------------------------------------
 3.4 core/
@@ -252,6 +267,10 @@ Temforge отвечает за подготовку frontend-ресурсов. T
 
     _info/CORE/
         Архитектура ядра и организация исходного кода.
+
+    _info/CORE/TESTING & QUALITY ASSURANCE/
+        Стратегия тестирования, источники тестовых конфигурационных
+        пакетов и контракты PHPUnit / WordPress Adapter tests.
 
     _info/THEME BUILD PIPELINE/
         Архитектура сборки и материализации артефактов.
