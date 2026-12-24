@@ -2,26 +2,46 @@
 
 declare(strict_types=1);
 
-namespace Rombt\ThemeCore\Configuration;
+namespace Rombt\\ThemeCore\\Configuration;
 
-use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
-use RuntimeException;
+use Rombt\\ThemeCore\\Configuration\\Contracts\\ConfigurationInterface;
+use Rombt\\ThemeCore\\Configuration\\Exception\\PackageSourceException;
 
 final readonly class ConfigurationPackageSources
 {
+    private const FIXTURES = [
+        'theme' => 'config/themes',
+        'content' => 'config/content',
+        'provisioning' => 'config/provisioning',
+    ];
+
     /** @param array<string, mixed> $configuration */
     private function __construct(
         private array $configuration,
         private string $projectRoot,
         private bool $testing,
+        private string $mode,
     ) {}
 
-    public static function from(ConfigurationInterface $configuration): self
+    public static function from(ConfigurationInterface $configuration, ?string $mode = null): self
     {
+        $testing = defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true;
+        $configuredMode = $mode
+            ?? (defined('THEME_CORE_TEST_MODE') ? THEME_CORE_TEST_MODE : (getenv('THEME_CORE_TEST_MODE') ?: 'isolated'));
+        $configuredMode = is_string($configuredMode) ? strtolower(trim($configuredMode)) : '';
+
+        if ($testing && !in_array($configuredMode, ['isolated', 'integration'], true)) {
+            throw new PackageSourceException(sprintf(
+                'Unsupported Theme Core test mode "%s". Expected "isolated" or "integration".',
+                $configuredMode,
+            ));
+        }
+
         return new self(
             $configuration->all(),
             dirname(__DIR__, 2),
-            defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true,
+            $testing,
+            $testing ? $configuredMode : 'application',
         );
     }
 
@@ -30,29 +50,40 @@ final readonly class ConfigurationPackageSources
         return $this->testing;
     }
 
+    public function mode(): string
+    {
+        return $this->mode;
+    }
+
     public function themePackagesPath(): string
     {
-        return $this->path('theme', 'packages_path', 'theme.packages_path', 'config/themes');
+        return $this->path('theme');
     }
 
     public function themePackageId(): string
     {
-        $value = $this->testingValue('theme', 'package');
-        if ($value !== null) {
-            return $this->nonEmptyString($value, 'testing.package_sources.theme.package');
+        if (!$this->testing || $this->mode === 'integration') {
+            $override = $this->testingValue('theme', 'package');
+            if ($override !== null) {
+                return $this->nonEmptyString($override, 'testing.package_sources.theme.package');
+            }
+
+            if ($this->mode === 'integration' && $this->testingValue('theme', 'packages_path') !== null) {
+                return $this->nonEmptyString($this->value('theme.package'), 'theme.package');
+            }
         }
 
-        return $this->usesTestingSources() ? 'tc2-test' : $this->nonEmptyString($this->value('theme.package'), 'theme.package');
+        return 'tc2-test';
     }
 
     public function contentPackagesPath(): string
     {
-        return $this->path('content', 'packages_path', 'content.packages_path', 'config/content');
+        return $this->path('content');
     }
 
     public function provisioningPackagesPath(): string
     {
-        return $this->path('provisioning', 'packages_path', 'provisioning.packages_path', 'config/provisioning');
+        return $this->path('provisioning');
     }
 
     /** @return array<string, string> */
@@ -65,33 +96,72 @@ final readonly class ConfigurationPackageSources
         ];
     }
 
-    private function path(string $type, string $field, string $legacyKey, string $fixture): string
+    /**
+     * @return array<string, array{path: string, kind: string, mode: string}>
+     */
+    public function selectedSourceDetails(): array
     {
-        $value = $this->testingValue($type, $field);
-        if ($value === null) {
-            $value = $this->usesTestingSources() ? $fixture : $this->value($legacyKey);
+        $details = [];
+        foreach (array_keys(self::FIXTURES) as $type) {
+            $details[$type] = [
+                'path' => $this->path($type),
+                'kind' => $this->sourceKind($type),
+                'mode' => $this->mode,
+            ];
+        }
+
+        return $details;
+    }
+
+    private function path(string $type): string
+    {
+        $fixture = self::FIXTURES[$type];
+        $legacyKey = $type . '.packages_path';
+
+        if (!$this->testing) {
+            $value = $this->value($legacyKey);
+            $kind = 'application';
+        } elseif ($this->mode === 'isolated') {
+            $value = $fixture;
+            $kind = 'fixture';
+        } else {
+            $override = $this->testingValue($type, 'packages_path');
+            if ($override !== null) {
+                $value = $override;
+                $kind = 'explicit';
+            } else {
+                $value = $fixture;
+                $kind = 'fixture';
+            }
         }
 
         $path = $this->nonEmptyString($value, $legacyKey);
-        if (!str_starts_with($path, DIRECTORY_SEPARATOR) && preg_match('/^[A-Za-z]:[\\\\\/]/', $path) !== 1) {
-            $path = $this->projectRoot . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+        if (!str_starts_with($path, DIRECTORY_SEPARATOR) && preg_match('/^[A-Za-z]:[\\\\\\/]/', $path) !== 1) {
+            $path = $this->projectRoot . DIRECTORY_SEPARATOR . str_replace(['/', '\\\\'], DIRECTORY_SEPARATOR, $path);
         }
 
         $path = rtrim($path, DIRECTORY_SEPARATOR);
         if (!is_dir($path)) {
-            throw new RuntimeException(sprintf(
+            throw new PackageSourceException(sprintf(
                 'Configured %s package source directory "%s" does not exist or is not accessible.',
                 $type,
                 $path,
             ));
         }
 
-        return $path;
+        return realpath($path) ?: $path;
     }
 
-    private function usesTestingSources(): bool
+    private function sourceKind(string $type): string
     {
-        return $this->testing && isset($this->configuration['testing']['package_sources']);
+        if (!$this->testing) {
+            return 'application';
+        }
+        if ($this->mode === 'isolated') {
+            return 'fixture';
+        }
+
+        return $this->testingValue($type, 'packages_path') !== null ? 'explicit' : 'fixture';
     }
 
     private function testingValue(string $type, string $field): mixed
@@ -113,14 +183,19 @@ final readonly class ConfigurationPackageSources
             }
             $value = $value[$segment];
         }
+
         return $value;
     }
 
     private function nonEmptyString(mixed $value, string $key): string
     {
         if (!is_string($value) || trim($value) === '') {
-            throw new RuntimeException(sprintf('Configuration field [%s] must be a non-empty string.', $key));
+            throw new PackageSourceException(sprintf(
+                'Configuration field [%s] must be a non-empty string.',
+                $key,
+            ));
         }
+
         return $value;
     }
 }
