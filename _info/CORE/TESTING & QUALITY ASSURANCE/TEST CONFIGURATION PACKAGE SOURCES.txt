@@ -80,9 +80,9 @@ testing.package_sources.<type>.packages_path или задайте null.
 - Content: config/content;
 - Provisioning: config/provisioning.
 
-В isolated настройки testing.package_sources и переменные путей
-игнорируются. Это гарантирует, что тесты ядра не переключатся
-на внешний проект из-за локальной конфигурации разработчика.
+В isolated настройки testing.package_sources игнорируются.
+Это гарантирует, что тесты ядра не переключатся на внешний проект
+из-за локальной конфигурации разработчика.
 
 Интеграционный режим:
 
