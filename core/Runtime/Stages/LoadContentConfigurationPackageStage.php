@@ -46,6 +46,7 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
                 throw new \RuntimeException('Page Composition Assignments domain has an invalid configuration type.');
             }
 
+            $failureCategory = 'core';
             $configuration = $app->getContext()->get(ApplicationContextKeys::CONFIGURATION);
             $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
             if (!$configuration instanceof ConfigurationInterface || !$diagnostics instanceof DiagnosticsService) {
