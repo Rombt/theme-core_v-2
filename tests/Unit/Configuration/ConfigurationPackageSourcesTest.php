@@ -98,8 +98,14 @@ final class ConfigurationPackageSourcesTest extends TestCase
                 ]), 'integration');
 
                 $details = $sources->selectedSourceDetails();
+                self::assertSame('integration', $details['theme']['mode']);
+                self::assertSame(
+                    $expectedKinds['theme'] === 'explicit' ? 'real-theme' : 'tc2-test',
+                    $sources->themePackageId(),
+                );
                 foreach (['theme', 'content', 'provisioning'] as $type) {
                     self::assertSame($expectedKinds[$type], $details[$type]['kind'], 'Combination mask: ' . $mask . ', type: ' . $type);
+                    self::assertSame('integration', $details[$type]['mode']);
                     $expectedPath = $expectedKinds[$type] === 'explicit'
                         ? realpath($realPaths[$type])
                         : realpath($root . '/' . $fixturePaths[$type]);
