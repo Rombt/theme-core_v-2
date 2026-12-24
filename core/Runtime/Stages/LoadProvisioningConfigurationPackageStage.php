@@ -34,6 +34,7 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
 
         try {
             $themePackage = $context->session()->package();
+            $failureCategory = 'package';
             $demoConfiguration = $themePackage->configuration()['demo_import'] ?? null;
 
             if ($demoConfiguration === null) {
@@ -109,6 +110,19 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                     'Expected exactly one Provisioning Configuration Package "%s"; found %d.',
                     $provisioningPackageId,
                     count($matches),
+                ));
+            }
+
+            $provisioningConfiguration = $matches[0]->configuration();
+            $failureCategory = 'compatibility';
+            if (($provisioningConfiguration['format_version'] ?? null) !== 1) {
+                throw new RuntimeException('Provisioning Configuration Package requires format_version = 1.');
+            }
+            if (($provisioningConfiguration['content_package'] ?? null) !== $contentPackage->id()->value()) {
+                throw new RuntimeException(sprintf(
+                    'Provisioning package references Content Configuration Package "%s"; "%s" was supplied.',
+                    (string) ($provisioningConfiguration['content_package'] ?? ''),
+                    $contentPackage->id()->value(),
                 ));
             }
 
