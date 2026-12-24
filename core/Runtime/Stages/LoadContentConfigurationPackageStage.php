@@ -28,6 +28,10 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
 {
     public function execute(ExecutionContext $context, Application $app): StageResult
     {
+        $failureCategory = 'core';
+        $packagesPath = null;
+        $packageId = null;
+
         try {
             $themePackage = $context->session()->package();
             $assignmentId = new DomainId('page-composition-assignments');
@@ -46,7 +50,9 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
                 throw new \RuntimeException('Application configuration or diagnostics service is unavailable.');
             }
 
-            $packagesPath = ConfigurationPackageSources::from($configuration)->contentPackagesPath();
+            $sources = ConfigurationPackageSources::from($configuration);
+            $failureCategory = $sources->isTesting() ? 'test_environment' : 'core';
+            $packagesPath = $sources->contentPackagesPath();
 
             if (defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true) {
                 $diagnostics->create(
@@ -60,9 +66,11 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
                 throw new \RuntimeException('Configuration field [content.packages_path] is required when page assignments are configured.');
             }
 
+            $packageId = $assignments->contentPackage();
+            $failureCategory = 'package';
             $matches = [];
             foreach ((new ContentConfigurationPackageDiscovery())->discover($packagesPath) as $candidate) {
-                if ($candidate->id()->value() === $assignments->contentPackage()) {
+                if ($candidate->id()->value() === $packageId) {
                     $matches[] = $candidate;
                 }
             }
@@ -75,7 +83,9 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
             }
 
             $discovered = $matches[0];
+            $failureCategory = 'compatibility';
             ContentPackageFormatVersion::assertSupported($discovered->configuration());
+            $failureCategory = 'package';
 
             $build = $themePackage->configuration()['build'] ?? [];
             $strict = is_array($build) ? ($build['strict'] ?? true) : true;
@@ -102,7 +112,14 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
                         DiagnosticLevel::ERROR,
                         $exception->getMessage(),
                         new DiagnosticContext(['stage' => 'content_package_loading']),
-                        ['exception' => $exception::class],
+                        [
+                            'category' => $failureCategory,
+                            'package_type' => 'content',
+                            'package_id' => $packageId,
+                            'source_path' => $packagesPath,
+                            'exception' => $exception::class,
+                            'previous_exception' => $exception->getPrevious()?->getMessage(),
+                        ],
                     );
                 }
             }
