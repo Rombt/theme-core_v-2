@@ -81,6 +81,7 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
     {
         $png = $this->imageBytes('png');
         $uploadDirectory = wp_upload_dir()['path'];
+        $existingFiles = glob($uploadDirectory . DIRECTORY_SEPARATOR . 'new-media-retry*') ?: [];
 
         add_filter('wp_generate_attachment_metadata', '__return_false', 999);
         try {
@@ -97,7 +98,7 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
 
         self::assertSame(207, $failed->get_status());
         self::assertSame(0, $this->managedAttachmentId('new-media-retry'));
-        self::assertSame([], glob($uploadDirectory . DIRECTORY_SEPARATOR . 'new-media-retry*') ?: []);
+        self::assertSame($existingFiles, glob($uploadDirectory . DIRECTORY_SEPARATOR . 'new-media-retry*') ?: []);
 
         $retried = $this->synchronize([[
             'id' => 'new-media-retry',
@@ -125,6 +126,7 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
     {
         $png = $this->imageBytes('png');
         $uploadDirectory = wp_upload_dir()['path'];
+        $existingFiles = glob($uploadDirectory . DIRECTORY_SEPARATOR . 'ownership-cleanup-retry*') ?: [];
 
         $rejectProjectOwnershipOnce = null;
         $rejectProjectOwnershipOnce = static function ($check, $objectId, string $metaKey) use (&$rejectProjectOwnershipOnce) {
@@ -147,7 +149,7 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
 
         self::assertSame(207, $failed->get_status());
         self::assertSame(0, $this->managedAttachmentId('ownership-cleanup-retry'));
-        self::assertSame([], glob($uploadDirectory . DIRECTORY_SEPARATOR . 'ownership-cleanup-retry*') ?: []);
+        self::assertSame($existingFiles, glob($uploadDirectory . DIRECTORY_SEPARATOR . 'ownership-cleanup-retry*') ?: []);
 
         $retried = $this->synchronize([[
             'id' => 'ownership-cleanup-retry',
