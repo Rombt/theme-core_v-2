@@ -13,9 +13,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
 {
     public function testUsesFixtureRootsByDefaultInIsolatedPhpUnitMode(): void
     {
-        $sources = ConfigurationPackageSources::from(new Configuration([
-            'testing' => ['package_sources' => []],
-        ]), 'isolated');
+        $sources = ConfigurationPackageSources::from(new Configuration([]));
 
         $root = dirname(__DIR__, 3);
         self::assertSame(realpath($root . '/config/themes'), $sources->themePackagesPath());
