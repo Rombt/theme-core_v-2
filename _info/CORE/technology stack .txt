@@ -313,6 +313,28 @@ ARCHITECTURAL DESCRIPTION
     Recommended tools:
         - Vitest
 
+    Theme Core v2 package-source testing supports two distinct purposes:
+
+        Isolated testing:
+            uses the repository's valid test fixture packages by default;
+            verifies Core behavior under controlled conditions.
+
+        Integration testing:
+            uses real Theme, Content and/or Provisioning packages
+            when their paths are explicitly configured.
+
+    Source selection is independent for each package type.
+    Omitted paths use the corresponding fixture; explicitly configured
+    invalid paths fail and must never silently fall back to fixtures.
+    Mixed real-package and fixture combinations are supported.
+
+    Errors from real packages must be investigated as integration
+    failures and must not automatically be classified as Core defects.
+    Compare with the isolated fixture run to localize the cause.
+
+    The authoritative configuration contract is documented in:
+        _info/CORE/TESTING & QUALITY ASSURANCE/TEST CONFIGURATION PACKAGE SOURCES.txt
+
     Main principle:
         testing runtime follows execution runtime.
 
