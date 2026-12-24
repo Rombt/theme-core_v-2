@@ -225,7 +225,9 @@ $packageProvider = new SelectedPackageProvider(
     ),
 );
 
-$packageId = new PackageId((string) $configuration->get('theme.package'));
+$packageId = new PackageId(
+    \Rombt\ThemeCore\Configuration\ConfigurationPackageSources::from($configuration)->themePackageId()
+);
 $packageRegistration = $compositionRuntime->packageRegistry()->get($packageId);
 $targetPlatform = \Rombt\ThemeCore\Platform\TargetPlatform::fromPackage($packageRegistration);
 $platformProvider = (new \Rombt\ThemeCore\Platform\PlatformRegistry([
