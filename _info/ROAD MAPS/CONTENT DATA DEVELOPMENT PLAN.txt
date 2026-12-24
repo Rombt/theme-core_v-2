@@ -1131,9 +1131,18 @@ Content Synchronization отвечает за последующие измен�
      до добавления новых сценариев partial failure/retry; обновлённый набор
      ожидает повторного запуска.
    - DevelopmentContentSyncMediaTest дополнен сценариями failed-create cleanup
-     и retry, metadata-only rollback, replacement rollback с проверкой
+     и retry, отказа записи ownership metadata с cleanup и retry,
+     metadata-only rollback, replacement rollback с проверкой
      восстановленных метаданных и retry после отказа stale Attachment deletion.
-     Выполнение обновлённого набора ожидает подтверждения пользователя.
+   - Cleanup staged Media собирает исходный файл и производные файлы из
+     metadata, ограничивает поиск точными именами производных файлов,
+     проверяет фактическое отсутствие файлов после удаления и возвращает
+     оставшиеся пути в диагностике операции. При неудачном создании удаляется
+     также incomplete Attachment при сбое ownership metadata.
+   - Replacement rollback дополнительно проверяет наличие исходного файла
+     и совпадение его SHA-256 с состоянием до замены.
+   - Полный WordPress adapter suite после этих изменений ожидает запуска
+     пользователем на локальной WordPress test installation.
    - Multisite acceptance исключена из текущего объёма Stage 9 и не блокирует
      его завершение.
 
