@@ -75,7 +75,8 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
 
             $sources = ConfigurationPackageSources::from($configuration);
             $failureCategory = $sources->isTesting() ? 'test_environment' : 'core';
-            $packagesPath = $sources->provisioningPackagesPath();
+            $sourceDetails = $sources->sourceDetails('provisioning');
+            $packagesPath = $sourceDetails['path'];
 
             if (defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true) {
                 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
