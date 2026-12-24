@@ -12,14 +12,14 @@ return [
     'testing' => [
         'package_sources' => [
             'theme' => [
-                'packages_path' => 'config/themes',
-                'package' => 'tc2-test',
+                'packages_path' => getenv('THEME_CORE_TEST_THEME_PACKAGES_PATH') ?: null,
+                'package' => getenv('THEME_CORE_TEST_THEME_PACKAGE') ?: null,
             ],
             'content' => [
-                'packages_path' => 'config/content',
+                'packages_path' => getenv('THEME_CORE_TEST_CONTENT_PACKAGES_PATH') ?: null,
             ],
             'provisioning' => [
-                'packages_path' => 'config/provisioning',
+                'packages_path' => getenv('THEME_CORE_TEST_PROVISIONING_PACKAGES_PATH') ?: null,
             ],
         ],
     ],
