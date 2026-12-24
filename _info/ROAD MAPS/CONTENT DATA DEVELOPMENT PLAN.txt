@@ -1,7 +1,7 @@
 THEME CORE V2
 CONTENT DATA DEVELOPMENT PLAN
 
-Статус: ЭТАПЫ 1–8 ВЫПОЛНЕНЫ И ЗАКРЫТЫ
+Статус: ЭТАПЫ 1–8 ВЫПОЛНЕНЫ И ЗАКРЫТЫ; ЭТАП 9 — В РАБОТЕ
 Область: Content Data, Composition, Compiler Pipeline и связанные платформенные механизмы
 Ветка: architecture/wordpress-demo-import-package
 
@@ -1099,8 +1099,10 @@ Content Synchronization отвечает за последующие измен�
      если платформа не разрешает создание символических ссылок. Это сохраняет
      проверку безопасности на платформах с поддержкой symlink и не маскирует
      ошибку самого resolver.
-   - После этого изменения необходимо повторить полный PHPUnit, чтобы
-     подтвердить отсутствие warning в текущем состоянии.
+   - Повторный полный PHPUnit после адаптации выполнен пользователем
+     24.12.2026: 293 теста, 771 assertion, 4 skipped; failures, errors и
+     warnings отсутствуют. Пропуски относятся к проверкам, ограниченным
+     возможностями Windows-окружения, и не скрывают failures/errors.
 
 2. WordPress adapter:
    - Код partial failure/retry усилен: создание Page считается успешным только
@@ -1147,20 +1149,19 @@ Content Synchronization отвечает за последующие измен�
      его завершение.
 
 3. Templix:
-   - Полный PHPUnit ранее выполнен пользователем: 214 тестов, 1358 assertions,
-     без failures и errors. Этот результат предшествует добавленному workflow
-     integration test для content.sync.failed.
-   - Добавлен сценарий, подтверждающий, что failure content synchronization
-     после успешного build не запускает BrowserSync reload.
-   - Повторный полный PHPUnit после добавления этого сценария ожидает
-     подтверждения пользователя.
+   - Добавлен workflow integration test
+     `testPartialContentSyncFailureDoesNotInvokeBrowserReload()`.
+     Он подтверждает успешный Theme Core build, событие `content.sync.failed`
+     и отсутствие вызова BrowserSync reload после неуспешной синхронизации.
+   - Целевой тест выполнен пользователем: 1 test, 7 assertions, OK.
+   - Полный PHPUnit после добавления сценария выполнен пользователем:
+     215 tests, 1365 assertions, OK; failures и errors отсутствуют.
 
 4. Temforge:
    - Integration-only Watch group реализована в Temforge и подключена в Lusoria.
-   - Watch tests выполнены пользователем 22.12.2026:
-     34 теста, 34 passed, 0 failed, 0 skipped.
-   - Полный npm test выполнен пользователем 22.12.2026:
-     355 passed, 0 failed, 0 skipped.
+   - Полный `npm test` выполнен пользователем 24.12.2026:
+     363 tests passed, 0 failed. Это подтверждает автоматическое покрытие
+     Watch-механизма, включая integration-only groups.
    - Остаётся подтвердить на рабочем Lusoria workspace, что реальные входы
      декларации и локальные ресурсы полностью покрываются Watch patterns
      и что изменение каждого такого входа приводит к ожидаемому событию
@@ -1170,6 +1171,11 @@ Content Synchronization отвечает за последующие измен�
    - Конфигурация Content Package, Provisioning Package, Page-to-Composition
      Assignment, Page Template, Media Object about-hero и integration-only
      Watch group присутствуют в репозитории.
+   - `npm run test:watch-config` выполнен пользователем 24.12.2026:
+     3 tests passed. Проверены включение Temforge integration для
+     component-development, наблюдение за development content sync inputs
+     без запуска Temforge operations, а также сохранение font и SVG sprite
+     processing.
    - development_sync.enabled в общем package.php остаётся false; это
      намеренное безопасное состояние до локальной acceptance-проверки.
    - Выполнить полный цикл на рабочем WordPress: изменение Theme/Content/
@@ -1195,14 +1201,20 @@ Content Synchronization отвечает за последующие измен�
 - В Theme Core v2 исправлена инициализация aggregate Media byte counter,
   добавлены проверки aggregate payload limit; целевой и полный PHPUnit
   выполнены без failures/errors.
-- Единственный warning полного прогона был связан с ограничением Windows
-  на создание symlink; тест адаптирован к этому ограничению. Повторный полный
-  прогон после адаптации ещё требуется для окончательного подтверждения.
+- Повторный полный PHPUnit Theme Core v2 после адаптации symlink-теста
+  подтверждён 24.12.2026: 293 tests, 771 assertions, 4 skipped; warnings,
+  failures и errors отсутствуют.
+- Полный PHPUnit Templix после добавления регрессии `content.sync.failed`
+  подтверждён: 215 tests, 1365 assertions, OK. Целевой сценарий подтверждает,
+  что BrowserSync reload не выполняется после failed content sync.
+- Полный Temforge `npm test` подтверждён: 363 tests passed.
+- Lusoria `npm run test:watch-config` подтверждён: 3 tests passed.
 
 Этап 9 остаётся открытым до подтверждения обновлённого WordPress adapter
-integration suite, сквозных Lusoria acceptance-проверок и повторного полного
-PHPUnit Theme Core v2 после адаптации symlink-теста. Multisite-проверки
-не входят в критерии завершения текущего этапа.
+integration suite на локальной WordPress test installation и полного
+сквозного Lusoria acceptance-сценария. Результаты unit/config/watch/workflow
+тестов выше не заменяют эту проверку. Multisite-проверки не входят в критерии
+завершения текущего этапа.
 
 ЭТАП 10. РАСШИРЕНИЕ DEMO IMPORT НА ДРУГИЕ ПЛАТФОРМЫ И РЕСУРСЫ — ОТЛОЖЕН
 
@@ -1289,3 +1301,25 @@ PHPUnit Theme Core v2 после адаптации symlink-теста. Multisit
 - Exporter передаёт `template: null`, если для Content Object нет явного Page Template mapping.
 - WordPress Adapter отклоняет декларацию без поля `template`; `null` очищает `_wp_page_template`.
 - DevelopmentSyncDeclarationProvider проверяет каждый непустой page_template.file относительно каталога сгенерированной темы, вычисленного тем же ThemeBuildPathResolver и по той же схеме `paths.output/<package-id>-<architecture>`, что использует WriteThemeArtifactsStage. `page_template.file` — destination path результирующего артефакта, а не путь исходного файла внутри Theme Configuration Package. Допускаются только существующие PHP-файлы по относительному пути с разделителями `/`; абсолютные пути, `\\`, пустые сегменты, `.`/`..`, отсутствующие файлы, директории и символические ссылки отклоняются. Для null filesystem-проверка не выполняется.
+
+
+======================================================================
+ОБНОВЛЕНИЕ СТАТУСА — 24.12.2026
+======================================================================
+
+Подтверждены повторные проверки после предыдущего аудита:
+
+- Theme Core v2: полный PHPUnit — 293 tests, 771 assertions, 4 skipped;
+  failures, errors и warnings отсутствуют.
+- Templix: полный PHPUnit — 215 tests, 1365 assertions, OK. Отдельный
+  workflow test — 1 test, 7 assertions, OK; при `content.sync.failed`
+  после успешного build BrowserSync reload не вызывается.
+- Temforge: полный `npm test` — 363 tests passed, 0 failed.
+- Lusoria: `npm run test:watch-config` — 3 tests passed; проверены
+  component-development integration, watch inputs для content sync без
+  запуска Temforge operations, а также font/SVG sprite processing.
+
+Эти результаты закрывают соответствующие автоматизированные проверки,
+но не подтверждают сами по себе успешный импорт/синхронизацию в реальном
+WordPress. Для закрытия Stage 9 по-прежнему необходимы обновлённый полный
+WordPress adapter integration suite и сквозная Lusoria acceptance-проверка.
