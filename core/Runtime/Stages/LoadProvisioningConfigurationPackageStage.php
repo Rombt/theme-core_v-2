@@ -9,6 +9,7 @@ use Throwable;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
 use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
+use Rombt\ThemeCore\Configuration\Exception\PackageSourceException;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
@@ -135,6 +136,10 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
 
             return new StageResult(success: true);
         } catch (Throwable $exception) {
+            if ($exception instanceof PackageSourceException) {
+                $failureCategory = 'test_environment';
+            }
+
             if ($app->hasContext()) {
                 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
                 if ($diagnostics instanceof DiagnosticsService) {
