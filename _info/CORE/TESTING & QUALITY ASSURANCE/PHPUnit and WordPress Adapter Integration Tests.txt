@@ -110,43 +110,52 @@ passes.
 5. THEME CORE CONFIGURATION PACKAGE SOURCES IN TESTS
 ==================================================
 
-Theme Core v2 package-source selection for tests is specified in:
+Package-source testing has two explicit modes:
+
+- Isolated:
+      vendor/bin/phpunit -c phpunit.xml
+
+  Uses only the Theme Core v2 fixtures. External package paths and
+  package IDs are ignored.
+
+- Integration:
+      vendor/bin/phpunit -c phpunit.integration.xml
+
+  Runs Integration and EndToEnd suites. Real package roots are supplied
+  independently through THEME_CORE_TEST_* environment variables.
+  An omitted root uses the corresponding fixture.
+
+PowerShell example:
+
+    $env:THEME_CORE_TEST_THEME_PACKAGES_PATH = 'F:\projects'
+    $env:THEME_CORE_TEST_THEME_PACKAGE = 'lusoria'
+    $env:THEME_CORE_TEST_CONTENT_PACKAGES_PATH = 'F:\projects\lusoria\config\content'
+    $env:THEME_CORE_TEST_PROVISIONING_PACKAGES_PATH = 'F:\projects\lusoria\config\provisioning'
+
+    vendor/bin/phpunit -c phpunit.integration.xml
+
+Do not use a real package root in the isolated suite. The isolated mode
+deliberately ignores external overrides to keep core regression tests
+independent of the state and validity of external projects.
+
+The source resolver supports all eight combinations of fixture and
+explicit sources across Theme, Content and Provisioning. Unit coverage
+checks all eight combinations at the source-selection level, plus
+invalid explicit paths and isolated-mode override rejection.
+
+Content and Provisioning loading stages report the selected path,
+source kind, test mode, package ID and classified failure category.
+The accepted categories are core, package, compatibility and
+test_environment. Theme source metadata is exposed by
+ConfigurationPackageSources.
+
+The resolver-level matrix does not replace end-to-end validation of
+the actual package loading pipeline. A local run is still required
+to confirm real Lusoria compatibility, cross-package references,
+and the full integration suite. The WordPress Adapter integration
+suite remains separate and does not replace either package-source
+suite.
+
+The detailed architecture and current validation status are specified in:
 
     TEST CONFIGURATION PACKAGE SOURCES.txt
-
-The agreed design separates two test purposes:
-
-    - Isolated tests use valid test fixture packages by default.
-      They verify Theme Core v2 under controlled conditions.
-
-    - Integration tests may use real Theme, Content and
-      Provisioning packages when their paths are explicitly
-      supplied in the Theme Core v2 test configuration.
-
-The source is selected independently for each package type.
-An omitted path means the corresponding fixture is used.
-An explicitly configured path must be used as-is; an invalid
-path or invalid package must fail the test and must not trigger
-a silent fallback to a fixture. Mixed real/fixture combinations
-are supported.
-
-This is an accepted architecture decision and is implemented
-in the current branch.
-
-Implementation and coverage currently include:
-    - testing.package_sources in config/theme-core.config.php;
-    - ConfigurationPackageSources for independent Theme, Content
-      and Provisioning source resolution;
-    - fixture defaults for all three package types;
-    - explicit per-type path overrides without silent fallback;
-    - the PHPUnit-only tests/phpunit-bootstrap.php entry point;
-    - unit tests in tests/Unit/Configuration/ConfigurationPackageSourcesTest.php.
-
-The package-source unit tests cover default fixture roots, independent
-source overrides, and failure for an invalid explicitly configured path.
-A local PHPUnit run is still required to confirm execution in the
-developer's environment. The separate WordPress Adapter integration
-suite does not replace these package-source tests.
-
-The detailed specification is:
-    _info/CORE/TESTING & QUALITY ASSURANCE/TEST CONFIGURATION PACKAGE SOURCES.txt
