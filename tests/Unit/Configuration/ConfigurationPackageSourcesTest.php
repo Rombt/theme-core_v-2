@@ -2,45 +2,111 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Configuration;
+namespace Tests\\Unit\\Configuration;
 
-use PHPUnit\Framework\TestCase;
-use Rombt\ThemeCore\Configuration\Configuration;
-use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
-use RuntimeException;
+use PHPUnit\\Framework\\TestCase;
+use Rombt\\ThemeCore\\Configuration\\Configuration;
+use Rombt\\ThemeCore\\Configuration\\ConfigurationPackageSources;
+use Rombt\\ThemeCore\\Configuration\\Exception\\PackageSourceException;
 
 final class ConfigurationPackageSourcesTest extends TestCase
 {
-    public function testUsesFixtureRootsByDefaultInPhpUnit(): void
+    public function testUsesFixtureRootsByDefaultInIsolatedPhpUnitMode(): void
     {
         $sources = ConfigurationPackageSources::from(new Configuration([
             'testing' => ['package_sources' => []],
-        ]));
+        ]), 'isolated');
 
         $root = dirname(__DIR__, 3);
-        $fixturePath = static fn (string $path): string => $root . DIRECTORY_SEPARATOR . str_replace(['/', '\\\\'], DIRECTORY_SEPARATOR, $path);
+        self::assertSame(realpath($root . '/config/themes'), $sources->themePackagesPath());
+        self::assertSame('tc2-test', $sources->themePackageId());
+        self::assertSame(realpath($root . '/config/content'), $sources->contentPackagesPath());
+        self::assertSame(realpath($root . '/config/provisioning'), $sources->provisioningPackagesPath());
+        self::assertSame('isolated', $sources->mode());
+    }
+
+    public function testIsolatedModeIgnoresAllExternalSourceOverrides(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $sources = ConfigurationPackageSources::from(new Configuration([
+            'theme' => ['package' => 'real-theme'],
+            'testing' => [
+                'package_sources' => [
+                    'theme' => ['packages_path' => sys_get_temp_dir(), 'package' => 'real-theme'],
+                    'content' => ['packages_path' => sys_get_temp_dir()],
+                    'provisioning' => ['packages_path' => sys_get_temp_dir()],
+                ],
+            ],
+        ]), 'isolated');
+
         self::assertSame(realpath($root . '/config/themes'), $sources->themePackagesPath());
         self::assertSame('tc2-test', $sources->themePackageId());
         self::assertSame(realpath($root . '/config/content'), $sources->contentPackagesPath());
         self::assertSame(realpath($root . '/config/provisioning'), $sources->provisioningPackagesPath());
     }
 
-    public function testAllowsIndependentSourceOverrides(): void
+    public function testAllowsIndependentSourceOverridesInIntegrationMode(): void
     {
         $root = dirname(__DIR__, 3);
-        $fixturePath = static fn (string $path): string => $root . DIRECTORY_SEPARATOR . str_replace(['/', '\\\\'], DIRECTORY_SEPARATOR, $path);
         $sources = ConfigurationPackageSources::from(new Configuration([
+            'theme' => ['package' => 'real-theme'],
             'testing' => [
                 'package_sources' => [
-                    'theme' => ['packages_path' => $root . '/config/themes', 'package' => 'tc2-test'],
+                    'theme' => ['packages_path' => $root . '/config/themes'],
                     'provisioning' => ['packages_path' => $root . '/config/provisioning'],
                 ],
             ],
-        ]));
+        ]), 'integration');
 
-        self::assertSame($root . '/config/themes', $sources->themePackagesPath());
-        self::assertSame($fixturePath('config/content'), $sources->contentPackagesPath());
-        self::assertSame($root . '/config/provisioning', $sources->provisioningPackagesPath());
+        self::assertSame(realpath($root . '/config/themes'), $sources->themePackagesPath());
+        self::assertSame('real-theme', $sources->themePackageId());
+        self::assertSame(realpath($root . '/config/content'), $sources->contentPackagesPath());
+        self::assertSame(realpath($root . '/config/provisioning'), $sources->provisioningPackagesPath());
+    }
+
+    public function testSupportsAllEightIndependentSourceCombinations(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $tempRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tc2-package-source-matrix-' . bin2hex(random_bytes(5));
+        $realPaths = [];
+
+        foreach (['theme', 'content', 'provisioning'] as $type) {
+            $realPaths[$type] = $tempRoot . DIRECTORY_SEPARATOR . $type;
+            self::assertTrue(mkdir($realPaths[$type], 0777, true) || is_dir($realPaths[$type]));
+        }
+
+        try {
+            for ($mask = 0; $mask < 8; $mask++) {
+                $overrides = [];
+                $expectedKinds = [];
+                foreach (['theme', 'content', 'provisioning'] as $index => $type) {
+                    $isReal = (($mask >> $index) & 1) === 1;
+                    $expectedKinds[$type] = $isReal ? 'explicit' : 'fixture';
+                    if ($isReal) {
+                        $overrides[$type] = ['packages_path' => $realPaths[$type]];
+                    }
+                }
+
+                $sources = ConfigurationPackageSources::from(new Configuration([
+                    'theme' => ['package' => 'real-theme'],
+                    'testing' => ['package_sources' => $overrides],
+                ]), 'integration');
+
+                $details = $sources->selectedSourceDetails();
+                foreach (['theme', 'content', 'provisioning'] as $type) {
+                    self::assertSame($expectedKinds[$type], $details[$type]['kind'], 'Combination mask: ' . $mask . ', type: ' . $type);
+                    $expectedPath = $expectedKinds[$type] === 'explicit'
+                        ? realpath($realPaths[$type])
+                        : realpath($root . '/config/' . $type . 's');
+                    self::assertSame($expectedPath, $details[$type]['path']);
+                }
+            }
+        } finally {
+            foreach ($realPaths as $path) {
+                rmdir($path);
+            }
+            rmdir($tempRoot);
+        }
     }
 
     public function testDoesNotFallBackWhenAnExplicitPathIsInvalid(): void
@@ -51,9 +117,15 @@ final class ConfigurationPackageSourcesTest extends TestCase
                     'content' => ['packages_path' => '/path/that/does/not/exist'],
                 ],
             ],
-        ]));
+        ]), 'integration');
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(PackageSourceException::class);
         $sources->contentPackagesPath();
+    }
+
+    public function testRejectsUnsupportedTestMode(): void
+    {
+        $this->expectException(PackageSourceException::class);
+        ConfigurationPackageSources::from(new Configuration([]), 'unknown');
     }
 }
