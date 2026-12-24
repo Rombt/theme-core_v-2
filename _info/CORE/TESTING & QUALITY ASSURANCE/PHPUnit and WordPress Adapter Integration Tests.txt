@@ -130,6 +130,23 @@ path or invalid package must fail the test and must not trigger
 a silent fallback to a fixture. Mixed real/fixture combinations
 are supported.
 
-This is an accepted architecture decision, not a description
-of functionality already implemented in the current code.
-Implementation and dedicated test coverage remain outstanding.
+This is an accepted architecture decision and is implemented
+in the current branch.
+
+Implementation and coverage currently include:
+    - testing.package_sources in config/theme-core.config.php;
+    - ConfigurationPackageSources for independent Theme, Content
+      and Provisioning source resolution;
+    - fixture defaults for all three package types;
+    - explicit per-type path overrides without silent fallback;
+    - the PHPUnit-only tests/phpunit-bootstrap.php entry point;
+    - unit tests in tests/Unit/Configuration/ConfigurationPackageSourcesTest.php.
+
+The package-source unit tests cover default fixture roots, independent
+source overrides, and failure for an invalid explicitly configured path.
+A local PHPUnit run is still required to confirm execution in the
+developer's environment. The separate WordPress Adapter integration
+suite does not replace these package-source tests.
+
+The detailed specification is:
+    _info/CORE/TESTING & QUALITY ASSURANCE/TEST CONFIGURATION PACKAGE SOURCES.txt
