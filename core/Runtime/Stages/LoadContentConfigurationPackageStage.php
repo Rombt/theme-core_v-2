@@ -52,7 +52,8 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
 
             $sources = ConfigurationPackageSources::from($configuration);
             $failureCategory = $sources->isTesting() ? 'test_environment' : 'core';
-            $packagesPath = $sources->contentPackagesPath();
+            $sourceDetails = $sources->sourceDetails('content');
+            $packagesPath = $sourceDetails['path'];
 
             if (defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true) {
                 $diagnostics->create(
