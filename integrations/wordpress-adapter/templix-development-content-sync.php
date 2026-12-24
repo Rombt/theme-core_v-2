@@ -519,6 +519,12 @@ final class DevelopmentContentSync
 
             $metadata = wp_generate_attachment_metadata($attachmentId, $newPath);
             if (!is_array($metadata) || $metadata === []) {
+                self::logMediaCleanupDiagnostic('before_attachment_delete', [
+                    'attachment_id' => $attachmentId,
+                    'staged_path' => $newPath,
+                    'attached_path' => get_attached_file($attachmentId),
+                    'attached_file_exists' => is_string(get_attached_file($attachmentId)) && is_file(get_attached_file($attachmentId)),
+                ]);
                 $deleted = wp_delete_attachment($attachmentId, true);
                 $remainingFiles = self::deleteStagedMediaFiles($newPath, $metadata);
                 $message = 'WordPress could not generate attachment metadata.';
@@ -533,6 +539,12 @@ final class DevelopmentContentSync
             wp_update_attachment_metadata($attachmentId, $metadata);
             $savedMetadata = wp_get_attachment_metadata($attachmentId);
             if (!is_array($savedMetadata) || $savedMetadata !== $metadata || !self::updateMediaMetadata($attachmentId, $media)) {
+                self::logMediaCleanupDiagnostic('before_attachment_delete', [
+                    'attachment_id' => $attachmentId,
+                    'staged_path' => $newPath,
+                    'attached_path' => get_attached_file($attachmentId),
+                    'attached_file_exists' => is_string(get_attached_file($attachmentId)) && is_file(get_attached_file($attachmentId)),
+                ]);
                 $deleted = wp_delete_attachment($attachmentId, true);
                 $remainingFiles = self::deleteStagedMediaFiles($newPath, $metadata);
                 $message = 'The new attachment metadata could not be persisted and verified.';
@@ -556,6 +568,12 @@ final class DevelopmentContentSync
                 || get_post_meta($attachmentId, self::FILE_NAME_META, true) !== $media['file_name']
                 || get_post_meta($attachmentId, self::HASH_META, true) !== $managedHash
             ) {
+                self::logMediaCleanupDiagnostic('before_attachment_delete', [
+                    'attachment_id' => $attachmentId,
+                    'staged_path' => $newPath,
+                    'attached_path' => get_attached_file($attachmentId),
+                    'attached_file_exists' => is_string(get_attached_file($attachmentId)) && is_file(get_attached_file($attachmentId)),
+                ]);
                 $deleted = wp_delete_attachment($attachmentId, true);
                 $remainingFiles = self::deleteStagedMediaFiles($newPath, $metadata);
                 $message = 'Unable to persist managed attachment ownership metadata.';
@@ -776,6 +794,11 @@ final class DevelopmentContentSync
     {
         $directory = realpath(dirname($path));
         if ($directory === false || !is_dir($directory)) {
+            self::logMediaCleanupDiagnostic('invalid_upload_directory', [
+                'staged_path' => $path,
+                'source_directory' => dirname($path),
+                'canonical_directory' => $directory,
+            ]);
             return [$path];
         }
 
@@ -819,19 +842,62 @@ final class DevelopmentContentSync
             // Avoid strict realpath string comparisons: Windows may report
             // equivalent paths with different separators or casing.
             $candidate = $directory . DIRECTORY_SEPARATOR . basename($candidate);
-            if (is_link($candidate) || !is_file($candidate)) {
+            $before = [
+                'path' => $candidate,
+                'realpath' => realpath($candidate) ?: null,
+                'is_link' => is_link($candidate),
+                'is_file' => is_file($candidate),
+                'is_writable' => is_writable($candidate),
+            ];
+            if ($before['is_link'] || !$before['is_file']) {
+                self::logMediaCleanupDiagnostic('candidate_skipped', $before);
                 continue;
             }
 
+            // WordPress applies its wp_delete_file filter and performs a
+            // suppressed unlink internally. Record whether the file remains.
             wp_delete_file($candidate);
-            if (is_file($candidate)) {
-                // The staged file belongs to this operation. wp_delete_file()
-                // has no result value, so verify and make one fallback attempt.
-                @unlink($candidate);
+            $existsAfterWordPressDelete = is_file($candidate);
+            $fallbackResult = null;
+            $fallbackWarning = null;
+
+            if ($existsAfterWordPressDelete) {
+                set_error_handler(static function (int $severity, string $message) use (&$fallbackWarning): bool {
+                    $fallbackWarning = $message;
+                    return true;
+                });
+                try {
+                    $fallbackResult = unlink($candidate);
+                } catch (\\Throwable $exception) {
+                    $fallbackWarning = $exception->getMessage();
+                } finally {
+                    restore_error_handler();
+                }
             }
+
+            self::logMediaCleanupDiagnostic('candidate_cleanup_result', $before + [
+                'exists_after_wp_delete_file' => $existsAfterWordPressDelete,
+                'fallback_unlink_result' => $fallbackResult,
+                'fallback_unlink_warning' => $fallbackWarning,
+                'exists_after_cleanup' => is_file($candidate),
+                'directory_writable' => is_writable($directory),
+            ]);
         }
 
         return array_values(array_filter($candidates, static fn (string $candidate): bool => is_file($candidate)));
+    }
+
+    /** @param array<string,mixed> $context */
+    private static function logMediaCleanupDiagnostic(string $event, array $context): void
+    {
+        if (!defined('WP_DEBUG') || !WP_DEBUG) {
+            return;
+        }
+
+        error_log('[Templix Media Cleanup] ' . wp_json_encode([
+            'event' => $event,
+            'context' => $context,
+        ]));
     }
 
     /** @param array<string,mixed> $media */
