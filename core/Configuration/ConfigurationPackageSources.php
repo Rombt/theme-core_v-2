@@ -101,17 +101,29 @@ final readonly class ConfigurationPackageSources
     }
 
     /**
+     * @return array{path: string, kind: string, mode: string}
+     */
+    public function sourceDetails(string $type): array
+    {
+        if (!array_key_exists($type, self::FIXTURES)) {
+            throw new PackageSourceException(sprintf('Unknown package source type "%s".', $type));
+        }
+
+        return [
+            'path' => $this->path($type),
+            'kind' => $this->sourceKind($type),
+            'mode' => $this->mode,
+        ];
+    }
+
+    /**
      * @return array<string, array{path: string, kind: string, mode: string}>
      */
     public function selectedSourceDetails(): array
     {
         $details = [];
         foreach (array_keys(self::FIXTURES) as $type) {
-            $details[$type] = [
-                'path' => $this->path($type),
-                'kind' => $this->sourceKind($type),
-                'mode' => $this->mode,
-            ];
+            $details[$type] = $this->sourceDetails($type);
         }
 
         return $details;
