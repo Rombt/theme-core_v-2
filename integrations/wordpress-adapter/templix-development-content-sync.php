@@ -868,7 +868,7 @@ final class DevelopmentContentSync
                 });
                 try {
                     $fallbackResult = unlink($candidate);
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     $fallbackWarning = $exception->getMessage();
                 } finally {
                     restore_error_handler();
