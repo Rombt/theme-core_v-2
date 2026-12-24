@@ -100,6 +100,38 @@ final class ConfigurationNormalizerTest extends TestCase
         );
     }
 
+
+    public function testNormalizesProvisioningAndTestingPackageSourcePaths(): void
+    {
+        $normalized = (new ConfigurationNormalizer(self::PROJECT_ROOT))->normalize([
+            'provisioning' => ['packages_path' => 'config/provisioning'],
+            'testing' => [
+                'package_sources' => [
+                    'theme' => ['packages_path' => 'config/themes'],
+                    'content' => ['packages_path' => 'D:/projects/content'],
+                    'provisioning' => ['packages_path' => 'config/provisioning'],
+                ],
+            ],
+        ]);
+
+        self::assertSame(
+            self::PROJECT_ROOT . DIRECTORY_SEPARATOR . 'config/provisioning',
+            $normalized['provisioning']['packages_path'],
+        );
+        self::assertSame(
+            self::PROJECT_ROOT . DIRECTORY_SEPARATOR . 'config/themes',
+            $normalized['testing']['package_sources']['theme']['packages_path'],
+        );
+        self::assertSame(
+            'D:/projects/content',
+            $normalized['testing']['package_sources']['content']['packages_path'],
+        );
+        self::assertSame(
+            self::PROJECT_ROOT . DIRECTORY_SEPARATOR . 'config/provisioning',
+            $normalized['testing']['package_sources']['provisioning']['packages_path'],
+        );
+    }
+
     public function testKeepsTypedOutputPathResolutionUnchanged(): void
     {
         $normalized = (new ConfigurationNormalizer(self::PROJECT_ROOT))->normalize([

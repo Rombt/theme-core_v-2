@@ -79,6 +79,32 @@ final class ConfigurationNormalizer
         }
         $configuration['content'] = $content;
 
+        $provisioning = $configuration['provisioning'] ?? [];
+        if (!is_array($provisioning)) {
+            $provisioning = [];
+        }
+        if (isset($provisioning['packages_path']) && is_string($provisioning['packages_path'])) {
+            $provisioning['packages_path'] = $this->normalizePath($provisioning['packages_path']);
+        }
+        $configuration['provisioning'] = $provisioning;
+
+        $testing = $configuration['testing'] ?? [];
+        if (is_array($testing)) {
+            $sources = $testing['package_sources'] ?? [];
+            if (is_array($sources)) {
+                foreach (['theme', 'content', 'provisioning'] as $type) {
+                    if (!isset($sources[$type]) || !is_array($sources[$type])) {
+                        continue;
+                    }
+                    if (isset($sources[$type]['packages_path']) && is_string($sources[$type]['packages_path'])) {
+                        $sources[$type]['packages_path'] = $this->normalizePath($sources[$type]['packages_path']);
+                    }
+                }
+                $testing['package_sources'] = $sources;
+            }
+            $configuration['testing'] = $testing;
+        }
+
         return $configuration;
     }
 

@@ -8,6 +8,11 @@ use RuntimeException;
 use Throwable;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
+use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
+use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackage;
 use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\Platform\TargetPlatform;
@@ -64,7 +69,19 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                 throw new RuntimeException('Application configuration is unavailable.');
             }
 
-            $packagesPath = $configuration->get('provisioning.packages_path');
+            $packagesPath = ConfigurationPackageSources::from($configuration)->provisioningPackagesPath();
+
+            if (defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true) {
+                $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+                if ($diagnostics instanceof DiagnosticsService) {
+                    $diagnostics->create(
+                        DiagnosticLevel::INFO,
+                        'Provisioning configuration package source selected.',
+                        new DiagnosticContext(['stage' => 'provisioning_package_loading']),
+                        ['packages_path' => $packagesPath],
+                    );
+                }
+            }
             if (!is_string($packagesPath) || trim($packagesPath) === '') {
                 throw new RuntimeException('Configuration field [provisioning.packages_path] is required when demo_import is configured.');
             }

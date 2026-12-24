@@ -84,6 +84,7 @@ use Rombt\ThemeCore\Artifacts\Generators\FunctionsPhpArtifactGenerator;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeIRStage;
 use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
 use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
+use Rombt\ThemeCore\Runtime\Stages\LoadProvisioningConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
@@ -323,6 +324,7 @@ final class FullLifecycleTest extends TestCase
             array(
 
                 new LoadContentConfigurationPackageStage(),
+                new LoadProvisioningConfigurationPackageStage(),
 
                 new BuildThemeComponentsStage(
                     new ThemeComponentBuilder(

@@ -24,6 +24,8 @@ final class ConfigurationSchemaTest extends TestCase
                 'resource_package' => 'config/themes/test-package/resources',
             ],
             'environment' => [],
+            'provisioning' => [],
+            'testing' => ['package_sources' => []],
             'paths' => [],
             'php_parser' => [],
             'logging' => [],
@@ -31,4 +33,25 @@ final class ConfigurationSchemaTest extends TestCase
         ]);
 
     }
+
+    public function testRejectsUnknownTestingPackageSourceTypes(): void
+    {
+        $this->expectException(\Rombt\ThemeCore\Configuration\Exception\InvalidConfigurationException::class);
+
+        (new ConfigurationValidator(new ConfigurationSchema()))->validate([
+            'project' => ['name' => 'test-project'],
+            'theme' => [
+                'packages_path' => 'config/themes',
+                'package' => 'test-package',
+                'resource_package' => 'resources',
+            ],
+            'environment' => [],
+            'paths' => [],
+            'php_parser' => [],
+            'logging' => [],
+            'diagnostic' => [],
+            'testing' => ['package_sources' => ['unknown' => ['packages_path' => 'config/unknown']]],
+        ]);
+    }
+
 }

@@ -62,6 +62,20 @@ final class ConfigurationSchema
                 ],
             ],
 
+            'provisioning' => [
+                'required' => false,
+                'fields' => [
+                    'packages_path' => ['type' => 'string'],
+                ],
+            ],
+
+            'testing' => [
+                'required' => false,
+                'fields' => [
+                    'package_sources' => ['type' => 'array'],
+                ],
+            ],
+
             'environment' => [
                 'required' => true,
                 'fields' => [

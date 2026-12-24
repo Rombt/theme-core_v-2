@@ -6,6 +6,11 @@ namespace Rombt\ThemeCore\Composition\Assembler;
 
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
+use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
 use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
 use Rombt\ThemeCore\Composition\Contracts\RuntimeAssemblerInterface;
 use Rombt\ThemeCore\Composition\Definitions\ServiceDefinition;
@@ -60,7 +65,22 @@ final class RuntimeAssembler implements RuntimeAssemblerInterface
         $startup->execute();
 
         $provider = $composer->get(ThemePackageRegistryProvider::class);
-        $packagesPath = (string) $configuration->get('theme.packages_path');
+        $sources = $configuration instanceof ConfigurationInterface
+            ? ConfigurationPackageSources::from($configuration)
+            : null;
+        $packagesPath = $sources?->themePackagesPath() ?? (string) $configuration->get('theme.packages_path');
+
+        if ($sources !== null && $sources->isTesting()) {
+            $diagnostics = $this->app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+            if ($diagnostics instanceof DiagnosticsService) {
+                $diagnostics->create(
+                    DiagnosticLevel::INFO,
+                    'Theme configuration package source selected.',
+                    new DiagnosticContext(['stage' => 'theme_package_loading']),
+                    ['packages_path' => $packagesPath, 'package_id' => $sources->themePackageId()],
+                );
+            }
+        }
 
         return new CompositionRuntime(
             services: $composer,

@@ -8,6 +8,22 @@ return [
 
     'environment' => [],
 
+    // PHPUnit-only package sources. Override individual paths for integration runs.
+    'testing' => [
+        'package_sources' => [
+            'theme' => [
+                'packages_path' => 'config/themes',
+                'package' => 'tc2-test',
+            ],
+            'content' => [
+                'packages_path' => 'config/content',
+            ],
+            'provisioning' => [
+                'packages_path' => 'config/provisioning',
+            ],
+        ],
+    ],
+
     'paths' => [
 
         // 'bases' => [

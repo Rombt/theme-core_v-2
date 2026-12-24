@@ -112,6 +112,27 @@ final class ConfigurationValidator
                 }
             }
         }
+        if (array_key_exists('testing', $configuration) && !is_array($configuration['testing'])) {
+            throw new InvalidConfigurationException('Configuration section [testing] must be array.');
+        }
+
+        $testing = $configuration['testing'] ?? null;
+        if (is_array($testing) && array_key_exists('package_sources', $testing)) {
+            if (!is_array($testing['package_sources'])) {
+                throw new InvalidConfigurationException('Configuration field [testing.package_sources] must be array.');
+            }
+            foreach ($testing['package_sources'] as $type => $source) {
+                if (!in_array($type, ['theme', 'content', 'provisioning'], true) || !is_array($source)) {
+                    throw new InvalidConfigurationException(sprintf('Configuration field [testing.package_sources.%s] must be a supported package source array.', (string) $type));
+                }
+                foreach ($source as $field => $value) {
+                    $allowed = $type === 'theme' ? ['packages_path', 'package'] : ['packages_path'];
+                    if (!in_array($field, $allowed, true) || !is_string($value) || trim($value) === '') {
+                        throw new InvalidConfigurationException(sprintf('Configuration field [testing.package_sources.%s.%s] must be a supported non-empty string.', $type, (string) $field));
+                    }
+                }
+            }
+        }
     }
 
 /**

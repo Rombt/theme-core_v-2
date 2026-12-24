@@ -7,6 +7,7 @@ namespace Rombt\ThemeCore\Runtime\Stages;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
+use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationDomainRegistryFactory;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationIntegrityValidator;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageDiscovery;
@@ -45,7 +46,16 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
                 throw new \RuntimeException('Application configuration or diagnostics service is unavailable.');
             }
 
-            $packagesPath = $configuration->get('content.packages_path');
+            $packagesPath = ConfigurationPackageSources::from($configuration)->contentPackagesPath();
+
+            if (defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true) {
+                $diagnostics->create(
+                    DiagnosticLevel::INFO,
+                    'Content configuration package source selected.',
+                    new DiagnosticContext(['stage' => 'content_package_loading']),
+                    ['packages_path' => $packagesPath],
+                );
+            }
             if (!is_string($packagesPath) || trim($packagesPath) === '') {
                 throw new \RuntimeException('Configuration field [content.packages_path] is required when page assignments are configured.');
             }
