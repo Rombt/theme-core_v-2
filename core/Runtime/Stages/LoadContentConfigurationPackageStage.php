@@ -60,7 +60,11 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
                     DiagnosticLevel::INFO,
                     'Content configuration package source selected.',
                     new DiagnosticContext(['stage' => 'content_package_loading']),
-                    ['packages_path' => $packagesPath],
+                    [
+                        'packages_path' => $packagesPath,
+                        'source_kind' => $sourceDetails['kind'],
+                        'test_mode' => $sourceDetails['mode'],
+                    ],
                 );
             }
             if (!is_string($packagesPath) || trim($packagesPath) === '') {
