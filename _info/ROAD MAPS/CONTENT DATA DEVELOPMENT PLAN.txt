@@ -1162,10 +1162,13 @@ Content Synchronization отвечает за последующие измен�
    - Полный `npm test` выполнен пользователем 24.12.2026:
      363 tests passed, 0 failed. Это подтверждает автоматическое покрытие
      Watch-механизма, включая integration-only groups.
-   - Остаётся подтвердить на рабочем Lusoria workspace, что реальные входы
-     декларации и локальные ресурсы полностью покрываются Watch patterns
-     и что изменение каждого такого входа приводит к ожидаемому событию
-     Templix без запуска лишних Temforge build operations.
+   - Реальная проверка на рабочем Lusoria workspace завершена пользователем:
+     Watch обнаруживает изменения всех входов Development Content Sync
+     (Theme Configuration, Content Package, Provisioning Package и локальные
+     Media-ресурсы); необходимые события поступают в Templix.
+   - Единственная незакрытая проверка Watch: подтвердить, что при этих
+     изменениях Watch не запускает лишние Temforge build operations.
+     До получения такого подтверждения этот критерий остаётся открытым.
 
 5. Lusoria / сквозная проверка:
    - Конфигурация Content Package, Provisioning Package, Page-to-Composition
@@ -1178,6 +1181,11 @@ Content Synchronization отвечает за последующие измен�
      processing.
    - development_sync.enabled в общем package.php остаётся false; это
      намеренное безопасное состояние до локальной acceptance-проверки.
+   - Реальная проверка Lusoria Watch завершена: изменения Theme
+     Configuration, Content Package, Provisioning Package и локальных
+     Media-ресурсов обнаруживаются; необходимые события поступают в Templix.
+     Проверка отсутствия лишних Temforge build operations остаётся открытой
+     и учитывается отдельно в пункте 4.
    - Выполнить полный цикл на рабочем WordPress: изменение Theme/Content/
      Provisioning input или Media resource → Watch event → успешный
      Theme Core build/export → WordPress reconciliation → BrowserSync reload.
@@ -1209,10 +1217,15 @@ Content Synchronization отвечает за последующие измен�
   что BrowserSync reload не выполняется после failed content sync.
 - Полный Temforge `npm test` подтверждён: 363 tests passed.
 - Lusoria `npm run test:watch-config` подтверждён: 3 tests passed.
+- Пользователь подтвердил реальную проверку Lusoria Watch: все четыре
+  категории Development Content Sync inputs обнаруживаются, необходимые
+  события поступают в Templix. Единственная незакрытая часть этого пункта —
+  проверка отсутствия лишних Temforge build operations.
 
 Этап 9 остаётся открытым до подтверждения обновлённого WordPress adapter
 integration suite на локальной WordPress test installation и полного
-сквозного Lusoria acceptance-сценария. Результаты unit/config/watch/workflow
+сквозного Lusoria acceptance-сценария. В рамках Watch-проверки отдельно
+остаётся подтвердить отсутствие лишних Temforge build operations. Результаты unit/config/watch/workflow
 тестов выше не заменяют эту проверку. Multisite-проверки не входят в критерии
 завершения текущего этапа.
 
