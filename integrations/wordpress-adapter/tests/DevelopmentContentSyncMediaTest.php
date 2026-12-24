@@ -380,7 +380,7 @@ final class DevelopmentContentSyncMediaTest extends WP_UnitTestCase
         $request = new WP_REST_Request('POST', '/templix-sync/v1/synchronize');
         $request->set_header('content-type', 'application/json');
         $request->set_body(wp_json_encode([
-            'format_version' => 1,
+            'format_version' => 2,
             'project_id' => self::PROJECT_ID,
             'blog_id' => $blogId ?? get_current_blog_id(),
             'pages' => [],

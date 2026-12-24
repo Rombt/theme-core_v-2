@@ -28,6 +28,7 @@ final class DevelopmentContentSync
     private const PROJECT_META = '_templix_sync_project';
     private const HASH_META = '_templix_sync_hash';
     private const FILE_NAME_META = '_templix_sync_file_name';
+    private const PAGE_STATUSES = ['publish', 'future', 'draft', 'pending', 'private'];
     private const MAX_MEDIA_FILE_BYTES = 5 * 1024 * 1024;
     private const MAX_TOTAL_MEDIA_BYTES = 10 * 1024 * 1024;
     private static bool $registered = false;
@@ -181,8 +182,8 @@ final class DevelopmentContentSync
     /** @param array<string,mixed> $data */
     private static function validateDeclaration(array $data): true|WP_Error
     {
-        if (($data['format_version'] ?? null) !== 1) {
-            return new WP_Error('templix_contract_version', 'Unsupported declaration format_version; expected 1.', ['status' => 422]);
+        if (($data['format_version'] ?? null) !== 2) {
+            return new WP_Error('templix_contract_version', 'Unsupported declaration format_version; expected 2.', ['status' => 422]);
         }
         if (!is_string($data['project_id'] ?? null) || !preg_match('/^[a-zA-Z0-9._-]{1,128}$/', $data['project_id'])) {
             return new WP_Error('templix_project_id', 'project_id is missing or invalid.', ['status' => 422]);
@@ -210,7 +211,7 @@ final class DevelopmentContentSync
                 return new WP_Error('templix_invalid_page_identity', sprintf('pages[%d].id is invalid or duplicated.', $index), ['status' => 422]);
             }
             $pageIds[$page['id']] = true;
-            if ($page['slug'] === '' || !in_array($page['status'], ['published', 'draft', 'unpublished'], true)) {
+            if ($page['slug'] === '' || !in_array($page['status'], self::PAGE_STATUSES, true)) {
                 return new WP_Error('templix_invalid_page', sprintf('pages[%d] has an invalid slug or status.', $index), ['status' => 422]);
             }
             if (isset($page['parent']) && !is_string($page['parent'])) {
@@ -873,7 +874,7 @@ final class DevelopmentContentSync
             'post_title' => $page['title'],
             'post_content' => $content,
             'post_name' => sanitize_title($page['slug']),
-            'post_status' => self::mapPageStatus($page['status']),
+            'post_status' => $page['status'],
         ];
         if ($postId) {
             $post = get_post($postId);
@@ -970,15 +971,6 @@ final class DevelopmentContentSync
                 'native_id' => $managedId,
             ]);
         }
-    }
-
-    private static function mapPageStatus(string $status): string
-    {
-        return match ($status) {
-            'published' => 'publish',
-            'draft', 'unpublished' => 'draft',
-            default => 'draft',
-        };
     }
 
     private static function pageHash(\WP_Post $post, string $template): string

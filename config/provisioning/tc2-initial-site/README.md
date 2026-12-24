@@ -7,6 +7,8 @@ the `tc2-demo-content` Content Configuration Package.
   Content Configuration Package.
 - `domains/provisioning-definitions.php` declares target page slugs
   and statuses by referencing existing Content Objects.
+  Page statuses use the supported native WordPress values: `publish`,
+  `future`, `draft`, `pending` or `private`.
 - Page titles and content remain in the Content Configuration Package.
 - Composition assignments remain in the Theme Configuration Package's
   `page-composition-assignments` domain.

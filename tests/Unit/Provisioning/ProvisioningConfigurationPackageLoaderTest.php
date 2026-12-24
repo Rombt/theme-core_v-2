@@ -36,7 +36,7 @@ final class ProvisioningConfigurationPackageLoaderTest extends TestCase
     public function testLoadsDefinitionsAgainstReferencedContentPackage(): void
     {
         $package = $this->createPackage([
-            'home' => ['content_object' => 'home', 'slug' => 'home', 'status' => 'published'],
+            'home' => ['content_object' => 'home', 'slug' => 'home', 'status' => 'publish'],
             'about' => ['content_object' => 'about', 'slug' => 'about', 'status' => 'draft'],
         ]);
 
@@ -53,7 +53,7 @@ final class ProvisioningConfigurationPackageLoaderTest extends TestCase
     public function testRejectsContentPackageMismatch(): void
     {
         $package = $this->createPackage([
-            'home' => ['content_object' => 'home', 'slug' => 'home', 'status' => 'published'],
+            'home' => ['content_object' => 'home', 'slug' => 'home', 'status' => 'publish'],
         ]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -65,7 +65,7 @@ final class ProvisioningConfigurationPackageLoaderTest extends TestCase
     public function testRejectsPageDeclarationThatReferencesNonPageObject(): void
     {
         $package = $this->createPackage([
-            'home' => ['content_object' => 'home', 'slug' => 'home', 'status' => 'published'],
+            'home' => ['content_object' => 'home', 'slug' => 'home', 'status' => 'publish'],
         ]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -79,7 +79,7 @@ final class ProvisioningConfigurationPackageLoaderTest extends TestCase
     public function testRequiresParentPageToBeProvisioned(): void
     {
         $package = $this->createPackage([
-            'child' => ['content_object' => 'child', 'slug' => 'child', 'status' => 'published'],
+            'child' => ['content_object' => 'child', 'slug' => 'child', 'status' => 'publish'],
         ]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -94,7 +94,7 @@ final class ProvisioningConfigurationPackageLoaderTest extends TestCase
     public function testRejectsDuplicateSlugWithinSameParent(): void
     {
         $package = $this->createPackage([
-            'first' => ['content_object' => 'first', 'slug' => 'same', 'status' => 'published'],
+            'first' => ['content_object' => 'first', 'slug' => 'same', 'status' => 'publish'],
             'second' => ['content_object' => 'second', 'slug' => 'same', 'status' => 'draft'],
         ]);
 
@@ -110,7 +110,7 @@ final class ProvisioningConfigurationPackageLoaderTest extends TestCase
     public function testRejectsSlugThatIsNotASingleUrlPathSegment(): void
     {
         $package = $this->createPackage([
-            'home' => ['content_object' => 'home', 'slug' => 'two words', 'status' => 'published'],
+            'home' => ['content_object' => 'home', 'slug' => 'two words', 'status' => 'publish'],
         ]);
 
         $this->expectException(InvalidArgumentException::class);

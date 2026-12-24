@@ -32,11 +32,13 @@ The permissions tests use explicit stable slugs for managed Page fixtures so tha
 
 ## Contract
 
-The plugin accepts Development Sync declaration format version 1:
+The plugin accepts Development Sync declaration format version 2:
 
 - `project_id` and positive `blog_id`;
 - complete `pages` and `media` lists;
 - stable object identities scoped to project and target blog.
+
+Page `status` must be one of the built-in WordPress values `publish`, `future`, `draft`, `pending` or `private`. The adapter stores the supplied value directly as `post_status`; it does not translate abstract statuses. `published`, `unpublished`, internal statuses (`trash`, `auto-draft`, `inherit`) and custom statuses are rejected. `future` is accepted as a native status, but the current declaration has no scheduled publication date field.
 
 It uses WordPress native APIs to create/update Pages and image Attachments, resolve `{{media:ID}}` references, restore page hierarchy and template metadata, and delete stale managed objects after all desired upserts succeed.
 

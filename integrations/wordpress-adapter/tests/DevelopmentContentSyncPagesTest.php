@@ -20,7 +20,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'About us',
             'content' => '<p>Initial content</p>',
             'slug' => 'about',
-            'status' => 'published',
+            'status' => 'publish',
         ];
 
         $created = $this->synchronize([$page]);
@@ -82,14 +82,14 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                 'title' => 'Declared parent',
                 'content' => '<p>Parent content</p>',
                 'slug' => 'declared-parent',
-                'status' => 'published',
+                'status' => 'publish',
             ],
             [
                 'id' => 'child',
                 'title' => 'Declared child',
                 'content' => '<p>Child content</p>',
                 'slug' => 'declared-child',
-                'status' => 'published',
+                'status' => 'publish',
                 'parent' => 'parent',
                 'template' => 'templates/landing.php',
             ],
@@ -144,10 +144,10 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         });
 
         $pages = [
-            ['id' => 'root', 'title' => 'Root', 'content' => '<p>Root</p>', 'slug' => 'root', 'status' => 'published', 'template' => null],
-            ['id' => 'middle', 'title' => 'Middle', 'content' => '<p>Middle</p>', 'slug' => 'middle', 'status' => 'published', 'parent' => 'root', 'template' => 'templates/landing.php'],
-            ['id' => 'leaf', 'title' => 'Leaf', 'content' => '<p>Leaf</p>', 'slug' => 'leaf', 'status' => 'published', 'parent' => 'middle', 'template' => 'templates/landing.php'],
-            ['id' => 'alternate-root', 'title' => 'Alternate root', 'content' => '<p>Alternate</p>', 'slug' => 'alternate-root', 'status' => 'published', 'template' => null],
+            ['id' => 'root', 'title' => 'Root', 'content' => '<p>Root</p>', 'slug' => 'root', 'status' => 'publish', 'template' => null],
+            ['id' => 'middle', 'title' => 'Middle', 'content' => '<p>Middle</p>', 'slug' => 'middle', 'status' => 'publish', 'parent' => 'root', 'template' => 'templates/landing.php'],
+            ['id' => 'leaf', 'title' => 'Leaf', 'content' => '<p>Leaf</p>', 'slug' => 'leaf', 'status' => 'publish', 'parent' => 'middle', 'template' => 'templates/landing.php'],
+            ['id' => 'alternate-root', 'title' => 'Alternate root', 'content' => '<p>Alternate</p>', 'slug' => 'alternate-root', 'status' => 'publish', 'template' => null],
         ];
 
         $created = $this->synchronize($pages);
@@ -177,7 +177,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
     public function testRejectsPageDeclarationWithoutExplicitNullableTemplateField(): void
     {
         $response = $this->synchronizeDeclaration([
-            'format_version' => 1,
+            'format_version' => 2,
             'project_id' => self::PROJECT_ID,
             'blog_id' => get_current_blog_id(),
             'pages' => [[
@@ -185,7 +185,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                 'title' => 'Page',
                 'content' => '<p>Page</p>',
                 'slug' => 'page',
-                'status' => 'published',
+                'status' => 'publish',
             ]],
             'media' => [],
         ]);
@@ -230,7 +230,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                     'home-page' => [
                         'content_object' => 'home-content',
                         'slug' => 'home',
-                        'status' => 'published',
+                        'status' => 'publish',
                     ],
                     'child-page' => [
                         'content_object' => 'child-content',
@@ -291,7 +291,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Managed page',
             'content' => '<p>Managed</p>',
             'slug' => 'managed-page',
-            'status' => 'published',
+            'status' => 'publish',
         ]]);
         self::assertSame(200, $created->get_status());
 
@@ -317,7 +317,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Stale page',
             'content' => '<p>Stale</p>',
             'slug' => 'stale-page',
-            'status' => 'published',
+            'status' => 'publish',
         ]]);
         self::assertSame(200, $stale->get_status());
         $staleId = $this->managedPageId('stale-page');
@@ -332,7 +332,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                 'title' => 'New page',
                 'content' => '<p>New</p>',
                 'slug' => 'new-page',
-                'status' => 'published',
+                'status' => 'publish',
             ]]);
         } finally {
             remove_filter('add_post_metadata', $rejectProjectOwnership, 10);
@@ -353,7 +353,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'New page',
             'content' => '<p>New</p>',
             'slug' => 'new-page',
-            'status' => 'published',
+            'status' => 'publish',
         ]]);
         self::assertSame(200, $retried->get_status());
         $newId = $this->managedPageId('new-page');
@@ -369,7 +369,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Stale template page',
             'content' => '<p>Stale</p>',
             'slug' => 'stale-template-page',
-            'status' => 'published',
+            'status' => 'publish',
         ]]);
         $staleId = $this->managedPageId('stale-template-page');
 
@@ -383,7 +383,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                 'title' => 'Template page',
                 'content' => '<p>Template</p>',
                 'slug' => 'template-page',
-                'status' => 'published',
+                'status' => 'publish',
                 'template' => 'templates/landing.php',
             ]]);
         } finally {
@@ -402,7 +402,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Template page',
             'content' => '<p>Template</p>',
             'slug' => 'template-page',
-            'status' => 'published',
+            'status' => 'publish',
             'template' => 'templates/landing.php',
         ]]);
         self::assertSame(200, $retried->get_status(), $this->formatSyncFailure($retried));
@@ -418,7 +418,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Delete retry page',
             'content' => '<p>Delete me</p>',
             'slug' => 'delete-retry-page',
-            'status' => 'published',
+            'status' => 'publish',
         ]]);
         $pageId = $this->managedPageId('delete-retry-page');
         self::assertGreaterThan(0, $pageId);
@@ -448,7 +448,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Stale page',
             'content' => '<p>Stale</p>',
             'slug' => 'stale-page',
-            'status' => 'published',
+            'status' => 'publish',
         ]]);
         $stalePageId = $this->managedPageId('stale-page');
         self::assertGreaterThan(0, $stalePageId);
@@ -458,7 +458,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
             'title' => 'Child page',
             'content' => '<p>Child</p>',
             'slug' => 'child',
-            'status' => 'published',
+            'status' => 'publish',
             'parent' => 'parent',
         ]]);
 
@@ -474,14 +474,14 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
                 'title' => 'Parent page',
                 'content' => '<p>Parent</p>',
                 'slug' => 'parent',
-                'status' => 'published',
+                'status' => 'publish',
             ],
             [
                 'id' => 'child',
                 'title' => 'Child page',
                 'content' => '<p>Child</p>',
                 'slug' => 'child',
-                'status' => 'published',
+                'status' => 'publish',
                 'parent' => 'parent',
             ],
         ]);
@@ -497,6 +497,61 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
         self::assertSame($parentId, (int) get_post_field('post_parent', $childId));
     }
 
+
+    public function testPersistsSupportedNativeWordPressPageStatusesWithoutTranslation(): void
+    {
+        foreach (['publish', 'draft', 'pending', 'private'] as $status) {
+            $identity = 'status-' . $status;
+            $response = $this->synchronize([[
+                'id' => $identity,
+                'title' => 'Status test',
+                'content' => '<p>Status test</p>',
+                'slug' => $identity,
+                'status' => $status,
+            ]]);
+
+            self::assertSame(200, $response->get_status(), $this->formatSyncFailure($response));
+            self::assertSame($status, get_post_status($this->managedPageId($identity)));
+        }
+    }
+
+    public function testRejectsLegacyAbstractPageStatus(): void
+    {
+        $response = $this->synchronizeDeclaration([
+            'format_version' => 2,
+            'project_id' => self::PROJECT_ID,
+            'blog_id' => get_current_blog_id(),
+            'pages' => [[
+                'id' => 'legacy-status',
+                'title' => 'Legacy status',
+                'content' => '<p>Legacy</p>',
+                'slug' => 'legacy-status',
+                'status' => 'published',
+                'template' => null,
+            ]],
+            'media' => [],
+        ]);
+
+        self::assertSame(422, $response->get_status());
+        self::assertSame('templix_invalid_page', $response->get_data()['code']);
+        self::assertSame(0, $this->managedPageId('legacy-status'));
+    }
+
+
+    public function testRejectsLegacyDeclarationFormatVersion(): void
+    {
+        $response = $this->synchronizeDeclaration([
+            'format_version' => 1,
+            'project_id' => self::PROJECT_ID,
+            'blog_id' => get_current_blog_id(),
+            'pages' => [],
+            'media' => [],
+        ]);
+
+        self::assertSame(422, $response->get_status());
+        self::assertSame('templix_contract_version', $response->get_data()['code']);
+    }
+
     private function formatSyncFailure(WP_REST_Response $response): string
     {
         return wp_json_encode($response->get_data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
@@ -506,7 +561,7 @@ final class DevelopmentContentSyncPagesTest extends WP_UnitTestCase
     private function synchronize(array $pages): WP_REST_Response
     {
         return $this->synchronizeDeclaration([
-            'format_version' => 1,
+            'format_version' => 2,
             'project_id' => self::PROJECT_ID,
             'blog_id' => get_current_blog_id(),
             'pages' => array_map(static fn (array $page): array => $page + ['template' => null], $pages),

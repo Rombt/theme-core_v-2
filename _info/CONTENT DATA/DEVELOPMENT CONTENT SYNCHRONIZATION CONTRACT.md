@@ -41,17 +41,17 @@ Authentication is delegated to WordPress REST authentication. For local developm
 - Authorization failures must not create, update, replace or delete Pages or Attachments.
 - The permission integration tests create managed Pages with an explicit `post_name` matching their stable test identity. This keeps the fixture deterministic and ensures assertions about unchanged slugs test authorization behavior rather than WordPress slug generation.
 
-## Declaration v1
+## Declaration v2
 
 The JSON envelope contains:
 
-- `format_version`: integer `1`;
+- `format_version`: integer `2`;
 - `project_id`: stable project identity;
 - `blog_id`: target site ID (positive integer);
 - `pages`: complete list of pages managed by this project;
 - `media`: complete list of media attachments managed by this project.
 
-Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and required nullable `template`. `template` must always be present: a relative custom Page Template file path assigns the template; explicit `null` means no custom template and clears any previously assigned `_wp_page_template`. Omitting `template` is invalid. The exporter emits `null` when no explicit Page Template mapping exists. Status values are `published`, `draft` and `unpublished`; the adapter maps `published` to `publish` and the other values to `draft`.
+Page fields: `id`, `title`, `content`, `slug`, `status`, optional `parent` stable page identity and required nullable `template`. `template` must always be present: a relative custom Page Template file path assigns the template; explicit `null` means no custom template and clears any previously assigned `_wp_page_template`. Omitting `template` is invalid. The exporter emits `null` when no explicit Page Template mapping exists. Page statuses now use the built-in WordPress identifiers directly: `publish`, `future`, `draft`, `pending` and `private`. Theme Core validates these values, Templix validates the same allowlist, and the WordPress adapter writes the value unchanged to `post_status`; no status mapping is performed. Legacy abstract values (`published`, `unpublished`) are rejected. Internal WordPress statuses (`trash`, `auto-draft`, `inherit`) and custom post statuses are not accepted. The declaration does not include a scheduled publication date, so `future` is not sufficient by itself to configure a complete scheduled publication.
 
 Media fields: `id`, `file_name`, `mime_type`, `content_base64`, optional `title`, `alt`, `caption`, `description`.
 
@@ -91,7 +91,7 @@ The response distinguishes complete, partial and failed outcomes. Templix must t
 
 Page `parent` values are stable Provisioning Page IDs, never native WordPress IDs. The adapter resolves all declared pages first, then applies parent assignments using resolved native IDs. This supports multi-level hierarchies and parent changes on subsequent synchronizations. An omitted `parent` means a top-level page and is reconciled to `post_parent = 0`.
 
-The `template` field is required and nullable in Declaration v1. A non-null value is the explicit theme-relative Page Template file path; `null` clears the custom template assignment. A missing field is a contract validation error, not an alias for `null`. The exporter emits the field for every page.
+The `template` field is required and nullable in Declaration v2. A non-null value is the explicit theme-relative Page Template file path; `null` clears the custom template assignment. A missing field is a contract validation error, not an alias for `null`. The exporter emits the field for every page.
 
 The current `TemplatesConfiguration` models template-to-composition relationships; the explicit `page_template.file` value is supplied by the Composition configuration. `DevelopmentSyncDeclarationProvider` validates each non-null file against the generated theme directory, not the Theme Configuration Package source directory. The generated directory is resolved using the same `paths.output` + `<package-id>-<architecture>` convention as `WriteThemeArtifactsStage`. This matters because `page_template.file` is a destination path for a generated WordPress theme artifact; it is not an expected source file under `resources/`. The path must be relative, use forward slashes, contain no empty, `.` or `..` segments, and have a `.php` extension. The target must exist as a regular file inside the generated theme directory. Absolute paths, backslash separators, directory targets, missing files and symbolic links in any path segment are rejected. A null template mapping remains valid and skips filesystem validation.
 
@@ -174,7 +174,7 @@ The declaration DTO, Page/Media exporter, application provider, CLI entry point,
 
 ## Media payload limits and validation
 
-Declaration v1 supports JPEG, PNG, GIF and WebP Media. Each file is limited to 5 MiB and the aggregate decoded Media payload is limited to 10 MiB. The exporter rejects empty or oversized files, verifies the detected MIME type, and confirms that the byte count remains stable while reading. The declaration DTO requires canonical non-empty Base64, safe file names and an extension that matches the declared MIME type. The WordPress adapter independently repeats these checks at the REST boundary and verifies the MIME type from the decoded bytes rather than trusting the client declaration.
+Declaration v2 supports JPEG, PNG, GIF and WebP Media. Each file is limited to 5 MiB and the aggregate decoded Media payload is limited to 10 MiB. The exporter rejects empty or oversized files, verifies the detected MIME type, and confirms that the byte count remains stable while reading. The declaration DTO requires canonical non-empty Base64, safe file names and an extension that matches the declared MIME type. The WordPress adapter independently repeats these checks at the REST boundary and verifies the MIME type from the decoded bytes rather than trusting the client declaration.
 
 MediaResourceResolver resolves every path segment and rejects symbolic links and paths outside the package root. Unit tests cover traversal and symbolic link escape attempts (the latter is skipped only on platforms that cannot create symbolic links).
 
@@ -199,3 +199,8 @@ vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
 ```
 
 The image replacement fixtures require the PHP GD extension. The suite covers managed Media creation, failed-create staged-file cleanup and retry, unchanged repeat/skip, PNG-to-JPEG replacement, metadata-only updates, stale deletion, rollback after metadata-generation and metadata-write failures, retry after failed stale deletion, and preservation of unmanaged attachments. Page tests cover ownership metadata write failure, Page Template write failure, retry after failed stale deletion, and retry after a missing parent. Page tests also cover three-level hierarchy, parent changes on repeat synchronization, template assignment/change/reset, and rejection of a missing `template` field. The suite also contains a Multisite site-isolation test, but Multisite is not a completion requirement for the current Stage 9 scope.
+
+
+## Status contract migration
+
+Declaration format version 2 is intentionally incompatible with version 1 because Page status semantics changed. Theme Core v2, Templix and the WordPress adapter must be upgraded together. Existing Provisioning definitions using `published` or `unpublished` must be changed to native WordPress values (`publish` or an appropriate supported status). Version 1 declarations are rejected rather than silently translated. This makes the WordPress dependency explicit: Provisioning Page statuses are platform-specific, not CMS-neutral.

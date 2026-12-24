@@ -71,7 +71,7 @@ final class DevelopmentSyncDeclarationExporterTest extends TestCase
                 'home-page' => [
                     'content_object' => 'home',
                     'slug' => 'home',
-                    'status' => 'published',
+                    'status' => 'publish',
                 ],
                 'about-page' => [
                     'content_object' => 'about',

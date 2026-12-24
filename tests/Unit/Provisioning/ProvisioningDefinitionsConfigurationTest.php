@@ -20,7 +20,7 @@ final class ProvisioningDefinitionsConfigurationTest extends TestCase
                 'home' => [
                     'content_object' => 'home',
                     'slug' => 'home',
-                    'status' => 'published',
+                    'status' => 'publish',
                 ],
             ],
         ]);
@@ -40,7 +40,7 @@ final class ProvisioningDefinitionsConfigurationTest extends TestCase
                 'home' => [
                     'content_object' => 'home',
                     'slug' => 'home',
-                    'status' => 'published',
+                    'status' => 'publish',
                 ],
             ],
         ]);
@@ -65,4 +65,47 @@ final class ProvisioningDefinitionsConfigurationTest extends TestCase
 
         self::assertNull($configuration->frontPage());
     }
+
+    public function testAcceptsBuiltInWordPressPageStatuses(): void
+    {
+        $validatedStatuses = [];
+        foreach (['publish', 'future', 'draft', 'pending', 'private'] as $status) {
+            $configuration = ProvisioningDefinitionsConfiguration::fromArray([
+                'pages' => [
+                    'page' => [
+                        'content_object' => 'page-content',
+                        'slug' => 'page',
+                        'status' => $status,
+                    ],
+                ],
+            ]);
+
+            (new ProvisioningDefinitionsValidator())->validate(
+                new ConfigurationDomain(new DomainId('provisioning-definitions'), $configuration),
+            );
+            $validatedStatuses[] = $status;
+        }
+
+        self::assertSame(['publish', 'future', 'draft', 'pending', 'private'], $validatedStatuses);
+    }
+
+    public function testRejectsLegacyAbstractPageStatuses(): void
+    {
+        $configuration = ProvisioningDefinitionsConfiguration::fromArray([
+            'pages' => [
+                'about' => [
+                    'content_object' => 'about',
+                    'slug' => 'about',
+                    'status' => 'published',
+                ],
+            ],
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new ProvisioningDefinitionsValidator())->validate(
+            new ConfigurationDomain(new DomainId('provisioning-definitions'), $configuration),
+        );
+    }
+
+
 }

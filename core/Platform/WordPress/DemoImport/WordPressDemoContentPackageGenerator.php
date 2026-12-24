@@ -13,6 +13,7 @@ use Rombt\ThemeCore\ContentData\Objects\MediaResourceResolver;
 use Rombt\ThemeCore\ContentData\ThemeIR\ContentPlatformMappingsThemeConcept;
 use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\Provisioning\Configuration\ProvisioningConfigurationPackage;
+use Rombt\ThemeCore\Provisioning\Configuration\WordPressPageStatus;
 use Rombt\ThemeCore\Resources\AssetResourcePathResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Assets\AssetIr;
 use Rombt\ThemeCore\ThemeIR\ThemeIR;
@@ -151,11 +152,8 @@ final readonly class WordPressDemoContentPackageGenerator
                 throw new RuntimeException(sprintf('WordPress Page template mapping for Content Object "%s" is missing.', $objectId));
             }
 
-            $status = match ($definition['status']) {
-                'published' => 'publish',
-                'draft', 'unpublished' => 'draft',
-                default => throw new RuntimeException(sprintf('Unsupported Provisioning status "%s" for WordPress.', $definition['status'])),
-            };
+            $status = WordPressPageStatus::tryFrom($definition['status'])?->value
+                ?? throw new RuntimeException(sprintf('Unsupported WordPress Page status "%s".', $definition['status']));
 
             $pages[] = [
                 'id' => 1001 + $position,

@@ -12,12 +12,12 @@ return [
         'home' => [
             'content_object' => 'home',
             'slug' => 'home',
-            'status' => 'published',
+            'status' => 'publish',
         ],
         'about' => [
             'content_object' => 'about',
             'slug' => 'about',
-            'status' => 'published',
+            'status' => 'publish',
         ],
     ],
 ];

@@ -91,7 +91,7 @@ final class WordPressDemoContentPackageGeneratorTest extends TestCase
                 'home' => [
                     'content_object' => 'home',
                     'slug' => 'home',
-                    'status' => 'published',
+                    'status' => 'publish',
                 ],
             ],
         ]);

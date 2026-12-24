@@ -44,7 +44,7 @@ final readonly class ProvisioningDefinitionsValidator implements DomainValidator
                 throw new InvalidArgumentException(sprintf('Provisioning page "%s" has an invalid slug.', $pageId));
             }
 
-            if (!in_array($definition['status'], ['published', 'draft', 'unpublished'], true)) {
+            if (WordPressPageStatus::tryFrom($definition['status']) === null) {
                 throw new InvalidArgumentException(sprintf('Provisioning page "%s" has an unsupported status.', $pageId));
             }
         }

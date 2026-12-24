@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace Rombt\ThemeCore\Provisioning\DevelopmentSync;
 
 use InvalidArgumentException;
+use Rombt\ThemeCore\Provisioning\Configuration\WordPressPageStatus;
 use JsonException;
 
 /**
- * Versioned, CMS-neutral transport declaration for development content sync.
- *
- * WordPress-specific identifiers and native fields deliberately do not belong
- * in Content Data. The WordPress adapter interprets this transport contract.
+ * Versioned transport declaration for WordPress development content sync.
+ * Page status values use the built-in WordPress post-status identifiers.
  */
 final readonly class DevelopmentSyncDeclaration
 {
-    public const FORMAT_VERSION = 1;
+    public const FORMAT_VERSION = 2;
     public const MAX_MEDIA_FILE_BYTES = 5 * 1024 * 1024;
     public const MAX_TOTAL_MEDIA_BYTES = 10 * 1024 * 1024;
 
@@ -43,7 +42,7 @@ final readonly class DevelopmentSyncDeclaration
     public static function fromArray(array $data): self
     {
         if (($data['format_version'] ?? null) !== self::FORMAT_VERSION) {
-            throw new InvalidArgumentException('Development Sync requires format_version = 1.');
+            throw new InvalidArgumentException('Development Sync requires format_version = 2.');
         }
 
         $projectId = $data['project_id'] ?? null;
@@ -117,7 +116,7 @@ final readonly class DevelopmentSyncDeclaration
             }
 
             self::validateIdentity($page['id'], sprintf('pages[%d].id', $index), $identities);
-            if ($page['slug'] === '' || !in_array($page['status'], ['published', 'draft', 'unpublished'], true)) {
+            if ($page['slug'] === '' || WordPressPageStatus::tryFrom($page['status']) === null) {
                 throw new InvalidArgumentException(sprintf('pages[%d] has an invalid slug or status.', $index));
             }
             if (array_key_exists('parent', $page) && $page['parent'] !== null && !is_string($page['parent'])) {

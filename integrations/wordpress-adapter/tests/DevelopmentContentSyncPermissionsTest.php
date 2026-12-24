@@ -28,7 +28,7 @@ final class DevelopmentContentSyncPermissionsTest extends WP_UnitTestCase
                 'title' => 'Unauthorized replacement',
                 'content' => '<p>Changed</p>',
                 'slug' => 'changed',
-                'status' => 'published',
+                'status' => 'publish',
                 'template' => null,
             ],
             [
@@ -36,7 +36,7 @@ final class DevelopmentContentSyncPermissionsTest extends WP_UnitTestCase
                 'title' => 'Must not be created',
                 'content' => '<p>Must not be created</p>',
                 'slug' => 'new-page',
-                'status' => 'published',
+                'status' => 'publish',
                 'template' => null,
             ],
         ]);
@@ -72,7 +72,7 @@ final class DevelopmentContentSyncPermissionsTest extends WP_UnitTestCase
         $request = new WP_REST_Request('POST', '/templix-sync/v1/synchronize');
         $request->set_header('content-type', 'application/json');
         $request->set_body(wp_json_encode([
-            'format_version' => 1,
+            'format_version' => 2,
             'project_id' => self::PROJECT_ID,
             'blog_id' => get_current_blog_id(),
             'pages' => $pages,
