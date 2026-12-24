@@ -8,6 +8,7 @@ use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Configuration\Contracts\ConfigurationInterface;
 use Rombt\ThemeCore\Configuration\ConfigurationPackageSources;
+use Rombt\ThemeCore\Configuration\Exception\PackageSourceException;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationDomainRegistryFactory;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationIntegrityValidator;
 use Rombt\ThemeCore\ContentData\Configuration\ContentConfigurationPackageDiscovery;
@@ -111,6 +112,10 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
             $context->session()->setResource(SessionKeys::CONTENT_CONFIGURATION_PACKAGE, $contentPackage);
             return new StageResult(success: true);
         } catch (Throwable $exception) {
+            if ($exception instanceof PackageSourceException) {
+                $failureCategory = 'test_environment';
+            }
+
             if ($app->hasContext()) {
                 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
                 if ($diagnostics instanceof DiagnosticsService) {
