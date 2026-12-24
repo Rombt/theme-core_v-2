@@ -28,6 +28,10 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
 {
     public function execute(ExecutionContext $context, Application $app): StageResult
     {
+        $failureCategory = 'core';
+        $packagesPath = null;
+        $provisioningPackageId = null;
+
         try {
             $themePackage = $context->session()->package();
             $demoConfiguration = $themePackage->configuration()['demo_import'] ?? null;
@@ -69,7 +73,9 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                 throw new RuntimeException('Application configuration is unavailable.');
             }
 
-            $packagesPath = ConfigurationPackageSources::from($configuration)->provisioningPackagesPath();
+            $sources = ConfigurationPackageSources::from($configuration);
+            $failureCategory = $sources->isTesting() ? 'test_environment' : 'core';
+            $packagesPath = $sources->provisioningPackagesPath();
 
             if (defined('THEME_CORE_TESTING') && THEME_CORE_TESTING === true) {
                 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
@@ -86,6 +92,7 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                 throw new RuntimeException('Configuration field [provisioning.packages_path] is required when demo_import is configured.');
             }
 
+            $failureCategory = 'package';
             $matches = [];
             foreach ((new ProvisioningConfigurationPackageDiscovery())->discover($packagesPath) as $candidate) {
                 if ($candidate->id()->value() === $provisioningPackageId) {
@@ -100,6 +107,7 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                 ));
             }
 
+            $failureCategory = 'package';
             $loader = new ProvisioningConfigurationPackageLoader(
                 (new ProvisioningConfigurationDomainRegistryFactory())->create(),
             );
@@ -108,6 +116,25 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
 
             return new StageResult(success: true);
         } catch (Throwable $exception) {
+            if ($app->hasContext()) {
+                $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
+                if ($diagnostics instanceof DiagnosticsService) {
+                    $diagnostics->create(
+                        DiagnosticLevel::ERROR,
+                        $exception->getMessage(),
+                        new DiagnosticContext(['stage' => 'provisioning_package_loading']),
+                        [
+                            'category' => $failureCategory,
+                            'package_type' => 'provisioning',
+                            'package_id' => $provisioningPackageId,
+                            'source_path' => $packagesPath,
+                            'exception' => $exception::class,
+                            'previous_exception' => $exception->getPrevious()?->getMessage(),
+                        ],
+                    );
+                }
+            }
+
             return new StageResult(success: false, error: $exception);
         }
     }
