@@ -70,6 +70,7 @@ final readonly class LoadProvisioningConfigurationPackageStage implements StageI
                 throw new RuntimeException('Content Configuration Package must be loaded before the Provisioning Configuration Package.');
             }
 
+            $failureCategory = 'core';
             $configuration = $app->getContext()->get(\Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys::CONFIGURATION);
             if (!$configuration instanceof ConfigurationInterface) {
                 throw new RuntimeException('Application configuration is unavailable.');
