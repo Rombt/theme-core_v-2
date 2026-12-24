@@ -80,6 +80,7 @@ theme-core_v-2/
 +-- composer.json
 +-- composer.lock
 +-- phpunit.xml
++-- phpunit.integration.xml
 +-- phpstan.neon
 +-- deptrac.yaml
 +-- .phpcs.xml
@@ -243,7 +244,11 @@ Temforge отвечает за подготовку frontend-ресурсов. T
         PHP dependencies, autoload и Composer scripts.
 
     phpunit.xml
-        Конфигурация PHPUnit.
+        Изолированный PHPUnit suite на тестовых фикстурах.
+
+    phpunit.integration.xml
+        Integration и EndToEnd suites с независимо настраиваемыми
+        реальными источниками Theme, Content и Provisioning.
 
     phpstan.neon
         Конфигурация статического анализа PHPStan.
