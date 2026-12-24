@@ -34,6 +34,7 @@ final readonly class LoadContentConfigurationPackageStage implements StageInterf
 
         try {
             $themePackage = $context->session()->package();
+            $failureCategory = 'package';
             $assignmentId = new DomainId('page-composition-assignments');
             if (!$themePackage->domains()->has($assignmentId)) {
                 return new StageResult(success: true);
