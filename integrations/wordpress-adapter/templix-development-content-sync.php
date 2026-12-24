@@ -519,16 +519,30 @@ final class DevelopmentContentSync
 
             $metadata = wp_generate_attachment_metadata($attachmentId, $newPath);
             if (!is_array($metadata) || $metadata === []) {
-                wp_delete_attachment($attachmentId, true);
-                self::deleteStagedMediaFiles($newPath, $metadata);
-                return ['status' => 'failed', 'message' => 'WordPress could not generate attachment metadata.'];
+                $deleted = wp_delete_attachment($attachmentId, true);
+                $remainingFiles = self::deleteStagedMediaFiles($newPath, $metadata);
+                $message = 'WordPress could not generate attachment metadata.';
+                if ($deleted === false) {
+                    $message .= ' WordPress could not remove the incomplete attachment record.';
+                }
+                if ($remainingFiles !== []) {
+                    $message .= ' Staged-file cleanup was incomplete; remaining files: ' . implode(', ', $remainingFiles) . '.';
+                }
+                return ['status' => 'failed', 'message' => $message, 'attachment_id' => $attachmentId];
             }
             wp_update_attachment_metadata($attachmentId, $metadata);
             $savedMetadata = wp_get_attachment_metadata($attachmentId);
             if (!is_array($savedMetadata) || $savedMetadata !== $metadata || !self::updateMediaMetadata($attachmentId, $media)) {
-                wp_delete_attachment($attachmentId, true);
-                self::deleteStagedMediaFiles($newPath, $metadata);
-                return ['status' => 'failed', 'message' => 'The new attachment metadata could not be persisted and verified.'];
+                $deleted = wp_delete_attachment($attachmentId, true);
+                $remainingFiles = self::deleteStagedMediaFiles($newPath, $metadata);
+                $message = 'The new attachment metadata could not be persisted and verified.';
+                if ($deleted === false) {
+                    $message .= ' WordPress could not remove the incomplete attachment record.';
+                }
+                if ($remainingFiles !== []) {
+                    $message .= ' Staged-file cleanup was incomplete; remaining files: ' . implode(', ', $remainingFiles) . '.';
+                }
+                return ['status' => 'failed', 'message' => $message, 'attachment_id' => $attachmentId];
             }
 
             update_post_meta($attachmentId, self::IDENTITY_META, $identity);
@@ -542,14 +556,23 @@ final class DevelopmentContentSync
                 || get_post_meta($attachmentId, self::FILE_NAME_META, true) !== $media['file_name']
                 || get_post_meta($attachmentId, self::HASH_META, true) !== $managedHash
             ) {
-                wp_delete_attachment($attachmentId, true);
-                return ['status' => 'failed', 'message' => 'Unable to persist managed attachment ownership metadata.'];
+                $deleted = wp_delete_attachment($attachmentId, true);
+                $remainingFiles = self::deleteStagedMediaFiles($newPath, $metadata);
+                $message = 'Unable to persist managed attachment ownership metadata.';
+                if ($deleted === false) {
+                    $message .= ' WordPress could not remove the incomplete attachment record.';
+                }
+                if ($remainingFiles !== []) {
+                    $message .= ' Staged-file cleanup was incomplete; remaining files: ' . implode(', ', $remainingFiles) . '.';
+                }
+                return ['status' => 'failed', 'message' => $message, 'attachment_id' => $attachmentId];
             }
 
             return ['status' => 'success', 'attachment_id' => $attachmentId, 'url' => wp_get_attachment_url($attachmentId)];
         }
 
         $oldPath = is_string($existingPath) ? $existingPath : '';
+        $oldFileHash = $oldPath !== '' && is_file($oldPath) ? hash_file('sha256', $oldPath) : null;
         $oldMetadata = wp_get_attachment_metadata($attachmentId);
         $oldPost = get_post($attachmentId);
         $oldAlt = (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true);
@@ -593,18 +616,23 @@ final class DevelopmentContentSync
             $restored = self::restoreAttachmentState(
                 $attachmentId,
                 $oldPath,
+                $oldFileHash,
                 $oldPost,
                 $oldMetadata,
                 $oldAlt,
                 $oldFileName,
                 $oldManagedHash,
             );
-            self::deleteStagedMediaFiles($newPath, $newMetadata);
+            $remainingFiles = self::deleteStagedMediaFiles($newPath, $newMetadata);
+            $message = $restored
+                ? 'Attachment replacement failed; the previous attachment state was restored and verified.'
+                : 'Attachment replacement failed and rollback could not be fully restored or verified.';
+            if ($remainingFiles !== []) {
+                $message .= ' Staged-file cleanup was incomplete; remaining files: ' . implode(', ', $remainingFiles) . '.';
+            }
             return [
                 'status' => 'failed',
-                'message' => $restored
-                    ? 'Attachment replacement failed; the previous attachment state was restored and verified.'
-                    : 'Attachment replacement failed and rollback could not be fully restored or verified.',
+                'message' => $message,
                 'attachment_id' => $attachmentId,
             ];
         }
@@ -656,6 +684,7 @@ final class DevelopmentContentSync
     private static function restoreAttachmentState(
         int $attachmentId,
         string $oldPath,
+        ?string $oldFileHash,
         \WP_Post $oldPost,
         array|false $oldMetadata,
         string $oldAlt,
@@ -697,6 +726,7 @@ final class DevelopmentContentSync
             && $savedPost->post_excerpt === $oldPost->post_excerpt
             && $savedPost->post_content === $oldPost->post_content
             && ($oldPath === '' ? !$savedPath : $savedPath === $oldPath)
+            && ($oldPath === '' || ($oldFileHash !== null && is_file($oldPath) && hash_file('sha256', $oldPath) === $oldFileHash))
             && wp_get_attachment_metadata($attachmentId) === $oldMetadata
             && (string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true) === $oldAlt
             && get_post_meta($attachmentId, self::FILE_NAME_META, true) === ($oldFileName === false || $oldFileName === null ? '' : $oldFileName)
@@ -742,47 +772,58 @@ final class DevelopmentContentSync
      *
      * @param array<string,mixed>|false|null $metadata
      */
-    private static function deleteStagedMediaFiles(string $path, array|false|null $metadata = null): void
+    private static function deleteStagedMediaFiles(string $path, array|false|null $metadata = null): array
     {
-        if (is_file($path)) {
-            wp_delete_file($path);
+        $directory = realpath(dirname($path));
+        if ($directory === false || !is_dir($directory)) {
+            return [$path];
         }
+
+        $baseName = pathinfo($path, PATHINFO_FILENAME);
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        $candidates = [$path];
 
         foreach (['file', 'original_image'] as $metadataFileKey) {
             $metadataFile = $metadata[$metadataFileKey] ?? null;
-            if (is_string($metadataFile) && basename($metadataFile) !== basename($path)) {
-                $metadataPath = dirname($path) . DIRECTORY_SEPARATOR . basename($metadataFile);
-                if (is_file($metadataPath)) {
-                    wp_delete_file($metadataPath);
-                }
+            if (is_string($metadataFile) && $metadataFile !== '') {
+                $candidates[] = $directory . DIRECTORY_SEPARATOR . basename($metadataFile);
             }
         }
 
         if (is_array($metadata['sizes'] ?? null)) {
             foreach ($metadata['sizes'] as $size) {
-                if (is_string($size['file'] ?? null)) {
-                    $sizePath = dirname($path) . DIRECTORY_SEPARATOR . $size['file'];
-                    if (is_file($sizePath)) {
-                        wp_delete_file($sizePath);
-                    }
+                if (is_string($size['file'] ?? null) && $size['file'] !== '') {
+                    $candidates[] = $directory . DIRECTORY_SEPARATOR . basename($size['file']);
                 }
             }
         }
 
-        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        // Only discover derivatives belonging to this unique staged upload.
         if ($extension !== '') {
-            $baseName = pathinfo($path, PATHINFO_FILENAME);
-            $pattern = dirname($path) . DIRECTORY_SEPARATOR . $baseName . '-*.' . $extension;
-            $generatedNamePattern = '/^' . preg_quote($baseName, '/') . '-[0-9]+x[0-9]+\\.' . preg_quote($extension, '/') . '$/i';
+            $pattern = $directory . DIRECTORY_SEPARATOR . $baseName . '-*.' . $extension;
+            $generatedNamePattern = '/^' . preg_quote($baseName, '/') . '-(?:[0-9]+x[0-9]+|scaled)\\.' . preg_quote($extension, '/') . '$/i';
             foreach (glob($pattern) ?: [] as $generatedPath) {
-                $generatedName = basename($generatedPath);
-                $isDimension = preg_match($generatedNamePattern, $generatedName) === 1;
-                $isScaled = $generatedName === $baseName . '-scaled.' . $extension;
-                if (is_file($generatedPath) && ($isDimension || $isScaled)) {
-                    wp_delete_file($generatedPath);
+                if (preg_match($generatedNamePattern, basename($generatedPath)) === 1) {
+                    $candidates[] = $generatedPath;
                 }
             }
         }
+
+        $candidates = array_values(array_unique($candidates));
+        foreach ($candidates as $candidate) {
+            if (realpath(dirname($candidate)) !== $directory || is_link($candidate) || !is_file($candidate)) {
+                continue;
+            }
+
+            wp_delete_file($candidate);
+            if (is_file($candidate)) {
+                // The staged file belongs to this operation. wp_delete_file()
+                // has no result value, so verify and make one fallback attempt.
+                @unlink($candidate);
+            }
+        }
+
+        return array_values(array_filter($candidates, static fn (string $candidate): bool => is_file($candidate)));
     }
 
     /** @param array<string,mixed> $media */
