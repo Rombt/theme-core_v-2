@@ -48,8 +48,8 @@ Do not ignore composer.lock in .gitignore.
 ==================================================
 
 The WordPress Adapter integration tests use an external
-wordpress-develop checkout. It is test infrastructure and is
-not part of the Theme Core v2 source tree.
+wordpress-develop checkout. It is test infrastructure and
+is not part of the Theme Core v2 source tree.
 
 Required local setup:
     - A wordpress-develop checkout
@@ -105,3 +105,31 @@ single-site mode; it does not validate multisite isolation.
 Treat multisite validation as outstanding until the adapter suite
 has been executed in a Multisite test installation and that test
 passes.
+
+==================================================
+5. THEME CORE CONFIGURATION PACKAGE SOURCES IN TESTS
+==================================================
+
+Theme Core v2 package-source selection for tests is specified in:
+
+    TEST CONFIGURATION PACKAGE SOURCES.txt
+
+The agreed design separates two test purposes:
+
+    - Isolated tests use valid test fixture packages by default.
+      They verify Theme Core v2 under controlled conditions.
+
+    - Integration tests may use real Theme, Content and
+      Provisioning packages when their paths are explicitly
+      supplied in the Theme Core v2 test configuration.
+
+The source is selected independently for each package type.
+An omitted path means the corresponding fixture is used.
+An explicitly configured path must be used as-is; an invalid
+path or invalid package must fail the test and must not trigger
+a silent fallback to a fixture. Mixed real/fixture combinations
+are supported.
+
+This is an accepted architecture decision, not a description
+of functionality already implemented in the current code.
+Implementation and dedicated test coverage remain outstanding.
