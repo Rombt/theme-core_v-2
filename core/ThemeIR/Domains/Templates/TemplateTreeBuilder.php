@@ -28,6 +28,7 @@ final readonly class TemplateTreeBuilder
                 $this->buildComposition(
                     $composition,
                     [$composition->id()],
+                    [$composition->id()],
                 ),
             ],
         );
@@ -35,16 +36,18 @@ final readonly class TemplateTreeBuilder
 
     /**
      * @param array<int, string> $compositionStack
+     * @param list<string> $instancePath
      * @return list<TemplateNode>
      */
     private function buildNodes(
         CompositionNodeCollection $nodes,
         array $compositionStack,
+        array $instancePath,
     ): array {
         $result = [];
 
         foreach ($nodes as $node) {
-            $result[] = $this->buildNode($node, $compositionStack);
+            $result[] = $this->buildNode($node, $compositionStack, $instancePath);
         }
 
         return $result;
@@ -52,19 +55,22 @@ final readonly class TemplateTreeBuilder
 
     /**
      * @param array<int, string> $compositionStack
+     * @param list<string> $instancePath
      */
     private function buildNode(
         CompositionNode $compositionNode,
         array $compositionStack,
+        array $instancePath,
     ): TemplateNode {
         if ($compositionNode->nodeId() !== null) {
-            return $this->buildNodeReference($compositionNode);
+            return $this->buildNodeReference($compositionNode, $instancePath);
         }
 
         if ($compositionNode->compositionId() !== null) {
             return $this->buildCompositionReference(
                 $compositionNode,
                 $compositionStack,
+                $instancePath,
             );
         }
 
@@ -76,8 +82,12 @@ final readonly class TemplateTreeBuilder
         );
     }
 
+    /**
+     * @param list<string> $instancePath
+     */
     private function buildNodeReference(
         CompositionNode $compositionNode,
+        array $instancePath,
     ): TemplateNode {
         $node = $this->nodes->find($compositionNode->nodeId());
 
@@ -102,15 +112,18 @@ final readonly class TemplateTreeBuilder
             rendering: $node->rendering(),
             slot: $compositionNode->slot(),
             resourceSkipped: $node->resourceSkipped(),
+            instancePath: [...$instancePath, $compositionNode->id()],
         );
     }
 
     /**
      * @param array<int, string> $compositionStack
+     * @param list<string> $instancePath
      */
     private function buildCompositionReference(
         CompositionNode $compositionNode,
         array $compositionStack,
+        array $instancePath,
     ): TemplateNode {
         $composition = $this->compositions->find(
             $compositionNode->compositionId(),
@@ -138,6 +151,7 @@ final readonly class TemplateTreeBuilder
             $composition->defaultChildren(),
             $compositionNode->overrides(),
         );
+        $nodeInstancePath = [...$instancePath, $compositionNode->id()];
 
         return new TemplateNode(
             id: $compositionNode->id(),
@@ -153,9 +167,12 @@ final readonly class TemplateTreeBuilder
             children: $this->buildNodes(
                 $children,
                 [...$compositionStack, $composition->id()],
+                $nodeInstancePath,
             ),
             resourceSkipped: $composition->resourceSkipped(),
             destination: $composition->destination(),
+            instancePath: $nodeInstancePath,
+            hasInstanceOverrides: !$compositionNode->overrides()->isEmpty(),
         );
     }
 
@@ -241,10 +258,12 @@ final readonly class TemplateTreeBuilder
 
     /**
      * @param array<int, string> $compositionStack
+     * @param list<string> $instancePath
      */
     private function buildComposition(
         Composition $composition,
         array $compositionStack,
+        array $instancePath,
     ): TemplateNode {
         return new TemplateNode(
             id: $composition->id(),
@@ -260,8 +279,10 @@ final readonly class TemplateTreeBuilder
             children: $this->buildNodes(
                 $composition->defaultChildren(),
                 $compositionStack,
+                $instancePath,
             ),
             resourceSkipped: $composition->resourceSkipped(),
+            instancePath: $instancePath,
             destination: $composition->destination(),
         );
     }

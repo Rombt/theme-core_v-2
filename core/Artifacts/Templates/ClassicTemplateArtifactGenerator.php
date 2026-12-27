@@ -62,11 +62,22 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                 continue;
             }
 
-            // A template-part file belongs to its Node or Composition definition,
-            // not to each occurrence of that definition in a TemplateTree.
+            // Shared template-part artifacts belong to definitions. Occurrences
+            // with instance overrides receive separate artifacts below.
             foreach ($concept->templatePartDefinitions() as $definition) {
                 $this->generateTemplatePartDefinitionArtifact(
                     $definition,
+                    $artifacts,
+                );
+
+                $definitionIdentity = new TemplateIdentity(
+                    $definition->compositionId()
+                        ?? $definition->nodeId()
+                        ?? $definition->id(),
+                );
+                $this->generateTemplatePartInstanceArtifacts(
+                    $definition->children(),
+                    $definitionIdentity,
                     $artifacts,
                 );
             }
@@ -118,7 +129,83 @@ final readonly class ClassicTemplateArtifactGenerator implements ArtifactGenerat
                     $artifacts,
                     true,
                 );
+                $this->generateTemplatePartInstanceArtifacts(
+                    $template->tree()->roots(),
+                    $template->identity(),
+                    $artifacts,
+                );
             }
+        }
+    }
+
+    /**
+     * @param list<TemplateNode> $nodes
+     */
+    private function generateTemplatePartInstanceArtifacts(
+        array $nodes,
+        TemplateIdentity $templateIdentity,
+        ArtifactCollectionInterface $artifacts,
+    ): void {
+        foreach ($nodes as $node) {
+            if ($node->rendering()?->value === 'template-part'
+                && $node->hasInstanceOverrides()
+                && $node->resource() !== null
+            ) {
+                $type = $node->type()->value();
+                $resourceId = $node->resource()->value();
+                $definitionId = $node->compositionId() ?? $node->nodeId() ?? $node->id();
+
+                if (!$this->isSupportedType($type)) {
+                    $this->diagnoseUnknownType(
+                        $node,
+                        $templateIdentity,
+                        $type,
+                    );
+                } else {
+                    $destination = $this->pathResolver->templatePartInstanceDestination(
+                        $type,
+                        $templateIdentity->value(),
+                        $node->instancePath(),
+                    );
+
+                    $artifacts->add(
+                        new Artifact(
+                            id: new ArtifactId(
+                                sprintf(
+                                    'template-part:classic:instance:%s:%s',
+                                    $templateIdentity->value(),
+                                    str_replace('/', ':', $destination),
+                                ),
+                            ),
+                            type: ArtifactType::FILE,
+                            destination: $destination,
+                            content: $this->nodeMaterializer
+                                ->materializeTemplatePart(
+                                    $node,
+                                    $templateIdentity,
+                                )
+                                ->content(),
+                            metadata: [
+                                'architecture' => 'classic',
+                                'template' => $templateIdentity->value(),
+                                'definition_id' => $definitionId,
+                                'definition_type' => $node->compositionId() !== null
+                                    ? 'composition'
+                                    : 'node',
+                                'resource' => $resourceId,
+                                'role' => 'template-part',
+                                'instance' => true,
+                            ],
+                        ),
+                    );
+                }
+            }
+
+            $this->generateTemplatePartInstanceArtifacts(
+                $node->children(),
+                $templateIdentity,
+                $artifacts,
+            );
         }
     }
 

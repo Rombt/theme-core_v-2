@@ -97,6 +97,20 @@ final class ClassicTemplatePathResolver
             : $this->templatePartDestination($type, $resourceId);
     }
 
+    /**
+     * @param list<string> $instancePath
+     */
+    public function templatePartInstanceDestination(
+        string $type,
+        string $templateIdentity,
+        array $instancePath,
+    ): string {
+        $identity = $templateIdentity . "\0" . implode("\0", $instancePath);
+        $filename = substr(hash('sha256', $identity), 0, 20) . '.php';
+
+        return sprintf('%s/instances/%s', $this->directory($type), $filename);
+    }
+
     public function templatePartSlugFromDestination(
         string $destination,
     ): string {

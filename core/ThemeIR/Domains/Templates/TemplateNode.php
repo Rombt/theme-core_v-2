@@ -12,6 +12,7 @@ final readonly class TemplateNode
 {
     /**
      * @param list<TemplateNode> $children
+     * @param list<string> $instancePath
      */
     public function __construct(
         private string $id,
@@ -25,6 +26,8 @@ final readonly class TemplateNode
         private array $children = [],
         private bool $resourceSkipped = false,
         private ?string $destination = null,
+        private array $instancePath = [],
+        private bool $hasInstanceOverrides = false,
     ) {
     }
 
@@ -76,6 +79,17 @@ final readonly class TemplateNode
     public function destination(): ?string
     {
         return $this->destination;
+    }
+
+    /** @return list<string> */
+    public function instancePath(): array
+    {
+        return $this->instancePath;
+    }
+
+    public function hasInstanceOverrides(): bool
+    {
+        return $this->hasInstanceOverrides;
     }
 
     /**

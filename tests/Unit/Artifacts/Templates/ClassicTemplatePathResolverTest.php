@@ -89,6 +89,36 @@ final class ClassicTemplatePathResolverTest extends TestCase
         }
     }
 
+    public function testCreatesStableDistinctDestinationsForTemplatePartInstances(): void
+    {
+        $resolver = new ClassicTemplatePathResolver();
+
+        $first = $resolver->templatePartInstanceDestination(
+            'layout',
+            'header',
+            ['header', 'full-width'],
+        );
+        $same = $resolver->templatePartInstanceDestination(
+            'layout',
+            'header',
+            ['header', 'full-width'],
+        );
+        $different = $resolver->templatePartInstanceDestination(
+            'layout',
+            'header',
+            ['header', 'sidebar'],
+        );
+
+        self::assertSame($first, $same);
+        self::assertNotSame($first, $different);
+        self::assertStringStartsWith('template-parts/layout/instances/', $first);
+        self::assertStringEndsWith('.php', $first);
+        self::assertSame(
+            substr($first, 0, -4),
+            $resolver->templatePartSlugFromDestination($first),
+        );
+    }
+
     public function testResolvesWordPressSpecialRenderingDestinations(): void
     {
         $resolver = new ClassicTemplatePathResolver();

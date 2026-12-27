@@ -77,6 +77,8 @@ final class TemplateTreeBuilderTest extends TestCase
         ))->build($root);
 
         $layoutNode = $tree->roots()[0]->children()[0];
+        self::assertTrue($layoutNode->hasInstanceOverrides());
+        self::assertSame(['root', 'layout-reference'], $layoutNode->instancePath());
 
         self::assertSame(
             ['override-a', 'override-b', 'default-b', 'override-c'],
@@ -130,6 +132,11 @@ final class TemplateTreeBuilderTest extends TestCase
             new NodeFunctionDefinitionCollection(),
         ))->build($root);
 
+        self::assertFalse($tree->roots()[0]->children()[0]->hasInstanceOverrides());
+        self::assertSame(
+            ['root', 'layout-reference'],
+            $tree->roots()[0]->children()[0]->instancePath(),
+        );
         self::assertSame(
             ['first', 'second', 'third'],
             array_map(

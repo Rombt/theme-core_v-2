@@ -246,14 +246,18 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         $type = $node->type()->value();
 
         try {
-            $slug = $node->destination() !== null
-                ? $this->pathResolver->templatePartSlugFromDestination(
-                    $node->destination(),
-                )
-                : $this->pathResolver->templatePartSlug(
+            if ($node->hasInstanceOverrides()) {
+                $destination = $this->pathResolver->templatePartInstanceDestination(
                     $type,
-                    $resource->value(),
+                    $templateIdentity->value(),
+                    $node->instancePath(),
                 );
+                $slug = $this->pathResolver->templatePartSlugFromDestination($destination);
+            } else {
+                $slug = $node->destination() !== null
+                    ? $this->pathResolver->templatePartSlugFromDestination($node->destination())
+                    : $this->pathResolver->templatePartSlug($type, $resource->value());
+            }
         } catch (\InvalidArgumentException $exception) {
             return $this->materializationError(
                 $node,

@@ -807,8 +807,9 @@ Scope clarification:
 29. CLASSIC TEMPLATE-PART DEFINITION LIFECYCLE
 ==================================================
 
-    Classic template-part является артефактом определения Node или Composition,
-    а не артефактом каждого вхождения Node или Composition в TemplateTree.
+    Общий Classic template-part является артефактом определения Node или Composition.
+    Однако экземпляр Composition с собственными overrides children может требовать
+    отдельный instance-specific Artifact.
 
     На этапе Theme IR Resolution каждое объявление Node или Composition
     с Rendering template-part сохраняется как отдельное определение
@@ -823,7 +824,9 @@ Scope clarification:
         создать один файл по destination
 
 
-    TemplateTree не отвечает за создание этого файла.
+    Общий файл определения не создаётся повторно для каждого вхождения.
+    Instance-specific файлы создаются из конкретных вхождений TemplateTree,
+    если у них заданы собственные overrides children.
 
     Каждое вхождение такого Node или Composition в TemplateTree:
 
@@ -836,24 +839,28 @@ Scope clarification:
     несколько раз в одном шаблоне или отсутствие использования
     не меняет количество создаваемых файлов.
 
-    Следовательно:
+    Для ссылок без instance overrides сохраняется общий файл определения.
+    Если конкретный экземпляр Composition с Rendering template-part содержит
+    собственные overrides children, он получает отдельный instance-specific файл,
+    материализованный из эффективного дерева именно этого вхождения.
+    Общий файл определения при этом не изменяется.
 
-        количество template-part файлов
-            =
-        количество валидных определений Node и Composition
-        с Rendering template-part
+    Destination экземпляра детерминированно определяется Template identity
+    и полным путём вхождения в TemplateTree. Вызов get_template_part() использует
+    тот же instance-specific destination. Вложенные overrides обрабатываются
+    рекурсивно и получают собственные destinations.
 
-    а:
-
-        количество get_template_part() вызовов
-            =
-        количество соответствующих вхождений в TemplateTree.
+    Число файлов равно числу общих определений плюс числу вхождений
+    template-part с непустыми instance overrides. Количество вызовов
+    get_template_part() остаётся равным количеству соответствующих вхождений.
 
     Два разных определения Node/Composition не могут иметь одинаковый
     destination: это конфликт самостоятельных Artifact destinations.
 
-    Повторные ссылки на одно и то же определение Composition
+    Повторные ссылки на одно определение Composition без overrides
     не являются конфликтом и не должны повторно добавлять Artifact.
+    Вхождения с overrides изолируются по полному instance path и не должны
+    перезаписывать общий Artifact или Artifact другого экземпляра.
 
     Это правило относится к Classic. Block materialization
     сохраняет собственную семантику и не изменяется.

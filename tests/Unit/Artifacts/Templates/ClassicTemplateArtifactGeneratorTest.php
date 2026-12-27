@@ -32,7 +32,7 @@ use Rombt\ThemeCore\ThemeIR\ThemeIR;
 
 final class ClassicTemplateArtifactGeneratorTest extends TestCase
 {
-    public function testGeneratesOneTemplatePartArtifactForAReusableDefinition(): void
+    public function testGeneratesSharedDefinitionAndIsolatedOverrideArtifacts(): void
     {
         $renderer = $this->createStub(TemplateTreeRendererInterface::class);
         $renderer->method('render')->willReturn('<?php // rendered template');
@@ -61,7 +61,11 @@ final class ClassicTemplateArtifactGeneratorTest extends TestCase
             $app,
         );
 
-        $templatePartReference = static fn (string $id): TemplateNode => new TemplateNode(
+        $templatePartReference = static fn (
+            string $id,
+            bool $hasOverrides = false,
+            array $instancePath = [],
+        ): TemplateNode => new TemplateNode(
             id: $id,
             nodeId: null,
             compositionId: 'shared-part',
@@ -71,6 +75,8 @@ final class ClassicTemplateArtifactGeneratorTest extends TestCase
             rendering: Rendering::TemplatePart,
             slot: 1,
             destination: 'template-parts/layout/shared-part.php',
+            instancePath: $instancePath,
+            hasInstanceOverrides: $hasOverrides,
         );
 
         $templateRoot = static fn (string $id): TemplateNode => new TemplateNode(
@@ -85,6 +91,11 @@ final class ClassicTemplateArtifactGeneratorTest extends TestCase
             children: [
                 $templatePartReference($id . '-part-a'),
                 $templatePartReference($id . '-part-b'),
+                $templatePartReference(
+                    $id . '-custom',
+                    true,
+                    [$id, 'custom-layout'],
+                ),
             ],
         );
 
@@ -121,21 +132,31 @@ final class ClassicTemplateArtifactGeneratorTest extends TestCase
         $artifacts = new ArtifactCollection();
         $generator->generate($ir, $artifacts);
 
-        self::assertCount(3, $artifacts);
+        self::assertCount(5, $artifacts);
 
         $templatePartArtifacts = array_values(array_filter(
             $artifacts->all(),
             static fn ($artifact): bool => $artifact->metadata()['role'] === 'template-part',
         ));
 
-        self::assertCount(1, $templatePartArtifacts);
-        self::assertSame(
-            'template-parts/layout/shared-part.php',
-            $templatePartArtifacts[0]->destination(),
-        );
-        self::assertSame(
-            'shared-part',
-            $templatePartArtifacts[0]->metadata()['definition_id'],
+        self::assertCount(3, $templatePartArtifacts);
+        $definitionArtifacts = array_values(array_filter(
+            $templatePartArtifacts,
+            static fn ($artifact): bool => !($artifact->metadata()['instance'] ?? false),
+        ));
+        $instanceArtifacts = array_values(array_filter(
+            $templatePartArtifacts,
+            static fn ($artifact): bool => ($artifact->metadata()['instance'] ?? false),
+        ));
+        $definitionArtifact = $definitionArtifacts[0];
+        self::assertCount(2, $instanceArtifacts);
+        self::assertSame('template-parts/layout/shared-part.php', $definitionArtifact->destination());
+        self::assertSame('shared-part', $definitionArtifact->metadata()['definition_id']);
+        self::assertStringContainsString('/instances/', $instanceArtifacts[0]->destination());
+        self::assertStringContainsString('/instances/', $instanceArtifacts[1]->destination());
+        self::assertNotSame(
+            $instanceArtifacts[0]->destination(),
+            $instanceArtifacts[1]->destination(),
         );
     }
 }
