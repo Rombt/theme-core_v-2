@@ -8,6 +8,7 @@ interface ExternalProcessRunnerInterface
 {
     /**
      * @param list<string> $command
+     * @param list<int> $successfulExitCodes
      */
-    public function run(array $command): void;
+    public function run(array $command, array $successfulExitCodes = [0]): void;
 }

@@ -10,14 +10,17 @@ use Symfony\Component\Process\Process;
 
 final class ExternalProcessRunner implements ExternalProcessRunnerInterface
 {
-    public function run(array $command): void
+    /**
+     * @param list<string> $command
+     * @param list<int> $successfulExitCodes
+     */
+    public function run(array $command, array $successfulExitCodes = [0]): void
     {
-
         $process = new Process($command);
-        $process->setTimeout(null);  // т.к. по умолчанию выполнение процесса не может длится более 60 секунд
+        $process->setTimeout(null);
         $process->run();
 
-        if ($process->isSuccessful()) {
+        if (in_array($process->getExitCode(), $successfulExitCodes, true)) {
             return;
         }
 

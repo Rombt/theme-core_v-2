@@ -46,7 +46,8 @@ final readonly class PhpcbfThemeFormatter implements ThemeFormatterInterface
                     $phpCbfPath,
                     '--standard=' . $configPath,
                     $themePath,
-                )
+                ),
+                [0, 1],
             );
         }
     }
