@@ -10,9 +10,10 @@ use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\ApplicationContext;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
-use Rombt\ThemeCore\Contracts\Logging\LoggerInterface;
-use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticEntry;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticCollector;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticReportBuilder;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Contracts\ThemeFormatterInterface;
 use Rombt\ThemeCore\Runtime\Session\BuildSession;
@@ -21,20 +22,10 @@ use Rombt\ThemeCore\Runtime\Stages\FormatThemeStage;
 
 final class FormatThemeStageTest extends TestCase
 {
-    public function testLogsStartAndSuccessfulCompletionForEachFormatter(): void
+    public function testRecordsStartAndSuccessfulCompletionForEachFormatter(): void
     {
         $themePaths = ['/tmp/generated-theme'];
-        $entries = [];
-
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger
-            ->expects(self::exactly(4))
-            ->method('write')
-            ->willReturnCallback(
-                static function (DiagnosticEntry $entry) use (&$entries): void {
-                    $entries[] = $entry;
-                },
-            );
+        $diagnostics = $this->diagnostics();
 
         $firstFormatter = $this->createMock(ThemeFormatterInterface::class);
         $firstFormatter->expects(self::once())->method('format')->with($themePaths);
@@ -47,8 +38,10 @@ final class FormatThemeStageTest extends TestCase
             $secondFormatter,
         ]))->execute(
             $this->executionContext($themePaths),
-            $this->application($logger),
+            $this->application($diagnostics),
         );
+
+        $entries = $diagnostics->report()->entries();
 
         self::assertTrue($result->isSuccess());
         self::assertSame([
@@ -57,35 +50,26 @@ final class FormatThemeStageTest extends TestCase
             sprintf('Theme formatter started: %s', $secondFormatter::class),
             sprintf('Theme formatter completed successfully: %s', $secondFormatter::class),
         ], array_map(
-            static fn (DiagnosticEntry $entry): string => $entry->message(),
+            static fn ($entry): string => $entry->message(),
             $entries,
         ));
         self::assertSame(
             [DiagnosticLevel::INFO, DiagnosticLevel::INFO, DiagnosticLevel::INFO, DiagnosticLevel::INFO],
             array_map(
-                static fn (DiagnosticEntry $entry): DiagnosticLevel => $entry->level(),
+                static fn ($entry): DiagnosticLevel => $entry->level(),
                 $entries,
             ),
         );
         self::assertSame('format_theme', $entries[0]->context()->get('stage'));
         self::assertSame($firstFormatter::class, $entries[0]->metadata()['formatter']);
+        self::assertSame($themePaths, $entries[0]->metadata()['theme_paths']);
     }
 
-    public function testLogsFormatterFailureWithoutLoggingSuccessfulCompletion(): void
+    public function testRecordsFormatterFailureWithoutRecordingSuccessfulCompletion(): void
     {
         $themePaths = ['/tmp/generated-theme'];
-        $entries = [];
+        $diagnostics = $this->diagnostics();
         $failure = new RuntimeException('Formatter process failed.');
-
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger
-            ->expects(self::exactly(2))
-            ->method('write')
-            ->willReturnCallback(
-                static function (DiagnosticEntry $entry) use (&$entries): void {
-                    $entries[] = $entry;
-                },
-            );
 
         $formatter = $this->createMock(ThemeFormatterInterface::class);
         $formatter
@@ -96,8 +80,10 @@ final class FormatThemeStageTest extends TestCase
 
         $result = (new FormatThemeStage([$formatter]))->execute(
             $this->executionContext($themePaths),
-            $this->application($logger),
+            $this->application($diagnostics),
         );
+
+        $entries = $diagnostics->report()->entries();
 
         self::assertFalse($result->isSuccess());
         self::assertSame($failure, $result->getError());
@@ -107,13 +93,21 @@ final class FormatThemeStageTest extends TestCase
                 sprintf('Theme formatter failed: %s. %s', $formatter::class, $failure->getMessage()),
             ],
             array_map(
-                static fn (DiagnosticEntry $entry): string => $entry->message(),
+                static fn ($entry): string => $entry->message(),
                 $entries,
             ),
         );
         self::assertSame(DiagnosticLevel::ERROR, $entries[1]->level());
         self::assertSame($formatter::class, $entries[1]->metadata()['formatter']);
         self::assertSame($failure->getMessage(), $entries[1]->metadata()['error']);
+    }
+
+    private function diagnostics(): DiagnosticsService
+    {
+        return new DiagnosticsService(
+            new DiagnosticCollector(),
+            new DiagnosticReportBuilder(),
+        );
     }
 
     /**
@@ -133,11 +127,11 @@ final class FormatThemeStageTest extends TestCase
         );
     }
 
-    private function application(LoggerInterface $logger): Application
+    private function application(DiagnosticsService $diagnostics): Application
     {
         $application = new Application();
         $application->setContext(new ApplicationContext([
-            ApplicationContextKeys::LOGGER => $logger,
+            ApplicationContextKeys::DIAGNOSTICS => $diagnostics,
         ]));
 
         return $application;

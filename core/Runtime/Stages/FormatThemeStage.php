@@ -8,10 +8,9 @@ use RuntimeException;
 use Throwable;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
-use Rombt\ThemeCore\Contracts\Logging\LoggerInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
-use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticEntry;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Contracts\StageInterface;
 use Rombt\ThemeCore\Runtime\Contracts\ThemeFormatterInterface;
@@ -33,13 +32,13 @@ final readonly class FormatThemeStage implements StageInterface
         Application $app,
     ): StageResult {
         $formatterName = null;
-        $logger = null;
+        $diagnostics = null;
 
         try {
-            $logger = $app->getContext()->get(ApplicationContextKeys::LOGGER);
+            $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
 
-            if (!$logger instanceof LoggerInterface) {
-                throw new RuntimeException('Application logger is not available.');
+            if (!$diagnostics instanceof DiagnosticsService) {
+                throw new RuntimeException('Application diagnostics service is not available.');
             }
 
             $themePaths = $context
@@ -56,8 +55,8 @@ final readonly class FormatThemeStage implements StageInterface
             foreach ($this->formatters as $formatter) {
                 $formatterName = $formatter::class;
 
-                $this->writeLog(
-                    $logger,
+                $this->writeDiagnostic(
+                    $diagnostics,
                     DiagnosticLevel::INFO,
                     sprintf('Theme formatter started: %s', $formatterName),
                     $formatterName,
@@ -66,8 +65,8 @@ final readonly class FormatThemeStage implements StageInterface
 
                 $formatter->format($themePaths);
 
-                $this->writeLog(
-                    $logger,
+                $this->writeDiagnostic(
+                    $diagnostics,
                     DiagnosticLevel::INFO,
                     sprintf('Theme formatter completed successfully: %s', $formatterName),
                     $formatterName,
@@ -81,9 +80,9 @@ final readonly class FormatThemeStage implements StageInterface
                 success: true,
             );
         } catch (Throwable $e) {
-            if ($formatterName !== null && $logger instanceof LoggerInterface) {
-                $this->writeLog(
-                    $logger,
+            if ($formatterName !== null && $diagnostics instanceof DiagnosticsService) {
+                $this->writeDiagnostic(
+                    $diagnostics,
                     DiagnosticLevel::ERROR,
                     sprintf(
                         'Theme formatter failed: %s. %s',
@@ -106,8 +105,8 @@ final readonly class FormatThemeStage implements StageInterface
     /**
      * @param list<string> $themePaths
      */
-    private function writeLog(
-        LoggerInterface $logger,
+    private function writeDiagnostic(
+        DiagnosticsService $diagnostics,
         DiagnosticLevel $level,
         string $message,
         string $formatterName,
@@ -124,17 +123,14 @@ final readonly class FormatThemeStage implements StageInterface
             $metadata['error'] = $exception->getMessage();
         }
 
-        $logger->write(
-            new DiagnosticEntry(
-                level: $level,
-                message: $message,
-                context: new DiagnosticContext([
-                    'stage' => 'format_theme',
-                    'formatter' => $formatterName,
-                ]),
-                metadata: $metadata,
-                timestamp: new \DateTimeImmutable(),
-            ),
+        $diagnostics->create(
+            $level,
+            $message,
+            new DiagnosticContext([
+                'stage' => 'format_theme',
+                'formatter' => $formatterName,
+            ]),
+            $metadata,
         );
     }
 }

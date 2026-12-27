@@ -39,8 +39,8 @@ HtmlBeautifyThemeFormatter не переопределяет allowlist и поэ
 Логирование форматтеров
 -----------------------
 
-FormatThemeStage использует LoggerInterface из Application Context. Для каждого
-форматтера записываются диагностические события:
+FormatThemeStage использует DiagnosticsService из Application Context. Для
+каждого форматтера в диагностический отчёт сборки записываются события:
 
 - INFO — форматтер начал выполнение;
 - INFO — форматтер завершил выполнение успешно;
