@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\Artifacts\ArtifactCollectionFactory;
@@ -233,7 +232,7 @@ $targetPlatform = \Rombt\ThemeCore\Platform\TargetPlatform::fromPackage($package
 $platformProvider = (new \Rombt\ThemeCore\Platform\PlatformRegistry([
     new \Rombt\ThemeCore\Platform\WordPress\WordPressPlatformProvider(),
 ]))->resolve($targetPlatform);
- 
+
 $loadedPackage = $packageProvider->provide();
 
 if (getenv('THEME_CORE_OPERATION') === 'development-sync-export') {
@@ -399,19 +398,19 @@ $pipeline = new Pipeline(
         ),
 
         // отключил на время разработки доменов что бы не мешало
-        // new FormatThemeStage(
-        //     array(
-        //         new HtmlBeautifyThemeFormatter(
-        //             new ExternalProcessRunner(),
-        //             $app,
-        //         ),
-        //         new PhpcbfThemeFormatter(
-        //             new ExternalProcessRunner(),
-        //             $app,
-        //         ),
+        new FormatThemeStage(
+            array(
+                new HtmlBeautifyThemeFormatter(
+                    new ExternalProcessRunner(),
+                    $app,
+                ),
+                new PhpcbfThemeFormatter(
+                    new ExternalProcessRunner(),
+                    $app,
+                ),
 
-        //     ),
-        // ),
+            ),
+        ),
 
         new FinalizeBuildStage(),
     )
