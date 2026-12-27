@@ -9,6 +9,7 @@ use RuntimeException;
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\ApplicationContext;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\Artifacts\ArtifactCollection;
 use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticCollector;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
@@ -16,9 +17,14 @@ use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticReportBuilder;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
 use Rombt\ThemeCore\Runtime\Context\ExecutionContext;
 use Rombt\ThemeCore\Runtime\Contracts\ThemeFormatterInterface;
+use Rombt\ThemeCore\Runtime\Session\BuildResources;
 use Rombt\ThemeCore\Runtime\Session\BuildSession;
 use Rombt\ThemeCore\Runtime\Session\SessionKeys;
 use Rombt\ThemeCore\Runtime\Stages\FormatThemeStage;
+use Rombt\ThemeCore\ThemeConfiguration\DiscoveredPackage;
+use Rombt\ThemeCore\ThemeConfiguration\DomainCollection;
+use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
 
 final class FormatThemeStageTest extends TestCase
 {
@@ -115,11 +121,25 @@ final class FormatThemeStageTest extends TestCase
      */
     private function executionContext(array $themePaths): ExecutionContext
     {
-        $session = $this->createMock(BuildSession::class);
-        $session
-            ->method('getResource')
-            ->with(SessionKeys::THEME_BUILD_PATHS)
-            ->willReturn($themePaths);
+        $package = new ThemeConfigurationPackage(
+            new DiscoveredPackage(
+                new PackageId('test-theme'),
+                [
+                    'name' => 'Test Theme',
+                    'build' => ['architectures' => ['classic']],
+                ],
+                '/packages/test-theme',
+            ),
+            new DomainCollection(),
+        );
+
+        $session = new BuildSession(
+            'test-session',
+            $package,
+            new BuildResources(),
+            new ArtifactCollection(),
+        );
+        $session->setResource(SessionKeys::THEME_BUILD_PATHS, $themePaths);
 
         return new ExecutionContext(
             $session,
