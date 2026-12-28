@@ -27,6 +27,7 @@
 ### Tokvex
 
 - владеет моделью дизайн-системы и её декларативным описанием;
+- следует [Theme JSON Design System Output Contract](https://github.com/Rombt/tokvex/blob/docs/theme-json-design-system-contract/_info/ARCHITECTURE/THEME-JSON-DESIGN-SYSTEM-OUTPUT-CONTRACT.md);
 - нормализует дизайн-значения;
 - генерирует готовый `theme.json`;
 - определяет, как визуальные контракты компонентов представляются в декларативном формате;
