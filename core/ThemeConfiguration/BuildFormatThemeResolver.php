@@ -16,7 +16,7 @@ final class BuildFormatThemeResolver
             throw new RuntimeException('Theme package field [build] must be an array.');
         }
 
-        $formatTheme = $build['format_theme'] ?? false;
+        $formatTheme = array_key_exists('format_theme', $build) ? $build['format_theme'] : false;
         if (!is_bool($formatTheme)) {
             throw new RuntimeException('Theme package field [build.format_theme] must be bool.');
         }
