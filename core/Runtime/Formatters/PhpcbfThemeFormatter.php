@@ -14,6 +14,8 @@ final readonly class PhpcbfThemeFormatter implements ThemeFormatterInterface
     public function __construct(
         private ExternalProcessRunnerInterface $processRunner,
         private Application $app,
+        private string $executable = 'vendor/bin/phpcbf.bat',
+        private string $standard = 'core/Runtime/Formatters/conf/.phpcs.xml',
     ) {
     }
 
@@ -29,16 +31,12 @@ final readonly class PhpcbfThemeFormatter implements ThemeFormatterInterface
         $projectRootPath = $projectRoot->value();
 
         $phpCbfPath = $projectRootPath
-            . DIRECTORY_SEPARATOR . 'vendor'
-            . DIRECTORY_SEPARATOR . 'bin'
-            . DIRECTORY_SEPARATOR . 'phpcbf.bat';
+            . DIRECTORY_SEPARATOR
+            . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $this->executable);
 
         $configPath = $projectRootPath
-            . DIRECTORY_SEPARATOR . 'core'
-            . DIRECTORY_SEPARATOR . 'Runtime'
-            . DIRECTORY_SEPARATOR . 'Formatters'
-            . DIRECTORY_SEPARATOR . 'conf'
-            . DIRECTORY_SEPARATOR . '.phpcs.xml';
+            . DIRECTORY_SEPARATOR
+            . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $this->standard);
 
         foreach ($themePaths as $themePath) {
             $this->processRunner->run(

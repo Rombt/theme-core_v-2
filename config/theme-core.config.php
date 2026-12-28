@@ -72,6 +72,18 @@ return [
         'resource_package' => 'resources',
     ],
 
+    // Theme output formatting tools. Paths are relative to the Theme Core project root.
+    // Both formatters run together when package.php enables build.format_theme.
+    'formatters' => [
+        'theme' => [
+            'html_beautify' => ['executable' => 'node_modules/.bin/html-beautify.cmd'],
+            'phpcbf' => [
+                'executable' => 'vendor/bin/phpcbf.bat',
+                'standard' => 'core/Runtime/Formatters/conf/.phpcs.xml',
+            ],
+        ],
+    ],
+
     'php_parser' => [
         // 'format' => 'pretty_print',
         'format' => 'format_preserving',

@@ -14,6 +14,7 @@ final readonly class HtmlBeautifyThemeFormatter implements ThemeFormatterInterfa
     public function __construct(
         private ExternalProcessRunnerInterface $processRunner,
         private Application $app,
+        private string $executable = 'node_modules/.bin/html-beautify.cmd',
     ) {
     }
 
@@ -29,9 +30,8 @@ final readonly class HtmlBeautifyThemeFormatter implements ThemeFormatterInterfa
         $projectRootPath = $projectRoot->value();
 
         $htmlBeautifyPath = $projectRootPath
-            . DIRECTORY_SEPARATOR . 'node_modules'
-            . DIRECTORY_SEPARATOR . '.bin'
-            . DIRECTORY_SEPARATOR . 'html-beautify.cmd';
+            . DIRECTORY_SEPARATOR
+            . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $this->executable);
 
         foreach ($themePaths as $themePath) {
             $phpFiles = $this->findPhpFiles($themePath);

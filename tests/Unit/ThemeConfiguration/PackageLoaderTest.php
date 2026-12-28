@@ -154,6 +154,47 @@ PHP);
         }
     }
 
+    public function testRejectsNonBooleanBuildFormatThemeSetting(): void
+    {
+        $packagePath = $this->createPackageFile('<?php return [];');
+        try {
+            $package = new class($packagePath) implements ThemePackageInterface {
+                public function __construct(private readonly string $path) {}
+                public function id(): PackageId { return new PackageId('invalid-format-theme-package'); }
+                public function path(): string { return dirname($this->path); }
+                public function configuration(): array
+                {
+                    return ['build' => ['format_theme' => 'true', 'architectures' => ['classic']], 'domains' => []];
+                }
+            };
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Theme package field [build.format_theme] must be bool.');
+            $this->loader()->load($package);
+        } finally {
+            unlink($packagePath);
+        }
+    }
+
+    public function testAcceptsBooleanBuildFormatThemeSetting(): void
+    {
+        $packagePath = $this->createPackageFile('<?php return [];');
+        try {
+            $package = new class($packagePath) implements ThemePackageInterface {
+                public function __construct(private readonly string $path) {}
+                public function id(): PackageId { return new PackageId('valid-format-theme-package'); }
+                public function path(): string { return dirname($this->path); }
+                public function configuration(): array
+                {
+                    return ['build' => ['format_theme' => true, 'architectures' => ['classic']], 'domains' => []];
+                }
+            };
+            $loaded = $this->loader()->load($package);
+            self::assertSame('valid-format-theme-package', $loaded->id()->value());
+        } finally {
+            unlink($packagePath);
+        }
+    }
+
     public function testRejectsNonBooleanBuildStrictSetting(): void
     {
         $packagePath = $this->createPackageFile('<?php return [];');

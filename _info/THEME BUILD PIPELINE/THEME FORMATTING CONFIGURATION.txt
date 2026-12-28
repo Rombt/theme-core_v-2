@@ -1,0 +1,40 @@
+THEME CORE V2 — THEME FORMATTING CONFIGURATION
+
+1. PACKAGE SWITCH
+
+Declare the switch in package.php:
+
+    'build' => [
+        'format_theme' => true,
+    ],
+
+true runs both formatters. false or an omitted setting skips the stage.
+Non-boolean values are rejected during package loading. There are no
+individual formatter enable switches.
+
+2. TOOL CONFIGURATION
+
+Configure both tools together in theme-core.config.php:
+
+    'formatters' => [
+        'theme' => [
+            'html_beautify' => [
+                'executable' => 'node_modules/.bin/html-beautify.cmd',
+            ],
+            'phpcbf' => [
+                'executable' => 'vendor/bin/phpcbf.bat',
+                'standard' => 'core/Runtime/Formatters/conf/.phpcs.xml',
+            ],
+        ],
+    ],
+
+All paths are relative to the Theme Core project root.
+
+3. EXECUTION CONTRACT
+
+The stage runs after theme artifacts are written and before build finalization.
+When enabled, HTML Beautify runs first and PHPCBF second.
+
+This configuration does not change formatter arguments, file selection,
+processing logic, failure handling, or output behavior. It only centralizes
+tool paths and controls whether the stage is included in the build pipeline.

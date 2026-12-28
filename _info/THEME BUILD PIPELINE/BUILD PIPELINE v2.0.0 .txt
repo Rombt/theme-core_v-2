@@ -282,7 +282,29 @@ Scope clarification:
 
 
 ==================================================
-13. FILE RESOURCE PREPARATION AND BUILD MODE
+13. OPTIONAL THEME FORMATTING STAGE
+==================================================
+
+The `FormatThemeStage` runs after generated theme artifacts have been written
+and before build finalization. It is controlled by `build.format_theme` in the
+theme package `package.php`:
+
+- `true`: run both configured formatters in their existing order: HTML Beautify,
+  then PHPCBF.
+- `false` or an omitted setting: skip the formatting stage.
+- Any non-boolean value is rejected during package loading.
+
+Both tools are configured together in `theme-core.config.php` under
+`formatters.theme`. The group defines the HTML Beautify executable, and the
+PHPCBF executable and coding-standard path. Paths are relative to the Theme
+Core project root. The group has no per-formatter enable switches.
+
+The configuration changes only tool paths and whether the stage is added to
+the pipeline. Formatter arguments, processing behavior, and execution order
+remain unchanged.
+
+==================================================
+14. FILE RESOURCE PREPARATION AND BUILD MODE
 ==================================================
 
 Theme Components preparation includes a file-resource availability pass.

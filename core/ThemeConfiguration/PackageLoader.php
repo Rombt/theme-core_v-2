@@ -17,6 +17,9 @@ final class PackageLoader implements PackageLoaderInterface
         if (array_key_exists('strict', $build) && !is_bool($build['strict'])) {
             throw new \RuntimeException('Theme package field [build.strict] must be bool.');
         }
+        if (array_key_exists('format_theme', $build) && !is_bool($build['format_theme'])) {
+            throw new \RuntimeException('Theme package field [build.format_theme] must be bool.');
+        }
         TargetPlatform::fromPackage($package);
         RenderingArchitecture::fromPackage($package);
         $domains = $this->loadDomains($package->path(), $configuration['domains'] ?? []);

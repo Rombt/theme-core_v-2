@@ -38,6 +38,7 @@ use Rombt\ThemeCore\Runtime\Stages\FinalizeBuildStage;
 use Rombt\ThemeCore\ThemeConfiguration\RegistryPackageSelector;
 use Rombt\ThemeCore\ThemeConfiguration\PackageLoader;
 use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\BuildFormatThemeResolver;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use Rombt\ThemeCore\ThemeConfiguration\DomainRegistration;
 use Rombt\ThemeCore\ThemeConfiguration\DomainRegistry;
@@ -286,6 +287,20 @@ if (!$platformProvider->descriptor()->supports('rendering.' . $renderingArchitec
 }
 
 $packagePath = $packageRegistration->path();
+$formatThemeEnabled = (new BuildFormatThemeResolver())->resolve($loadedPackage->configuration());
+
+$themeFormatterConfiguration = $configuration->get('formatters.theme');
+if (!is_array($themeFormatterConfiguration)) {
+    throw new RuntimeException('Configuration key [formatters.theme] must be an array.');
+}
+$htmlBeautifyConfiguration = $themeFormatterConfiguration['html_beautify'] ?? null;
+$phpcbfConfiguration = $themeFormatterConfiguration['phpcbf'] ?? null;
+if (!is_array($htmlBeautifyConfiguration) || !is_string($htmlBeautifyConfiguration['executable'] ?? null)) {
+    throw new RuntimeException('Configuration key [formatters.theme.html_beautify.executable] must be string.');
+}
+if (!is_array($phpcbfConfiguration) || !is_string($phpcbfConfiguration['executable'] ?? null) || !is_string($phpcbfConfiguration['standard'] ?? null)) {
+    throw new RuntimeException('Configuration keys [formatters.theme.phpcbf.executable] and [formatters.theme.phpcbf.standard] must be strings.');
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -397,20 +412,14 @@ $pipeline = new Pipeline(
             $configuration
         ),
 
-        // отключил на время разработки доменов что бы не мешало
-        new FormatThemeStage(
-            array(
-                new HtmlBeautifyThemeFormatter(
-                    new ExternalProcessRunner(),
-                    $app,
+        ...($formatThemeEnabled ? [
+            new FormatThemeStage(
+                array(
+                    new HtmlBeautifyThemeFormatter(new ExternalProcessRunner(), $app, $htmlBeautifyConfiguration['executable']),
+                    new PhpcbfThemeFormatter(new ExternalProcessRunner(), $app, $phpcbfConfiguration['executable'], $phpcbfConfiguration['standard']),
                 ),
-                new PhpcbfThemeFormatter(
-                    new ExternalProcessRunner(),
-                    $app,
-                ),
-
             ),
-        ),
+        ] : []),
 
         new FinalizeBuildStage(),
     )
