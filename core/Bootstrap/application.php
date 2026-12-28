@@ -289,17 +289,22 @@ if (!$platformProvider->descriptor()->supports('rendering.' . $renderingArchitec
 $packagePath = $packageRegistration->path();
 $formatThemeEnabled = (new BuildFormatThemeResolver())->resolve($loadedPackage->configuration());
 
-$themeFormatterConfiguration = $configuration->get('formatters.theme');
-if (!is_array($themeFormatterConfiguration)) {
-    throw new RuntimeException('Configuration key [formatters.theme] must be an array.');
-}
-$htmlBeautifyConfiguration = $themeFormatterConfiguration['html_beautify'] ?? null;
-$phpcbfConfiguration = $themeFormatterConfiguration['phpcbf'] ?? null;
-if (!is_array($htmlBeautifyConfiguration) || !is_string($htmlBeautifyConfiguration['executable'] ?? null)) {
-    throw new RuntimeException('Configuration key [formatters.theme.html_beautify.executable] must be string.');
-}
-if (!is_array($phpcbfConfiguration) || !is_string($phpcbfConfiguration['executable'] ?? null) || !is_string($phpcbfConfiguration['standard'] ?? null)) {
-    throw new RuntimeException('Configuration keys [formatters.theme.phpcbf.executable] and [formatters.theme.phpcbf.standard] must be strings.');
+$htmlBeautifyConfiguration = null;
+$phpcbfConfiguration = null;
+if ($formatThemeEnabled) {
+    $themeFormatterConfiguration = $configuration->get('formatters.theme');
+    if (!is_array($themeFormatterConfiguration)) {
+        throw new RuntimeException('Configuration key [formatters.theme] must be an array.');
+    }
+
+    $htmlBeautifyConfiguration = $themeFormatterConfiguration['html_beautify'] ?? null;
+    $phpcbfConfiguration = $themeFormatterConfiguration['phpcbf'] ?? null;
+    if (!is_array($htmlBeautifyConfiguration) || !is_string($htmlBeautifyConfiguration['executable'] ?? null)) {
+        throw new RuntimeException('Configuration key [formatters.theme.html_beautify.executable] must be string.');
+    }
+    if (!is_array($phpcbfConfiguration) || !is_string($phpcbfConfiguration['executable'] ?? null) || !is_string($phpcbfConfiguration['standard'] ?? null)) {
+        throw new RuntimeException('Configuration keys [formatters.theme.phpcbf.executable] and [formatters.theme.phpcbf.standard] must be strings.');
+    }
 }
 
 /*
