@@ -67,6 +67,8 @@ Theme Component Library Plugin      Temforge
 
 **Цель:** уточнить границы интеграции и закрыть открытые вопросы ADR-002 до реализации контрактов.
 
+**Текущий статус на 2026-12-29:** выполнена инвентаризация основных механизмов Theme Core v2, WordPress Adapter, Temforge и конфигурации Lusoria; подготовлены карта потоков данных, Draft-рекомендации по открытым вопросам ADR-002 и тестовая стратегия. Подробные результаты: [Stage 0 — Technical Design](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-0-TECHNICAL-DESIGN.md). Этап 0 остаётся незакрытым до review Draft-решений и фактического запуска baseline тестовых наборов. Реализация контракта и миграция Adapter не начинались.
+
 Работы:
 
 - изучить текущую загрузку и валидацию конфигурационных пакетов, включая `package.php`, `PackageLoader`, `PackageValidator`, реестр доменов и bootstrap;
