@@ -8,5 +8,6 @@
 ## Component libraries
 
 - [ADR-002: Архитектура Theme Component Library](decisions/ADR-002-theme-component-library.md) — принятое решение о самостоятельном WordPress-плагине, контракте библиотек, распределении ответственности Theme Core v2 / Temforge / конфигурационных пакетов, каталоге, Preview и статусах готовности.
+- [Stage 0 — Technical Design](STAGE-0-TECHNICAL-DESIGN.md) — инвентаризация текущих механизмов Core, WordPress Adapter, Temforge и Lusoria; карта потоков данных; Draft-рекомендации по контракту, ID, API, Preview, безопасности и тестовой стратегии. Документ фиксирует проектные предложения, не утверждённые ADR-002.
 
-Эти документы дополняют существующие архитектурные материалы Theme Core v2 о Design System Layer, Node / Composition / Rendering и интеграции `theme.json` в Classic / Elementor / Hybrid Theme. Они не заменяют эти модели и не означают, что механизм произвольной адресации BEM-классов стандартным WordPress `theme.json` уже реализован.
+Эти документы дополняют существующие архитектурные материалы Theme Core v2 о Design System Layer, Node / Composition / Rendering и интеграции theme.json в Classic / Elementor / Hybrid Theme. Они не заменяют эти модели и не означют, что механизм произвольной адресации BEM-классов стандартным WordPress theme.json уже реализован.
