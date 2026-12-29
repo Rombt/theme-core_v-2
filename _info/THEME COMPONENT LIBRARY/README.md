@@ -6,6 +6,7 @@
 
 - [Architecture documentation](architecture/README.md) — индекс архитектурных документов.
 - [ADR-002: Архитектура Theme Component Library](architecture/decisions/ADR-002-theme-component-library.md) — принятое архитектурное решение.
+- [Принятые архитектурные решения](architecture/decisions/COMPONENT-LIBRARY-DECISIONS.md) — фиксация 11 согласованных проектных решений.
 - [Component Styling Contract](architecture/component-styling-contract.md) — смежный контракт по визуальным правилам компонентов.
 
 ## План реализации
