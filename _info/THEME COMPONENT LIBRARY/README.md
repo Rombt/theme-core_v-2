@@ -1,0 +1,20 @@
+# Theme Component Library
+
+Документация по архитектуре и реализации Theme Component Library.
+
+## Архитектура
+
+- [Architecture documentation](architecture/README.md) — индекс архитектурных документов.
+- [ADR-002: Архитектура Theme Component Library](architecture/decisions/ADR-002-theme-component-library.md) — принятое архитектурное решение.
+- [Component Styling Contract](architecture/component-styling-contract.md) — смежный контракт по визуальным правилам компонентов.
+
+## План реализации
+
+- [Theme Component Library — план реализации](../ROAD%20MAPS/THEME%20COMPONENT%20LIBRARY%20IMPLEMENTATION%20PLAN.md) — поэтапный план проектирования, реализации, тестирования и приёмки.
+
+## Правила ведения документации
+
+- Принятые архитектурные решения фиксируются в `architecture/decisions/`.
+- Спецификации контрактов, API, интеграций и Preview размещаются в соответствующих разделах этого каталога.
+- План реализации и дорожные карты размещаются в `_info/ROAD MAPS/` и связываются с этим индексом.
+- Документы должны явно различать принятые решения, предложения, открытые вопросы и реализованное поведение.
