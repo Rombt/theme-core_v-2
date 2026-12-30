@@ -87,6 +87,19 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         self::assertCount(1, $loaded->componentLibraryDiagnostics());
     }
 
+    public function testRegistersDemoOnlyBlockWithoutNodeOrComposition(): void
+    {
+        $loaded = $this->loadPackage('demo-only-block', [
+            $this->library('demo', $this->descriptorWithBlock('demo', [])),
+        ]);
+
+        self::assertCount(1, $loaded->componentLibraries()->all());
+        self::assertSame([], $loaded->componentLibraryDiagnostics());
+        $block = $loaded->componentLibraries()->all()[0]->descriptor->blocks[0];
+        self::assertNull($block->node);
+        self::assertNull($block->composition);
+    }
+
     public function testReportsUnknownNodeReference(): void
     {
         $loaded = $this->loadPackage('unknown-node', [
