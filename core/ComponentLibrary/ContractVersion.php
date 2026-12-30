@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 final readonly class ContractVersion
 {
-    public const string CURRENT = '1.0';
+    public const string CURRENT = '2.0';
 
     private function __construct(public int $major, public int $minor) {}
 
@@ -21,5 +21,5 @@ final readonly class ContractVersion
     }
 
     public function value(): string { return $this->major . '.' . $this->minor; }
-    public function isSupported(): bool { return $this->major === 1 && $this->minor === 0; }
+    public function isSupported(): bool { return $this->major === 2 && $this->minor === 0; }
 }
