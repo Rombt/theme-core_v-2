@@ -205,16 +205,16 @@ theme/
 
 ## Уточнение после реализации базового контракта (2026-12-30)
 
-Базовая реализация контракта находится в `core/ComponentLibrary/`; её спецификация — [CONTRACT-SPECIFICATION.md](../CONTRACT-SPECIFICATION.md). Текущая реализация поддерживает `contract_version: 1.0`, типы Identifier, ContractVersion и ReadinessStatus, а также первичную проверку descriptor-массивов. Это не реализует package declaration/discovery/registry и не меняет границы этапов 2 и 3.
+Базовая реализация контракта находится в `core/ComponentLibrary/`; её спецификация — [CONTRACT-SPECIFICATION.md](../CONTRACT-SPECIFICATION.md). Текущая реализация поддерживает `contract_version: 2.0`, типы Identifier, ContractVersion и ReadinessStatus, а также первичную проверку descriptor-массивов. Это не реализует package declaration/discovery/registry и не меняет границы этапов 2 и 3.
 
-Схема 1.0 требует у Block один строковый `category_id` и ссылку на `node` либо `composition`. Category/Block/Variant представлены отдельными списками с ID-связями. Variant status необязателен и не участвует в поведении. Demo data contract не входит в 1.0. Реальная проверка существования Node/Composition/Resource references должна выполняться при регистрации Block на этапе 3.
+Схема 2.0 требует у Block один строковый `category_id` и ссылку на `node` либо `composition`. Category/Block/Variant представлены отдельными списками с ID-связями. Variant status необязателен и не участвует в поведении. Demo data contract не входит в 2.0. Реальная проверка существования Node/Composition/Resource references должна выполняться при регистрации Block на этапе 3.
 
 ## 12. Уточнение реализации контракта (этап 2)
 
 - Внутренние сущности descriptor представлены отдельными immutable DTO: `CategoryDescriptor`, `BlockDescriptor` и `VariantDescriptor`; исходные массивы не раскрываются как модельные данные.
 - Логические ссылки Node и Composition валидируются как ID. Проверка фактического существования и принадлежности конкретному пакету выполняется при регистрации библиотеки на этапе 3.
 - Resource references валидируются по тем же правилам относительных slash-separated ID, что и существующий `ComponentResourcePathResolver`.
-- Demo data contract остаётся отложенным и не добавляется в версию 1.0.
+- Demo data contract остаётся отложенным и не добавляется в версию 2.0.
 
 
 ## 14. Уточнение реализации этапа 3 (2026-12-30)
@@ -261,5 +261,5 @@ libraries/
 
 Это решение определяет целевое размещение исходников, но само по себе не означает, что текущий загрузчик, Resource resolver или Temforge уже поддерживают library-local source paths. Их контракты и обработка путей должны быть согласованно уточнены на этапах интеграции Core и Temforge до миграции существующих реализаций.
 
-**Решение по принадлежности Block к Category (2026-12-30):** каждый Block принадлежит ровно одной Category. Поле `category_ids` заменено на обязательное строковое поле `category_id`. Значение должно совпадать с ID одной из Category, объявленных в той же Library. Это однозначно определяет физический каталог-владелец Block: `libraries/<library-id>/<category_id>/<block-id>/`. Контракт, DTO, валидаторы, тесты и descriptors должны использовать только `category_id`; обратная совместимость с `category_ids` не предусматривается.
+**Решение по принадлежности Block к Category (2026-12-30):** каждый Block принадлежит ровно одной Category. Поле `category_ids` заменено на обязательное строковое поле `category_id`. Значение должно совпадать с ID одной из Category, объявленных в той же Library. Это однозначно определяет физический каталог-владелец Block: `libraries/<library-id>/<category_id>/<block-id>/`. Контракт, DTO, валидаторы, тесты и descriptors должны использовать только `category_id`; обратная совместимость с `category_ids` не предусматривается. Поскольку замена `category_ids` на `category_id` несовместима с прежней схемой, версия контракта повышена с `1.0` до `2.0`; Core принимает `2.0`, а descriptors версии `1.0` не считаются совместимыми.
 
