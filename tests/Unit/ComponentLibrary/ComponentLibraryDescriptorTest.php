@@ -19,7 +19,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
     private function validDescriptor(): array
     {
         return [
-            'contract_version' => '1.0',
+            'contract_version' => '2.0',
             'id' => 'general',
             'name' => 'General components',
             'status' => 'ready',
@@ -64,7 +64,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
     public function testRejectsUnsupportedContractVersion(): void
     {
         $data = $this->validDescriptor();
-        $data['contract_version'] = '2.0';
+        $data['contract_version'] = '3.0';
         $this->expectException(InvalidArgumentException::class);
         ComponentLibraryDescriptor::fromArray($data);
     }
