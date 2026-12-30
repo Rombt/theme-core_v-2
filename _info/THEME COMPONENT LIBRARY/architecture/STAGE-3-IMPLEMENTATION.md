@@ -17,9 +17,11 @@
 
 ### Валидация реализаций
 
+**Временное demo-only поведение (2026-12-30).** В связи с переходным режимом, в котором Block используется только для каталога/демонстрации и не участвует в обычной сборке темы, ссылки `node` и `composition` в Block descriptor временно необязательны. Если ссылка присутствует, её существование проверяется относительно загруженных доменов; отсутствие обеих ссылок не является диагностикой. Причина, границы и условие пересмотра зафиксированы в [решении 17](decisions/COMPONENT-LIBRARY-DECISIONS.md#17-временная-необязательность-node-и-composition-references-для-demo-only-block-2026-12-30).
+
 При регистрации проверяются:
-- Node references относительно загруженной Nodes configuration;
-- Composition references относительно загруженной Compositions configuration;
+- указанные Node references относительно загруженной Nodes configuration;
+- указанные Composition references относительно загруженной Compositions configuration;
 - `Block.resources` относительно корня соответствующей Component Library (каталога с `library.php`), с проверкой существования и containment после `realpath()`;
 - Resource IDs Node definitions отдельно относительно `theme.resource_package/components/`.
 
