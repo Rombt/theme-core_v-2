@@ -170,12 +170,15 @@ final class ComponentLibraryDescriptorTest extends TestCase
         ComponentLibraryDescriptor::fromArray($data);
     }
 
-    public function testRejectsMissingBlockImplementationReference(): void
+    public function testAcceptsBlockWithoutNodeOrCompositionForTemporaryDemoOnlyMode(): void
     {
         $data = $this->validDescriptor();
         unset($data['blocks'][0]['node']);
-        $this->expectException(InvalidArgumentException::class);
-        ComponentLibraryDescriptor::fromArray($data);
+
+        $block = ComponentLibraryDescriptor::fromArray($data)->blocks[0];
+
+        self::assertNull($block->node);
+        self::assertNull($block->composition);
     }
 
     public function testRejectsInvalidNodeReference(): void
