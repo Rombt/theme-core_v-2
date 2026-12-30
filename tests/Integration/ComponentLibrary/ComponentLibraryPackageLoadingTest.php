@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\ComponentLibrary;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Process\Process;
+use Tests\Support\Filesystem\FilesystemLink;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalogFactory;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
@@ -21,23 +21,18 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 {
     private string $root;
 
-    /** @var list<string> Directory symlinks/junctions created by this test. */
-    private array $directoryLinks = [];
-
-    private ?string $directoryLinkFailure = null;
+    private FilesystemLink $filesystemLink;
 
     protected function setUp(): void
     {
+        $this->filesystemLink = new FilesystemLink();
         $this->root = sys_get_temp_dir() . '/tc-library-integration-' . bin2hex(random_bytes(6));
         mkdir($this->root, 0777, true);
     }
 
     protected function tearDown(): void
     {
-        foreach (array_reverse($this->directoryLinks) as $link) {
-            $this->removeDirectoryLink($link);
-        }
-
+        $this->filesystemLink->removeAll();
         $this->removeDirectory($this->root);
         $this->removeDirectory($this->root . '-outside-library-resource');
         $this->removeDirectory($this->root . '-outside-descriptor');
@@ -231,8 +226,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         $link = $packageRoot . '/config/libraries';
         mkdir(dirname($link), 0777, true);
 
-        if (!$this->createDirectoryLink($outside, $link)) {
-            self::markTestSkipped($this->directoryLinkUnavailableMessage($link));
+        if (!$this->filesystemLink->createDirectorySymlink($outside, $link)) {
+            self::markTestSkipped(($this->filesystemLink->lastFailure() ?? 'No additional link diagnostic.'));
         }
 
         $loaded = $this->loadPackageAt($packageRoot, 'descriptor-symlink', [
@@ -252,8 +247,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         mkdir($outside, 0777, true);
         mkdir($packageRoot . '/resources/components', 0777, true);
 
-        if (!$this->createDirectoryLink($outside, $packageRoot . '/resources/components/hero')) {
-            self::markTestSkipped($this->directoryLinkUnavailableMessage($packageRoot . '/resources/components/hero'));
+        if (!$this->filesystemLink->createDirectorySymlink($outside, $packageRoot . '/resources/components/hero')) {
+            self::markTestSkipped(($this->filesystemLink->lastFailure() ?? 'No additional link diagnostic.'));
         }
 
         $loaded = $this->loadPackageAt(
@@ -407,159 +402,6 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
                 'category_id' => 'content',
             ] + $reference],
         ];
-    }
-
-    /**
-     * Create a directory link that realpath() resolves to its target.
-     *
-     * Windows directory junctions provide the required path-redirection
-     * semantics without requiring the symbolic-link privilege.
-     */
-    private function createDirectoryLink(string $target, string $link): bool
-    {
-        $this->directoryLinkFailure = null;
-        clearstatcache(true, $target);
-        clearstatcache(true, $link);
-
-        if (!is_dir($target)) {
-            $this->directoryLinkFailure = sprintf('Link target is not an existing directory: "%s".', $target);
-            return false;
-        }
-
-        if (@symlink($target, $link)) {
-            $this->directoryLinks[] = $link;
-            return true;
-        }
-
-        if (DIRECTORY_SEPARATOR !== '\\' || !class_exists(Process::class)) {
-            $this->directoryLinkFailure = 'Directory symlink creation failed and Windows Junction fallback is unavailable.';
-            return false;
-        }
-
-        // mklink is a cmd.exe built-in. Symfony's argv escaping changes
-        // the nested quoting expected by cmd.exe /c, so use its shell-command
-        // mode and normalize PHP's mixed-separator temporary paths first.
-        $linkPath = str_replace('/', '\\', $link);
-        $targetPath = str_replace('/', '\\', $target);
-        $command = sprintf(
-            'cmd.exe /d /c mklink /J "%s" "%s"',
-            $linkPath,
-            $targetPath,
-        );
-
-        try {
-            $process = Process::fromShellCommandline($command);
-            $process->run();
-            clearstatcache(true, $link);
-
-            $resolvedLink = realpath($link);
-            $resolvedTarget = realpath($target);
-            $linkExists = is_dir($link) && $resolvedLink !== false;
-
-            // Track a created junction before validation so tearDown() can
-            // always remove it, including when path validation fails.
-            if ($linkExists) {
-                $this->directoryLinks[] = $link;
-            }
-
-            if (
-                $process->isSuccessful()
-                && $linkExists
-                && $resolvedTarget !== false
-                && $this->pathsEqual($resolvedLink, $resolvedTarget)
-            ) {
-                return true;
-            }
-
-            $this->directoryLinkFailure = sprintf(
-                "Junction command failed validation (exit code: %s). stdout: %s stderr: %s",
-                (string) $process->getExitCode(),
-                trim($process->getOutput()) ?: '(empty)',
-                trim($process->getErrorOutput()) ?: '(empty)',
-            );
-            if ($linkExists && $resolvedTarget !== false && !$this->pathsEqual($resolvedLink, $resolvedTarget)) {
-                $this->directoryLinkFailure .= sprintf(
-                    ' Resolved link "%s" does not match target "%s".',
-                    $resolvedLink,
-                    $resolvedTarget,
-                );
-            }
-        } catch (\Throwable $exception) {
-            $this->directoryLinkFailure = sprintf(
-                'Unable to execute Junction command: %s: %s',
-                $exception::class,
-                $exception->getMessage(),
-            );
-        }
-
-        return false;
-    }
-
-    private function pathsEqual(string $left, string $right): bool
-    {
-        $normalize = static function (string $path): string {
-            $path = str_replace('/', DIRECTORY_SEPARATOR, $path);
-
-            if (DIRECTORY_SEPARATOR === '\\') {
-                if (str_starts_with($path, '\\\\?\\UNC\\')) {
-                    $path = '\\\\' . substr($path, 8);
-                } elseif (str_starts_with($path, '\\\\?\\')) {
-                    $path = substr($path, 4);
-                }
-
-                return strtolower(rtrim($path, '\\'));
-            }
-
-            return rtrim($path, DIRECTORY_SEPARATOR);
-        };
-
-        if ($normalize($left) === $normalize($right)) {
-            return true;
-        }
-
-        // Windows may expose 8.3 and long-name forms for the same directory.
-        // Compare filesystem identity when PHP provides usable inode values.
-        if (DIRECTORY_SEPARATOR === '\\') {
-            $leftStat = @stat($left);
-            $rightStat = @stat($right);
-
-            return $leftStat !== false
-                && $rightStat !== false
-                && (int) $leftStat['ino'] > 0
-                && (int) $rightStat['ino'] > 0
-                && (int) $leftStat['dev'] === (int) $rightStat['dev']
-                && (int) $leftStat['ino'] === (int) $rightStat['ino'];
-        }
-
-        return false;
-    }
-
-    private function directoryLinkUnavailableMessage(string $link): string
-    {
-        $message = sprintf(
-            'Cannot create a directory symlink or junction for "%s" in this environment.',
-            $link,
-        );
-
-        return $this->directoryLinkFailure === null
-            ? $message
-            : $message . ' ' . $this->directoryLinkFailure;
-    }
-
-    private function removeDirectoryLink(string $link): void
-    {
-        clearstatcache(true, $link);
-
-        if (is_link($link)) {
-            @unlink($link);
-            return;
-        }
-
-        // A Windows junction is a directory reparse point but is not always
-        // reported by is_link(); remove it with rmdir() without traversing it.
-        if (is_dir($link)) {
-            @rmdir($link);
-        }
     }
 
     private function removeDirectory(string $path): void
