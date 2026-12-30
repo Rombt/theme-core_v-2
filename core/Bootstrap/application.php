@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalogFactory;
 use Rombt\ThemeCore\Artifacts\ArtifactCollectionFactory;
 use Rombt\ThemeCore\Bootstrap\BootstrapperFactory;
 use Rombt\ThemeCore\Bootstrap\BootstrapRegistry;
@@ -246,7 +248,7 @@ foreach ($compositionRuntime->packageRegistry()->all() as $registration) {
 
     try {
         $loadedPackages[] = $packageProvider->loadPackage($registration);
-    } catch (\\Throwable $exception) {
+    } catch (\Throwable $exception) {
         $diagnostics->create(
             DiagnosticLevel::WARNING,
             'Theme configuration package was skipped while building the Component Library Catalog.',
