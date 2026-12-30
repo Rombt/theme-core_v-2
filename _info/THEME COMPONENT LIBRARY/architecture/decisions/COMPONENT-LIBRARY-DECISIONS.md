@@ -16,11 +16,11 @@
 'component_libraries' => [
     [
         'id' => 'general',
-        'path' => 'config/component-libraries/general/library.php',
+        'path' => 'libraries/general/library.php',
     ],
     [
         'id' => 'marketing',
-        'path' => 'config/component-libraries/marketing/library.php',
+        'path' => 'libraries/marketing/library.php',
     ],
 ],
 ```
@@ -35,12 +35,11 @@
 Каждая библиотека описывается отдельным PHP-файлом `library.php`, возвращающим ассоциативный массив:
 
 ```text
-config/
-└── component-libraries/
-    ├── general/
-    │   └── library.php
-    └── marketing/
-        └── library.php
+libraries/
+├── general/
+│   └── library.php
+└── marketing/
+    └── library.php
 ```
 
 Descriptor содержит декларативные данные без исполняемой бизнес-логики. Структура гибридная: отдельные массивы `categories`, `blocks` и `variants`; связи задаются ID, а не вложенностью. Сущности имеют собственные метаданные, включая `description` и `status`, где статус предусмотрен принятой моделью.
