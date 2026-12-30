@@ -223,7 +223,8 @@ composer test:integration
 - [x] Реализованы проверки относительного пути, traversal, существования файла и containment после `realpath()`, включая symlink escape.
 - [x] Реализовано преобразование descriptor через `ComponentLibraryDescriptor::fromArray()` и сопоставление ID декларации с ID descriptor.
 - [x] Реализована проверка ссылок на Nodes и Compositions в контексте текущего пакета.
-- [ ] Исправить проверку `Block.resources`: разрешать файловые references относительно корня Component Library, а не `theme.resource_package/components/`.
+- [x] Разделена проверка ресурсов: `Block.resources` разрешаются внутри Component Library; Node resources — только через `theme.resource_package`.
+- [x] Исправить проверку `Block.resources`: файловые references разрешаются относительно корня Component Library, а не `theme.resource_package/components/`.
 - [x] Добавлены `ComponentLibraryRegistration`, `ComponentLibraryDiagnostic`, `ComponentLibraryRegistry` и публичный read-only `ComponentLibraryCatalog`.
 - [x] Реализована изоляция ошибок отдельных деклараций: некорректная библиотека отклоняется с диагностикой, остальные корректные библиотеки продолжают загружаться.
 - [x] Реализована агрегация каталогов нескольких загруженных пакетов; одинаковый Library ID в разных пакетах разрешён, конфликт одной составной идентичности отклоняет все конфликтующие регистрации.
@@ -238,14 +239,14 @@ composer test:integration
 - [x] Добавить integration-тесты PackageLoader с нулём, одной и несколькими библиотеками.
 - [x] Добавить integration-тест агрегации библиотек из нескольких пакетов; конфликт составной Package/Library identity покрыт unit-тестом Catalog factory.
 - [x] Добавить integration-тесты отклонения ссылок на отсутствующие Node и Composition.
-- [ ] Заменить проверку Component Resource, привязанную к глобальному resource package, тестами существования/отсутствия library-local Resource references.
+- [x] Заменить проверку Component Resource, привязанную к глобальному resource package, тестами существования/отсутствия library-local Resource references.
 - [x] Добавить integration-тест symlink escape для descriptor; сценарий пропускается, если окружение не позволяет создавать symlink.
-- [ ] Добавить library-local Resource traversal и symlink escape tests относительно корня библиотеки.
+- [x] Добавить проверки небезопасных library-local Resource IDs и symlink escape относительно корня библиотеки.
 - [x] Добавить тест повреждённого descriptor; проверка недоступного descriptor-файла остаётся отдельной проверкой.
 - [ ] Запустить Isolated и Integration suites; исправить обнаруженные дефекты.
 - [ ] Проверить полный build pipeline и регрессии ThemeComponents, Nodes, Compositions и Resources.
-- [ ] Реализовать безопасное разрешение файловых `Block.resources` относительно корня Component Library (каталога с `library.php`), включая path containment и symlink checks.
-- [ ] Зафиксировать, что библиотечные файлы используются каталогом/демонстрацией/изолированным Preview и не участвуют в обычной сборке темы.
+- [x] Реализовать безопасное разрешение файловых `Block.resources` относительно корня Component Library (каталога с `library.php`), включая path containment и symlink checks.
+- [x] Зафиксировать и реализовать границу: библиотечные файлы используются каталогом/демонстрацией/изолированным Preview и не участвуют в обычной сборке темы.
 - [x] Зафиксировать одну Category на Block: обязательное строковое поле `category_id` однозначно определяет физический каталог-владелец. Реализация и тесты переименования поля и валидации выполняются в рамках обновления контракта.
 - [ ] Добавить тесты разрешения путей, проверки соответствия descriptor и физической структуры Library → Category → Block, включая некорректные и небезопасные пути.
 - [ ] Проверить работу на реальных конфигурационных пакетах.

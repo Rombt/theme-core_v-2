@@ -1,13 +1,13 @@
 # Theme Component Library — реализация этапа 3
 
-- **Статус:** Реализация Catalog и интеграционные тесты PackageLoader добавлены; локальный запуск тестов ожидается.
+- **Статус:** Регистрация библиотек и разделение проверки библиотечных/тематических ресурсов реализованы; локальный запуск тестов и build regression ещё ожидаются.
 - **Дата:** 2026-12-30
 - **Ветка:** `architecture/theme-component-library`
 - **Этап:** Объявление, обнаружение и регистрация библиотек в Theme Core v2.
 
 ## Реализованная основа
 
-> **Архитектурная граница (2026-12-30):** целевое правило — проверять файловые ресурсы библиотеки внутри её собственного корня. Текущая реализация ComponentLibraryLoader пока этому правилу не соответствует: она использует `theme.resource_package/components/`. `theme.resource_package` относится только к обычной сборке темы; ресурсы Component Library не должны попадать в build pipeline. См. [принятое решение о границах ресурсов](decisions/COMPONENT-LIBRARY-DECISIONS.md#16-разделение-ресурсов-component-library-и-ресурсов-сборки-темы-2026-12-30).
+> **Архитектурная граница (2026-12-30):** `theme.resource_package` является единственным источником ресурсов обычной сборки темы. `Block.resources` проверяются относительно каталога, содержащего `library.php`, и не передаются в build pipeline. См. [принятое решение о границах ресурсов](decisions/COMPONENT-LIBRARY-DECISIONS.md#16-разделение-ресурсов-component-library-и-ресурсов-сборки-темы-2026-12-30).
 
 ### Объявление и загрузка
 
@@ -20,7 +20,10 @@
 При регистрации проверяются:
 - Node references относительно загруженной Nodes configuration;
 - Composition references относительно загруженной Compositions configuration;
-- текущая реализация ошибочно проверяет Resource references относительно `theme.resource_package/components/`. Это не соответствует принятому назначению ресурсов библиотеки; исправление описано ниже и остаётся незавершённой работой.
+- `Block.resources` относительно корня соответствующей Component Library (каталога с `library.php`), с проверкой существования и containment после `realpath()`;
+- Resource IDs Node definitions отдельно относительно `theme.resource_package/components/`.
+
+Эти проверки используют разные корни. Ресурсы Block не объединяются с ресурсами Node и не регистрируются как ресурсы сборки темы.
 
 Demo data contract не реализуется: он остаётся отложенным решением.
 
@@ -57,6 +60,9 @@ Catalog предоставляет только чтение типизиров�
 - traversal в descriptor path;
 - несовпадение ID декларации и descriptor;
 - продолжение загрузки корректной библиотеки при ошибке другой;
+- library-local Resource references: успешное разрешение, отсутствующий файл, небезопасный ID и symlink escape;
+- независимость Block.resources от содержимого `theme.resource_package`;
+- сохранение разрешения Node resources через `theme.resource_package`;
 - одинаковый Library ID в разных пакетах;
 - конфликт одинаковой составной идентичности;
 - отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node, Composition и Resource по прежнему глобальному resource package layout; symlink escape отдельно для descriptor и Component Resource. Проверки Resource должны быть перенесены на корень библиотеки. Для symlink-сценариев предусмотрен PHPUnit skip, если создание symlink недоступно в окружении.
@@ -92,18 +98,21 @@ Application Context не изменялся: он финализируется �
 
 ## Ограничения и дальнейшая работа
 
-### Несоответствие проверки библиотечных ресурсов (2026-12-30)
+### Границы ресурсов после исправления (2026-12-30)
 
-Текущий `ComponentLibraryLoader` всё ещё ищет `Block.resources` внутри глобального `theme.resource_package/components/`. Это ошибочно: `Block.resources` должны разрешаться относительно корня Component Library — каталога, содержащего соответствующий `library.php`. Библиотечные ресурсы предназначены для каталога/демонстрации и изолированного Preview; они не являются входными ресурсами обычной сборки темы. `theme.resource_package` остаётся единственным источником ресурсов обычной сборки. Это уточнение относится только к `Block.resources`: Resource IDs, указанные внутри самих Node/Composition definitions, должны продолжать проверяться по существующему контракту resource package.
+`ComponentLibraryLoader` разрешает `Block.resources` относительно каталога, содержащего descriptor `library.php`. Проверяются безопасный относительный ID, существование файла/каталога и containment фактического пути после `realpath()`. Абсолютные пути, traversal и symlink escape за пределы библиотеки отклоняются.
 
-Следовательно, существующий integration test на отсутствующий Component Resource проверяет прежнее поведение и должен быть заменён/дополнен тестами library-local Resource validation, включая traversal и symlink escape за пределы корня библиотеки. Исправление не требует изменения `ClassicTemplateNodeMaterializer`: библиотечные ресурсы не должны проходить через обычный build materializer.
+`theme.resource_package` используется отдельно для ресурсов Node definitions, участвующих в обычной сборке. Эти идентификаторы продолжают разрешаться через `ResourcePackagePathResolver` и `ComponentResourcePathResolver` в `<resource_package>/components/`. Файлы Component Library не копируются, не регистрируются и не подключаются к Nodes/Compositions автоматически.
+
+`ClassicTemplateNodeMaterializer` не изменялся: library-local Resource resolution в обычном build pipeline не требуется.
 
 
-На момент фиксации этого документа тесты локально не запускались. Добавленный unit-тест Composition service container также ожидает локального запуска. Результаты PHPUnit, статический анализ и проверка сборки должны быть получены до завершения этапа.
+
+Новые интеграционные тесты добавлены, но в этой среде локальный запуск PHPUnit, статический анализ и полный build pipeline не выполнялись. Эти проверки остаются обязательными до завершения этапа.
 
 Дополнительно необходимо проверить на реальных конфигурационных пакетах:
 - фактические формы Nodes и Compositions и корректность ссылок;
-- исправление проверки Resource references: разрешать их относительно корня Component Library и проверять containment/symlink escape относительно этого корня;
+- проверить library-local Resource validation и containment/symlink escape на реальных конфигурационных пакетах;
 - локальную проверку runtime-регистрации Catalog и Composition service container;
 - проверку агрегации на реальных пакетах и поведения при ошибке загрузки одного из дополнительных пакетов;
 - регрессию полного build pipeline.

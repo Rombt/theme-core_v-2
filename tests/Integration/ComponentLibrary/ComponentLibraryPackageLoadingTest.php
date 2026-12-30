@@ -122,6 +122,82 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         );
     }
 
+    public function testResolvesBlockResourcesRelativeToLibraryRoot(): void
+    {
+        $loaded = $this->loadPackage(
+            'library-local-resource',
+            [$this->library(
+                'local',
+                $this->descriptorWithBlock('local', ['node' => 'hero', 'resources' => ['blocks/hero']]),
+            ) + ['resource_files' => ['blocks/hero/view.php']]],
+            withNode: true,
+            nodeResource: null,
+        );
+
+        self::assertCount(1, $loaded->componentLibraries()->all());
+        self::assertSame([], $loaded->componentLibraryDiagnostics());
+    }
+
+    public function testThemeResourcePackageDoesNotSatisfyBlockLibraryResource(): void
+    {
+        $packageRoot = $this->packageRoot('separated-resources');
+        mkdir($packageRoot . '/resources/components/blocks/hero', 0777, true);
+        $loaded = $this->loadPackageAt(
+            $packageRoot,
+            'separated-resources',
+            [$this->library(
+                'local',
+                $this->descriptorWithBlock('local', ['node' => 'hero', 'resources' => ['blocks/hero']]),
+            )],
+            withNode: true,
+            nodeResource: null,
+        );
+
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Referenced Component Library Resource "blocks/hero" does not exist in this library',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
+    public function testRejectsUnsafeLibraryResourceReference(): void
+    {
+        $loaded = $this->loadPackage(
+            'unsafe-library-resource',
+            [$this->library(
+                'unsafe',
+                $this->descriptorWithBlock('unsafe', ['node' => 'hero', 'resources' => ['../outside']]),
+            )],
+            withNode: true,
+            nodeResource: null,
+        );
+
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString('Invalid resource reference', $loaded->componentLibraryDiagnostics()[0]->message);
+    }
+
+    public function testRejectsLibraryResourceSymlinkThatResolvesOutsideLibrary(): void
+    {
+        $outside = $this->root . '-outside-library-resource';
+        mkdir($outside, 0777, true);
+        file_put_contents($outside . '/view.php', 'outside');
+        $loaded = $this->loadPackage(
+            'library-resource-symlink',
+            [$this->library(
+                'linked',
+                $this->descriptorWithBlock('linked', ['node' => 'hero', 'resources' => ['blocks/hero']]),
+            ) + ['resource_symlinks' => ['blocks/hero' => $outside]],
+            withNode: true,
+            nodeResource: null,
+        );
+
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Component Library Resource "blocks/hero" resolves outside the library root',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
     public function testRejectsDescriptorSymlinkThatResolvesOutsidePackage(): void
     {
         $outside = $this->root . '-outside.php';
@@ -144,7 +220,7 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         );
     }
 
-    public function testRejectsComponentResourceSymlinkThatResolvesOutsidePackage(): void
+    public function testRejectsThemeComponentResourceSymlinkThatResolvesOutsidePackage(): void
     {
         $packageRoot = $this->packageRoot('resource-symlink');
         $outside = $this->root . '-outside-resource';
@@ -179,11 +255,11 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         string $id,
         array $libraries,
         bool $withNode = false,
-        string $nodeResource = 'missing-resource',
+        ?string $nodeResource = 'missing-resource',
     ): ThemeConfigurationPackage {
         $declarations = [];
         foreach ($libraries as $index => $library) {
-            $path = $library['path'] ?? ('config/libraries/' . $library['id'] . '-' . $index . '.php');
+            $path = $library['path'] ?? ('libraries/' . $library['id'] . '/library.php');
 
             if (array_key_exists('descriptor', $library)) {
                 $file = $root . '/' . $path;
@@ -196,6 +272,24 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
                 file_put_contents($file, '<?php return ' . var_export($library['descriptor'], true) . ';');
             }
 
+            $libraryRoot = dirname($root . '/' . $path);
+            foreach ($library['resource_files'] ?? [] as $resourceFile) {
+                $resourcePath = $libraryRoot . '/' . $resourceFile;
+                if (!is_dir(dirname($resourcePath))) {
+                    mkdir(dirname($resourcePath), 0777, true);
+                }
+                file_put_contents($resourcePath, 'library resource');
+            }
+            foreach ($library['resource_symlinks'] ?? [] as $resourceLink => $target) {
+                $linkPath = $libraryRoot . '/' . $resourceLink;
+                if (!is_dir(dirname($linkPath))) {
+                    mkdir(dirname($linkPath), 0777, true);
+                }
+                if (!@symlink($target, $linkPath)) {
+                    self::markTestSkipped('Symlink creation is unavailable in this environment.');
+                }
+            }
+
             $declarations[] = ['id' => $library['id'], 'path' => $path];
         }
 
@@ -203,9 +297,12 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
             if (!is_dir($root . '/config')) {
                 mkdir($root . '/config', 0777, true);
             }
+            $nodeDefinition = $nodeResource === null
+                ? "['type' => 'template']"
+                : "['type' => 'template', 'resource' => '" . $nodeResource . "']";
             file_put_contents(
                 $root . '/config/nodes.php',
-                "<?php return ['hero' => ['type' => 'template', 'resource' => '" . $nodeResource . "']];",
+                "<?php return ['hero' => " . $nodeDefinition . "];",
             );
         }
 

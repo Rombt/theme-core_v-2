@@ -79,7 +79,7 @@ final readonly class ComponentLibraryLoader
                         $descriptor->id->value,
                     ));
                 }
-                $this->validateReferences($package, $domains, $descriptor);
+                $this->validateReferences($package, $domains, $descriptor, dirname($descriptorPath));
                 $registrations[] = new ComponentLibraryRegistration($package->id(), $descriptor);
             } catch (Throwable $exception) {
                 $diagnostics[] = new ComponentLibraryDiagnostic(
@@ -127,6 +127,7 @@ final readonly class ComponentLibraryLoader
         ThemePackageInterface $package,
         DomainCollection $domains,
         ComponentLibraryDescriptor $descriptor,
+        string $libraryRoot,
     ): void {
         $nodesId = new DomainId('nodes');
         $compositionsId = new DomainId('compositions');
@@ -156,33 +157,78 @@ final readonly class ComponentLibraryLoader
             }
         }
 
-        $resourceIds = [];
+        $libraryResourceIds = [];
+        $themeResourceIds = [];
         foreach ($descriptor->blocks as $block) {
             foreach ($block->resources as $resource) {
-                $resourceIds[$resource->value] = true;
+                $libraryResourceIds[$resource->value] = true;
             }
+
             if ($block->node !== null && $nodes instanceof NodesConfiguration) {
                 $node = $nodes->nodes()->find($block->node->value);
                 $nodeResource = $node?->resource();
                 if ($nodeResource !== null) {
-                    $resourceIds[$nodeResource] = true;
+                    $themeResourceIds[$nodeResource] = true;
                 }
             }
         }
-        if ($resourceIds === []) {
-            return;
+
+        if ($libraryResourceIds !== []) {
+            $this->validateLibraryResources($libraryRoot, array_keys($libraryResourceIds));
         }
 
-        $theme = $package->configuration()['theme'] ?? null;
-        $resourcePackage = is_array($theme) ? ($theme['resource_package'] ?? null) : null;
-        $resourceRoot = $this->resourcePackagePathResolver->resolve($package->path(), $resourcePackage);
-        foreach (array_keys($resourceIds) as $resourceId) {
+        if ($themeResourceIds !== []) {
+            $theme = $package->configuration()['theme'] ?? null;
+            $resourcePackage = is_array($theme) ? ($theme['resource_package'] ?? null) : null;
+            $resourceRoot = $this->resourcePackagePathResolver->resolve($package->path(), $resourcePackage);
+
+            foreach (array_keys($themeResourceIds) as $resourceId) {
+                ComponentResourcePathResolver::validateResourceId($resourceId);
+                $resourcePath = $resourceRoot . DIRECTORY_SEPARATOR . 'components'
+                    . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $resourceId);
+                if (!is_dir($resourcePath) || !$this->isWithinExistingPath($resourcePath, $resourceRoot)) {
+                    throw new RuntimeException(sprintf(
+                        'Referenced Component Resource "%s" does not exist in this package.',
+                        $resourceId,
+                    ));
+                }
+            }
+        }
+    }
+
+    /**
+     * Validate Block resources against the directory containing the library.php
+     * descriptor. These files belong to the library catalog and are not theme
+     * build resources.
+     *
+     * @param list<string> $resourceIds
+     */
+    private function validateLibraryResources(string $libraryRoot, array $resourceIds): void
+    {
+        $resolvedRoot = realpath($libraryRoot);
+        if ($resolvedRoot === false || !is_dir($resolvedRoot)) {
+            throw new RuntimeException('Component Library root does not exist.');
+        }
+
+        foreach ($resourceIds as $resourceId) {
             ComponentResourcePathResolver::validateResourceId($resourceId);
-            $resourcePath = $resourceRoot . DIRECTORY_SEPARATOR . 'components'
-                . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $resourceId);
-            if (!is_dir($resourcePath) || !$this->isWithinExistingPath($resourcePath, $resourceRoot)) {
+            $candidate = $resolvedRoot . DIRECTORY_SEPARATOR
+                . str_replace('/', DIRECTORY_SEPARATOR, $resourceId);
+            $resolvedCandidate = realpath($candidate);
+
+            if (
+                $resolvedCandidate === false
+                || (!is_file($resolvedCandidate) && !is_dir($resolvedCandidate))
+            ) {
                 throw new RuntimeException(sprintf(
-                    'Referenced Component Resource "%s" does not exist in this package.',
+                    'Referenced Component Library Resource "%s" does not exist in this library.',
+                    $resourceId,
+                ));
+            }
+
+            if (!$this->isWithin($resolvedCandidate, $resolvedRoot)) {
+                throw new RuntimeException(sprintf(
+                    'Component Library Resource "%s" resolves outside the library root.',
                     $resourceId,
                 ));
             }
