@@ -6,6 +6,7 @@ use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalogFactory;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDiagnosticsReporter;
 use Rombt\ThemeCore\Artifacts\ArtifactCollectionFactory;
 use Rombt\ThemeCore\Bootstrap\BootstrapperFactory;
 use Rombt\ThemeCore\Bootstrap\BootstrapRegistry;
@@ -263,18 +264,10 @@ foreach ($compositionRuntime->packageRegistry()->all() as $registration) {
 }
 
 $componentLibraryCatalog = (new ComponentLibraryCatalogFactory())->create($loadedPackages);
-foreach ($componentLibraryCatalog->diagnostics() as $libraryDiagnostic) {
-    $diagnostics->create(
-        DiagnosticLevel::WARNING,
-        $libraryDiagnostic->message,
-        new DiagnosticContext(['stage' => 'component_library_catalog']),
-        [
-            'code' => $libraryDiagnostic->code,
-            'package_id' => $libraryDiagnostic->packageId,
-            'library_id' => $libraryDiagnostic->libraryId,
-        ],
-    );
-}
+(new ComponentLibraryDiagnosticsReporter())->report(
+    $diagnostics,
+    $componentLibraryCatalog->diagnostics(),
+);
 $compositionRuntime->services()->registerInstance(ComponentLibraryCatalog::class, $componentLibraryCatalog);
 
 
