@@ -129,6 +129,15 @@ final class ComponentLibraryDescriptorTest extends TestCase
         ComponentLibraryDescriptor::fromArray($data);
     }
 
+    public function testRejectsLegacyCategoryIdsField(): void
+    {
+        $data = $this->validDescriptor();
+        $data['blocks'][0]['category_ids'] = ['layout'];
+        unset($data['blocks'][0]['category_id']);
+        $this->expectException(InvalidArgumentException::class);
+        ComponentLibraryDescriptor::fromArray($data);
+    }
+
     public function testRejectsMissingCategoryReference(): void
     {
         $data = $this->validDescriptor();
