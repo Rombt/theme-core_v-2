@@ -12,6 +12,7 @@
 ## Тестирование
 
 - [Baseline](testing/BASELINE.md) — исходные результаты Theme Core v2, WordPress Adapter и Temforge перед реализацией Theme Component Library.
+- [Stage 1 Validation](testing/STAGE-1-VALIDATION.md) — результаты проверки миграции WordPress Adapter и регрессионных тестов Theme Core.
 
 ## План реализации
 
