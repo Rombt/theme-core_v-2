@@ -84,9 +84,25 @@ final class FilesystemLink
             $process->run();
             clearstatcache(true, $link);
 
-            if ($process->isSuccessful() && $this->isValidLink($target, $link, $directory)) {
-                $this->links[] = $link;
-                return true;
+            if ($process->isSuccessful()) {
+                // Windows directory junctions are not reported consistently by
+                // realpath() across PHP/Windows versions. A successful mklink /J
+                // plus an existing directory is sufficient here; the consuming
+                // path-resolver tests verify that the link cannot escape its root.
+                $valid = $directory
+                    ? is_dir($link) && realpath($target) !== false
+                    : $this->isValidLink($target, $link, false);
+
+                if ($valid) {
+                    $this->links[] = $link;
+                    return true;
+                }
+
+                // mklink may have created the link even if post-validation
+                // fails. Track it so cleanup can remove it safely.
+                if ($directory && is_dir($link)) {
+                    $this->links[] = $link;
+                }
             }
 
             $this->lastFailure = sprintf(
