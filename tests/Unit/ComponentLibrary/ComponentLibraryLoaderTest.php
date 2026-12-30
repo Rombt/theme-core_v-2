@@ -68,6 +68,9 @@ final class ComponentLibraryLoaderTest extends TestCase
         self::assertCount(1, $registry->all());
         self::assertSame('marketing', $registry->all()[0]->descriptor->id->value);
         self::assertCount(1, $registry->diagnostics());
+        self::assertSame('component_library_registration_failed', $registry->diagnostics()[0]->code);
+        self::assertSame('test-package', $registry->diagnostics()[0]->packageId);
+        self::assertSame('unsafe', $registry->diagnostics()[0]->libraryId);
         self::assertStringContainsString('unsafe segment', $registry->diagnostics()[0]->message);
     }
 
