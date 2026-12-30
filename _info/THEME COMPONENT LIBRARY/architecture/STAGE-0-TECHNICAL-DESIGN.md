@@ -5,6 +5,8 @@
 - **Ветка:** architecture/theme-component-library.
 - **Основание:** ADR-002 и THEME COMPONENT LIBRARY IMPLEMENTATION PLAN.md.
 
+> **Архитектурное уточнение (2026-12-30):** положения этого документа о разрешении Resource references и включении каталогов библиотек в build workflow уточняются принятым решением «Разделение ресурсов Component Library и ресурсов сборки темы» в [COMPONENT-LIBRARY-DECISIONS.md](decisions/COMPONENT-LIBRARY-DECISIONS.md), раздел 16. Ресурсы библиотеки адресуются относительно корня библиотеки и не участвуют в обычной сборке темы.
+
 Документ отделяет факты исследованного кода от проектных решений. Все 11 проектных вопросов, первоначально представленных как Draft-рекомендации, рассмотрены и согласованы. Их окончательная фиксация находится в [принятых архитектурных решениях](decisions/COMPONENT-LIBRARY-DECISIONS.md). Решения задают архитектурное направление, но не означают, что функциональность уже реализована.
 
 ## 1. Краткий результат
@@ -55,7 +57,7 @@
 - BuildThemeComponentsStage строит коллекцию, получает resource package и архитектуру темы, запускает подготовку ресурсов и сохраняет коллекцию в build session.
 - ThemeComponentResourcePreparer проверяет файлы Assets, Compositions, Nodes и других компонентов; в soft build mode отсутствующие ресурсы могут исключаться с диагностикой.
 
-**Вывод:** ThemeComponents — build-модель/агрегат текущего pipeline. Она полезна Library как источник существующих сущностей и реализаций, но не должна автоматически превращаться в публичный каталог. Отдельная Library-модель должна ссылаться на Nodes, Compositions и Resources по ID, а Core — разрешать ссылки существующими механизмами.
+**Вывод:** ThemeComponents — build-модель/агрегат текущего pipeline. Она полезна для понимания существующих сущностей и механизмов сборки, но не должна автоматически превращаться в публичный каталог. Component Library — отдельный каталог демонстрационных реализаций. Её файловые Resource references разрешаются внутри каталога библиотеки и не передаются в обычный build pipeline. Ресурсы темы по-прежнему разрешаются существующими механизмами из resource package.
 
 ### 2.3. Nodes, Compositions и пути ресурсов
 
@@ -160,10 +162,10 @@ WordPress Library Plugin             Temforge
 1. Package registration передаёт Core объект пакета и корневой путь.
 2. Core читает declaration из package.php и валидирует структуру.
 3. Core разрешает descriptor paths относительно package root, проверяет containment и загружает descriptors.
-4. Core валидирует Library/Category/Block/Variant metadata, IDs, statuses и ссылки на Nodes/Compositions/Resources.
+4. Core валидирует Library/Category/Block/Variant metadata, IDs и statuses, проверяет Node/Composition references, а файловые Resource references — относительно корня соответствующей библиотеки.
 5. Registry строит read-only catalog библиотек всех выбранных пакетов; конфликт не приводит к last-write-wins.
 6. WordPress Plugin запрашивает данные только через публичный API Core.
-7. Preview service создаёт изолированный runtime context, разрешает реализацию и demo data, вызывает штатный rendering path без сохранения production content.
+7. Preview service создаёт изолированный runtime context, использует демонстрационную реализацию и demo data из контекста библиотеки и вызывает штатный rendering path без сохранения production content. Это отдельный путь Preview, не включающий библиотечные файлы в обычную сборку темы.
 8. Изменения descriptor/implementation files обнаруживаются Temforge Watch; Templix инициирует существующий build/reload workflow.
 
 ## 6. Исторические Draft-рекомендации по открытым вопросам ADR-002
@@ -180,7 +182,7 @@ WordPress Library Plugin             Temforge
 | ID и scope | Устойчивый Package ID; Library ID квалифицируется парой package-id/library-id. Category, Block и Variant ID уникальны в пределах родителя. Не использовать display name или file path как identity. |
 | Конфликты | Дублирование полностью квалифицированного Library ID — ошибка. Не применять last-write-wins или неявный приоритет пакетов. Конфликт диагностируется с указанием обоих источников. |
 | Публичный API | Отдельный read-only catalog/query service и DTO Library, Category, Block, Variant и Preview descriptor. Не раскрывать абсолютные package paths и внутренние build objects. |
-| Безопасность ссылок | Только package-relative descriptor paths и Resource IDs после canonical containment checks. Проверять существование и тип Node/Composition/Resource, запрещать traversal, absolute paths и symlink escape. Demo data — декларативные данные, не PHP callbacks. |
+| Безопасность ссылок | Descriptor paths разрешаются относительно package root. Файловые Resource references Block разрешаются относительно корня Component Library; Node/Composition IDs проверяются по доменам пакета. Для каждого корня выполняются canonical containment checks; запрещены traversal, absolute paths и symlink escape. Demo data — декларативные данные, не PHP callbacks. |
 | Preview | Существующий Runtime/Assembler/rendering path в отдельном ephemeral Preview context, с demo data и запретом persistence/production mutations. Не создавать дублирующие demo Nodes/Compositions. |
 | WordPress security | Capability на каждой admin/REST операции, nonce для state-changing запросов, валидация IDs/параметров и контекстное escaping. Preview endpoint read-only. |
 | Статусы | Сохранить experimental, in_progress, ready, deprecated. Статусы блока и варианта независимы и задаются автором. Фильтр по умолчанию оставить на UX review. |
@@ -200,7 +202,7 @@ WordPress Library Plugin             Temforge
 | Подсистема | Ответственность | Не должна делать |
 |---|---|---|
 | Configuration Package | Объявляет библиотеки, metadata, statuses, demo data и ссылки | Не реализует общий каталог или WordPress UI |
-| Theme Core v2 | Загружает/валидирует descriptors, регистрирует библиотеки, разрешает ссылки, предоставляет read API и Preview runtime | Не содержит знаний о конкретной Lusoria и не зависит от WordPress UI |
+| Theme Core v2 | Загружает/валидирует descriptors, регистрирует библиотеки, проверяет библиотечные пути и Node/Composition references, предоставляет read API и Preview runtime | Не включает ресурсы библиотек в обычную сборку темы и не содержит знаний о конкретной Lusoria |
 | Theme Component Library Plugin | Каталог, поиск, фильтры, Preview и сравнение | Не читает файлы пакета напрямую, не строит блоки, не запускает Watch/build |
 | Temforge | Отслеживает источники и запускает существующие build operations | Не интерпретирует Library business metadata и не владеет Library registry |
 | Templix | Координирует события/IPC и существующий rebuild/reload workflow | Не становится владельцем Library contract |
