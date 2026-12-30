@@ -41,7 +41,7 @@ final class ComponentLibraryCatalogFactoryTest extends TestCase
     private function package(string $packageId): ThemeConfigurationPackage
     {
         $descriptor = ComponentLibraryDescriptor::fromArray([
-            'contract_version' => '1.0',
+            'contract_version' => '2.0',
             'id' => 'general',
             'name' => 'General',
             'status' => 'ready',
