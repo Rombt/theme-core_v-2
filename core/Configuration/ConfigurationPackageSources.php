@@ -10,7 +10,7 @@ use Rombt\ThemeCore\Configuration\Exception\PackageSourceException;
 final readonly class ConfigurationPackageSources
 {
     private const FIXTURES = [
-        'theme' => 'config/themes',
+        'theme' => 'tests/Fixtures/config/themes',
         'content' => 'config/content',
         'provisioning' => 'config/provisioning',
     ];
@@ -75,7 +75,7 @@ final readonly class ConfigurationPackageSources
             );
         }
 
-        return 'tc2-test';
+        return 'tc2-test-fixture';
     }
 
     public function contentPackagesPath(): string

@@ -1,5 +1,7 @@
 # Theme Core v2 Configuration Package — Classic Basic
 
+> This is the working starter package, not the PHPUnit isolated fixture. Its generated CSS and JavaScript assets are produced by Temforge and are intentionally not committed. PHPUnit Isolated mode uses `tests/Fixtures/config/themes/tc2-test-fixture` instead.
+
 This is a working Classic WordPress theme configuration package for Theme Core v2. It is not a standalone WordPress theme: Theme Core v2 materializes the WordPress theme files from the declarations and Resources in this package.
 
 The package is intentionally based on the visible starter experience of Temforge's `classic-basic` template. The standalone `classic-basic` template is not modified.

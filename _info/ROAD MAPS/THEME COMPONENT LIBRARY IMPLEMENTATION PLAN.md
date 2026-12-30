@@ -558,3 +558,14 @@ composer test:integration
 5. проверяется отсутствие регрессий в затронутых подсистемах.
 
 Переход к следующему этапу не должен основываться только на том, что код написан: обязательны тесты и проверяемые критерии приёмки.
+
+
+## Изолированная Theme Configuration Package fixture
+
+**Решение от 2026-12-30.** Рабочий пакет `config/themes/tc2-test` больше не используется как fixture по умолчанию в Isolated-режиме. Он остаётся полноценным Classic Basic starter-пакетом: его CSS и JavaScript Assets генерируются Temforge и не хранятся в Git.
+
+Для Isolated-режима выделен отдельный минимальный пакет `tests/Fixtures/config/themes/tc2-test-fixture`. Корень fixture-пакетов Theme Core задаётся в `ConfigurationPackageSources::FIXTURES`; идентификатор fixture-пакета — `tc2-test-fixture`. В нём нет ссылок на генерируемые Temforge CSS/JS Assets, поэтому запуск Isolated suite не зависит от предварительного запуска Temforge и не должен выдавать предупреждения об отсутствующих файлах этих Assets.
+
+Integration-режим не изменён: каждый из трёх источников (theme, content, provisioning) независимо использует явно заданный путь или соответствующую fixture при отсутствии override. Isolated-режим по-прежнему игнорирует внешние overrides.
+
+Проверка: `ConfigurationPackageSourcesTest` фиксирует новый корень и package ID для Isolated-режима, а также прежнее поведение Integration matrix. После применения изменений необходимо выполнить `composer test:isolated` и `composer test:integration`; результаты локального запуска должны быть зафиксированы отдельно.
