@@ -233,7 +233,7 @@ composer test:integration
 **Остаётся выполнить:**
 
 - [x] Интегрировать агрегированный Catalog в runtime lifecycle: после загрузки выбранного пакета загружаются остальные зарегистрированные Theme-пакеты, Catalog объединяется и регистрируется в штатном Composition service container как read-only сервис.
-- [x] Подключить Component Library diagnostics и ошибки загрузки дополнительных пакетов к общему `DiagnosticsService`.
+- [x] Подключить Component Library diagnostics к общему `DiagnosticsService` через отдельный reporter; передавать Package ID, Library ID (nullable), код и описание каждой проблемы.
 - [ ] Добавить integration-тесты PackageLoader с нулём, одной и несколькими библиотеками.
 - [ ] Добавить integration-тесты нескольких пакетов и конфликтов Package/Library IDs.
 - [ ] Добавить тесты фактического разрешения Node, Composition и Resource references.
