@@ -159,10 +159,7 @@ $logger = $app->getContext()->get(ApplicationContextKeys::LOGGER);
 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
 
 
-$packageProvider = new SelectedPackageProvider(
-    $configuration,
-    new RegistryPackageSelector($compositionRuntime->packageRegistry()),
-    new PackageLoader(
+new PackageLoader(
         (new ContentCompositionDomainRegistryFactory())->extend(new DomainRegistry(
             array(
                 'templates' => new DomainRegistration(
@@ -222,7 +219,12 @@ $packageProvider = new SelectedPackageProvider(
                 ),
             ),
         )),
-    ),
+    );
+
+$packageProvider = new SelectedPackageProvider(
+    $configuration,
+    new RegistryPackageSelector($compositionRuntime->packageRegistry()),
+    $packageLoader,
 );
 
 $packageId = new PackageId(
@@ -235,6 +237,44 @@ $platformProvider = (new \Rombt\ThemeCore\Platform\PlatformRegistry([
 ]))->resolve($targetPlatform);
 
 $loadedPackage = $packageProvider->provide();
+
+$loadedPackages = [$loadedPackage];
+foreach ($compositionRuntime->packageRegistry()->all() as $registration) {
+    if ($registration->id()->value() === $loadedPackage->id()->value()) {
+        continue;
+    }
+
+    try {
+        $loadedPackages[] = $packageProvider->loadPackage($registration);
+    } catch (\\Throwable $exception) {
+        $diagnostics->create(
+            DiagnosticLevel::WARNING,
+            'Theme configuration package was skipped while building the Component Library Catalog.',
+            new DiagnosticContext(['stage' => 'component_library_catalog']),
+            [
+                'package_id' => $registration->id()->value(),
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ],
+        );
+    }
+}
+
+$componentLibraryCatalog = (new ComponentLibraryCatalogFactory())->create($loadedPackages);
+foreach ($componentLibraryCatalog->diagnostics() as $libraryDiagnostic) {
+    $diagnostics->create(
+        DiagnosticLevel::WARNING,
+        $libraryDiagnostic->message,
+        new DiagnosticContext(['stage' => 'component_library_catalog']),
+        [
+            'code' => $libraryDiagnostic->code,
+            'package_id' => $libraryDiagnostic->packageId,
+            'library_id' => $libraryDiagnostic->libraryId,
+        ],
+    );
+}
+$compositionRuntime->services()->registerInstance(ComponentLibraryCatalog::class, $componentLibraryCatalog);
+
 
 if (getenv('THEME_CORE_OPERATION') === 'development-sync-export') {
     $projectId = getenv('THEME_CORE_SYNC_PROJECT_ID');
