@@ -159,7 +159,7 @@ $logger = $app->getContext()->get(ApplicationContextKeys::LOGGER);
 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
 
 
-new PackageLoader(
+$packageLoader = new PackageLoader(
         (new ContentCompositionDomainRegistryFactory())->extend(new DomainRegistry(
             array(
                 'templates' => new DomainRegistration(
