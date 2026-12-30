@@ -9,6 +9,10 @@
 - [Принятые архитектурные решения](architecture/decisions/COMPONENT-LIBRARY-DECISIONS.md) — фиксация 11 согласованных проектных решений.
 - [Component Styling Contract](architecture/component-styling-contract.md) — смежный контракт по визуальным правилам компонентов.
 
+## Тестирование
+
+- [Baseline](testing/BASELINE.md) — исходные результаты Theme Core v2, WordPress Adapter и Temforge перед реализацией Theme Component Library.
+
 ## План реализации
 
 - [Theme Component Library — план реализации](../ROAD%20MAPS/THEME%20COMPONENT%20LIBRARY%20IMPLEMENTATION%20PLAN.md) — поэтапный план проектирования, реализации, тестирования и приёмки.
