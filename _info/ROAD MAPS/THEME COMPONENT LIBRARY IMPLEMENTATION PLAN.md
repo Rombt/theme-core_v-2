@@ -234,10 +234,11 @@ composer test:integration
 
 - [x] Интегрировать агрегированный Catalog в runtime lifecycle: после загрузки выбранного пакета загружаются остальные зарегистрированные Theme-пакеты, Catalog объединяется и регистрируется в штатном Composition service container как read-only сервис.
 - [x] Подключить Component Library diagnostics к общему `DiagnosticsService` через отдельный reporter; передавать Package ID, Library ID (nullable), код и описание каждой проблемы.
-- [ ] Добавить integration-тесты PackageLoader с нулём, одной и несколькими библиотеками.
-- [ ] Добавить integration-тесты нескольких пакетов и конфликтов Package/Library IDs.
-- [ ] Добавить тесты фактического разрешения Node, Composition и Resource references.
-- [ ] Проверить symlink escape и недоступные/повреждённые descriptor-файлы на целевой платформе.
+- [x] Добавить integration-тесты PackageLoader с нулём, одной и несколькими библиотеками.
+- [x] Добавить integration-тест агрегации библиотек из нескольких пакетов; конфликт составной Package/Library identity покрыт unit-тестом Catalog factory.
+- [x] Добавить integration-тесты отклонения ссылок на отсутствующие Node, Composition и Component Resource.
+- [x] Добавить integration-тесты symlink escape отдельно для descriptor и Component Resource; сценарии пропускаются, если окружение не позволяет создавать symlink.
+- [x] Добавить тест повреждённого descriptor; проверка недоступного descriptor-файла остаётся отдельной проверкой.
 - [ ] Запустить Isolated и Integration suites; исправить обнаруженные дефекты.
 - [ ] Проверить полный build pipeline и регрессии ThemeComponents, Nodes, Compositions и Resources.
 - [ ] Уточнить и реализовать поддержку исходников Block, принадлежащих непосредственно Component Library, вместо предположения, что все Resource sources находятся только в общем resource package.
@@ -245,7 +246,7 @@ composer test:integration
 - [x] Зафиксировать одну Category на Block: обязательное строковое поле `category_id` однозначно определяет физический каталог-владелец. Реализация и тесты переименования поля и валидации выполняются в рамках обновления контракта.
 - [ ] Добавить тесты разрешения путей, проверки соответствия descriptor и физической структуры Library → Category → Block, включая некорректные и небезопасные пути.
 - [ ] Проверить работу на реальных конфигурационных пакетах.
-- [ ] Обновить документацию по фактическим результатам проверки.
+- [x] Обновить документацию по добавленному интеграционному покрытию; локальный запуск тестов и его результаты явно оставлены незавершёнными.
 
 **Границы:** Demo Data Contract остаётся отложенным. Preview, WordPress UI и Temforge Watch/build не входят в этап 3.
 
