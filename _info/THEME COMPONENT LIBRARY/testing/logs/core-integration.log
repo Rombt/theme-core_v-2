@@ -1,0 +1,28 @@
+$ composer test:integration
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.6
+Configuration: F:\web\theme-core_v2\phpunit.integration.xml
+
+
+==================================================
+DIAGNOSTIC REPORT (2026-12-29 17:01:14)
+==================================================
+
+Bootstrap
+  composition_loaded: true
+  service_definitions: 12
+Logging
+  DEBUG: 0
+  INFO: 3
+  WARNING: 0
+  ERROR: 0
+  CRITICAL: 0
+
+
+Build Status: success
+......................                                            22 / 22 (100%)
+
+Time: 00:02.958, Memory: 26.00 MB
+
+OK (22 tests, 152 assertions)
