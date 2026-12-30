@@ -7,13 +7,16 @@ namespace Tests\Unit\Provisioning\DevelopmentSync;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Rombt\ThemeCore\ContentData\Objects\MediaResourceResolver;
+use Tests\Support\Filesystem\FilesystemLink;
 
 final class MediaResourceResolverTest extends TestCase
 {
     private string $root;
+    private FilesystemLink $filesystemLink;
 
     protected function setUp(): void
     {
+        $this->filesystemLink = new FilesystemLink();
         $this->root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tc2-media-resolver-' . bin2hex(random_bytes(5));
         mkdir($this->root . '/resources/media', 0777, true);
         file_put_contents($this->root . '/resources/media/hero.png', 'fixture');
@@ -21,6 +24,7 @@ final class MediaResourceResolverTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->filesystemLink->removeAll();
         unlink($this->root . '/resources/media/hero.png');
         rmdir($this->root . '/resources/media');
         rmdir($this->root . '/resources');
@@ -47,9 +51,11 @@ final class MediaResourceResolverTest extends TestCase
         $link = $this->root . '/resources/media/external.png';
         file_put_contents($outside, 'outside');
 
-        if (!@symlink($outside, $link)) {
+        if (!$this->filesystemLink->createFileSymlink($outside, $link)) {
             unlink($outside);
-            self::markTestSkipped('The current platform does not allow creating symbolic links.');
+            self::markTestSkipped(
+                'Unable to create a file symlink in this environment. '
+                . ($this->filesystemLink->lastFailure() ?? ''),
         }
 
         try {
@@ -57,9 +63,7 @@ final class MediaResourceResolverTest extends TestCase
             $this->expectExceptionMessage('symbolic link');
             (new MediaResourceResolver())->resolve($this->root, 'resources/media/external.png');
         } finally {
-            if (is_link($link)) {
-                unlink($link);
-            }
+            $this->filesystemLink->removeAll();
             if (is_file($outside)) {
                 unlink($outside);
             }
