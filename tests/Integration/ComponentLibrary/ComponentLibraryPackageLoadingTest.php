@@ -24,6 +24,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
     /** @var list<string> Directory symlinks/junctions created by this test. */
     private array $directoryLinks = [];
 
+    private ?string $directoryLinkFailure = null;
+
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir() . '/tc-library-integration-' . bin2hex(random_bytes(6));
@@ -415,8 +417,14 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
      */
     private function createDirectoryLink(string $target, string $link): bool
     {
+        $this->directoryLinkFailure = null;
         clearstatcache(true, $target);
         clearstatcache(true, $link);
+
+        if (!is_dir($target)) {
+            $this->directoryLinkFailure = sprintf('Link target is not an existing directory: "%s".', $target);
+            return false;
+        }
 
         if (@symlink($target, $link)) {
             $this->directoryLinks[] = $link;
@@ -424,28 +432,58 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         }
 
         if (DIRECTORY_SEPARATOR !== '\\' || !class_exists(Process::class)) {
+            $this->directoryLinkFailure = 'Directory symlink creation failed and Windows Junction fallback is unavailable.';
             return false;
         }
 
+        // mklink is a cmd.exe built-in. Pass its complete command line as the
+        // single argument following /c; splitting it into argv entries causes
+        // cmd.exe to parse/quote the built-in command incorrectly.
+        $command = sprintf('mklink /J "%s" "%s"', $link, $target);
+
         try {
-            $process = new Process(['cmd.exe', '/d', '/c', 'mklink', '/J', $link, $target]);
+            $process = new Process(['cmd.exe', '/d', '/c', $command]);
             $process->run();
             clearstatcache(true, $link);
 
             $resolvedLink = realpath($link);
             $resolvedTarget = realpath($target);
+            $linkExists = is_dir($link) && $resolvedLink !== false;
+
+            // Track a created junction before validation so tearDown() can
+            // always remove it, including when path validation fails.
+            if ($linkExists) {
+                $this->directoryLinks[] = $link;
+            }
+
             if (
                 $process->isSuccessful()
-                && is_dir($link)
-                && $resolvedLink !== false
+                && $linkExists
                 && $resolvedTarget !== false
                 && $this->pathsEqual($resolvedLink, $resolvedTarget)
             ) {
-                $this->directoryLinks[] = $link;
                 return true;
             }
-        } catch (\Throwable) {
-            // The environment may disable process creation; the caller will skip.
+
+            $this->directoryLinkFailure = sprintf(
+                "Junction command failed validation (exit code: %s). stdout: %s stderr: %s",
+                (string) $process->getExitCode(),
+                trim($process->getOutput()) ?: '(empty)',
+                trim($process->getErrorOutput()) ?: '(empty)',
+            );
+            if ($linkExists && $resolvedTarget !== false && !$this->pathsEqual($resolvedLink, $resolvedTarget)) {
+                $this->directoryLinkFailure .= sprintf(
+                    ' Resolved link "%s" does not match target "%s".',
+                    $resolvedLink,
+                    $resolvedTarget,
+                );
+            }
+        } catch (\Throwable $exception) {
+            $this->directoryLinkFailure = sprintf(
+                'Unable to execute Junction command: %s: %s',
+                $exception::class,
+                $exception->getMessage(),
+            );
         }
 
         return false;
@@ -453,19 +491,53 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 
     private function pathsEqual(string $left, string $right): bool
     {
-        if (DIRECTORY_SEPARATOR === '\\') {
-            return strcasecmp(rtrim($left, '\\/'), rtrim($right, '\\/')) === 0;
+        $normalize = static function (string $path): string {
+            $path = str_replace('/', DIRECTORY_SEPARATOR, $path);
+
+            if (DIRECTORY_SEPARATOR === '\\') {
+                if (str_starts_with($path, '\\\\?\\UNC\\')) {
+                    $path = '\\\\' . substr($path, 8);
+                } elseif (str_starts_with($path, '\\\\?\\')) {
+                    $path = substr($path, 4);
+                }
+
+                return strtolower(rtrim($path, '\\'));
+            }
+
+            return rtrim($path, DIRECTORY_SEPARATOR);
+        };
+
+        if ($normalize($left) === $normalize($right)) {
+            return true;
         }
 
-        return rtrim($left, '/') === rtrim($right, '/');
+        // Windows may expose 8.3 and long-name forms for the same directory.
+        // Compare filesystem identity when PHP provides usable inode values.
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $leftStat = @stat($left);
+            $rightStat = @stat($right);
+
+            return $leftStat !== false
+                && $rightStat !== false
+                && (int) $leftStat['ino'] > 0
+                && (int) $rightStat['ino'] > 0
+                && (int) $leftStat['dev'] === (int) $rightStat['dev']
+                && (int) $leftStat['ino'] === (int) $rightStat['ino'];
+        }
+
+        return false;
     }
 
     private function directoryLinkUnavailableMessage(string $link): string
     {
-        return sprintf(
+        $message = sprintf(
             'Cannot create a directory symlink or junction for "%s" in this environment.',
             $link,
         );
+
+        return $this->directoryLinkFailure === null
+            ? $message
+            : $message . ' ' . $this->directoryLinkFailure;
     }
 
     private function removeDirectoryLink(string $link): void

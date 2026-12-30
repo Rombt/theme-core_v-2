@@ -213,7 +213,7 @@ composer test:integration
 
 **Цель:** подключить контракт к существующему жизненному циклу конфигурационного пакета.
 
-**Текущее состояние на 2026-12-30:** реализованы package declaration, descriptor loading, структурная и ссылочная проверка, регистрация и read-only Catalog API. Агрегированный Catalog формируется в runtime lifecycle, диагностика передаётся в общий `DiagnosticsService`. Добавлены интеграционные тесты загрузки через настоящий `PackageLoader` для основных сценариев этапа. Этап остаётся в работе до локального запуска тестов, исправления возможных дефектов и проверки полного build pipeline. Для Windows symlink escape tests используют Directory Junction fallback, чтобы не зависеть от привилегии создания symbolic links.
+**Текущее состояние на 2026-12-30:** реализованы package declaration, descriptor loading, структурная и ссылочная проверка, регистрация и read-only Catalog API. Агрегированный Catalog формируется в runtime lifecycle, диагностика передаётся в общий `DiagnosticsService`. Добавлены интеграционные тесты загрузки через настоящий `PackageLoader` для основных сценариев этапа. Этап остаётся в работе до локального запуска тестов, исправления возможных дефектов и проверки полного build pipeline. Для Windows symlink escape tests используют Directory Junction fallback. Первичная проверка показала, что fallback не создавал Junction; исправлены передача встроенной команды `mklink` через `cmd.exe`, сравнение разрешённых путей и диагностика отказа. Требуется повторный запуск в Windows.
 
 Подробности реализации: [Stage 3 — Implementation](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-3-IMPLEMENTATION.md).
 
@@ -242,9 +242,9 @@ composer test:integration
 - [x] Добавить integration-тест агрегации библиотек из нескольких пакетов; конфликт составной Package/Library identity покрыт unit-тестом Catalog factory.
 - [x] Добавить integration-тесты отклонения ссылок на отсутствующие Node и Composition.
 - [x] Заменить проверку Component Resource, привязанную к глобальному resource package, тестами существования/отсутствия library-local Resource references.
-- [x] Добавить integration-тест выхода descriptor за package root через directory symlink; на Windows используется fallback на Directory Junction (`mklink /J`), PHPUnit skip допускается только если оба механизма недоступны.
-- [x] Добавить проверки небезопасных library-local Resource IDs и выхода Block Resource за корень библиотеки через directory symlink/junction.
-- [x] Проверить выход Node Resource за package root через directory symlink/junction.
+- [x] Добавить integration-тест выхода descriptor за package root через directory symlink; на Windows используется fallback на Directory Junction (`mklink /J`). Реализация fallback и диагностические сообщения исправлены; отсутствие skip ещё требуется подтвердить повторным запуском.
+- [x] Добавить проверки небезопасных library-local Resource IDs и выхода Block Resource за корень библиотеки через directory symlink/junction. Исправление Windows fallback внесено; выполнение без skip ещё требуется подтвердить.
+- [x] Добавить проверку выхода Node Resource за package root через directory symlink/junction. Исправление Windows fallback внесено; выполнение без skip ещё требуется подтвердить.
 - [x] Добавить тест повреждённого descriptor; проверка недоступного descriptor-файла остаётся отдельной проверкой.
 - [ ] Запустить Isolated и Integration suites; исправить обнаруженные дефекты.
 - [ ] Проверить полный build pipeline и регрессии ThemeComponents, Nodes, Compositions и Resources.

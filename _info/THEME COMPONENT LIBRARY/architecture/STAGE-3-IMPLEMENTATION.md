@@ -110,7 +110,7 @@ Application Context не изменялся: он финализируется �
 
 
 
-Интеграционные тесты содержат три проверки выхода за границы через directory links: descriptor за пределы package root, Block Resource за пределы Component Library и Node Resource за пределы package root. На Windows для directory links предусмотрен fallback на Junction (`mklink /J`); это позволяет проверить поведение `realpath()` без права создания symbolic links. Фактический результат этих тестов должен быть подтверждён запуском PHPUnit в целевом Windows-окружении. В текущей среде репозитория локальный запуск PHPUnit, статический анализ и полный build pipeline не выполнялись.
+Интеграционные тесты содержат три проверки выхода за границы через directory links: descriptor за пределы package root, Block Resource за пределы Component Library и Node Resource за пределы package root. На Windows для directory links предусмотрен fallback на Junction (`mklink /J`); это позволяет проверить поведение `realpath()` без права создания symbolic links. Фактический результат этих тестов должен быть подтверждён запуском PHPUnit в целевом Windows-окружении. В текущей среде репозитория локальный запуск PHPUnit, статический анализ и полный build pipeline не выполнялись. Предыдущий запуск на Windows показал три skip из-за неуспешного создания directory links; после исправления запуска `mklink` и диагностики необходимо повторно выполнить три escape-теста и полный Integration Suite.
 
 Дополнительно необходимо проверить на реальных конфигурационных пакетах:
 - фактические формы Nodes и Compositions и корректность ссылок;
