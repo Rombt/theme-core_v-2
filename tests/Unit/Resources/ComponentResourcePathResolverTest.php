@@ -112,6 +112,7 @@ final class ComponentResourcePathResolverTest extends TestCase
             self::markTestSkipped(
                 'Unable to create a directory symlink or junction in this environment. '
                 . ($this->filesystemLink->lastFailure() ?? ''),
+            );
         }
 
         try {
