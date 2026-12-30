@@ -75,7 +75,11 @@ final readonly class ComponentLibraryDescriptor
                     throw new InvalidArgumentException(sprintf('Block "%s" resources must be a list.', $id));
                 }
                 foreach ($block['resources'] as $resource) {
-                    if (!is_string($resource) || $resource === '' || str_starts_with($resource, '/') || str_contains($resource, '..') || str_contains($resource, '\\')) {
+                    if (
+                        !is_string($resource)
+                        || preg_match('/\\A[a-zA-Z0-9][a-zA-Z0-9._-]*(?:\\/[a-zA-Z0-9][a-zA-Z0-9._-]*)*\\z/', $resource) !== 1
+                        || preg_match('/(?:^|\\/)\\.{1,2}(?:$|\\/)/', $resource) === 1
+                    ) {
                         throw new InvalidArgumentException(sprintf('Block "%s" has an unsafe resource reference.', $id));
                     }
                 }
