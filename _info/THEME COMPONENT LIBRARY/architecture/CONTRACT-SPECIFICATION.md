@@ -1,12 +1,12 @@
 # Theme Component Library — спецификация контракта
 
 - **Версия контракта:** 1.0
-- **Статус:** Модель и структурная валидация реализованы; локальная проверка ожидается.
+- **Статус:** Контракт 1.0 реализован; базовая package loading/registry интеграция этапа 3 добавлена. Полная проверка этапа 3 ожидается.
 - **Этап:** 2 — Контракт Theme Component Library.
 
 ## Границы
 
-Контракт описывает данные одной библиотеки. Он не реализует объявление в `package.php`, discovery, registry, публичный Catalog API, Preview, WordPress UI или Temforge Watch. Эти функции относятся к следующим этапам.
+Контракт описывает данные одной библиотеки. Package declaration, descriptor loading, registration и read-only Catalog API реализуются отдельным слоем этапа 3. Preview, WordPress UI и Temforge Watch остаются за пределами этих этапов.
 
 `Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryDescriptor` принимает PHP-массив через `fromArray()` и возвращает неизменяемую типизированную модель либо выбрасывает `InvalidArgumentException`. Контракт не зависит от WordPress и не загружает файлы пакета.
 
@@ -34,7 +34,7 @@ return [
             'node' => 'hero',
             // Optional alternative or additional reference:
             // 'composition' => 'hero-classic',
-            // 'resources' => ['components/hero'],
+            // 'resources' => ['hero'],
         ],
     ],
     'variants' => [
@@ -83,7 +83,7 @@ Library и Block требуют статус. Category статуса не им�
 
 - `node` и `composition` — логические ID существующих моделей Theme Core, не файловые пути.
 - `resources` содержит Resource IDs в формате, совместимом с `ComponentResourcePathResolver::validateResourceId()`.
-- Resource ID состоит из непустых сегментов, разделённых прямой косой чертой. Абсолютные пути, обратные слеши, пустые сегменты, `.` и `..` запрещены.
+- Resource ID состоит из непустых сегментов, разделённых прямой косой чертой. Абсолютные пути, обратные слеши, пустые сегменты, `.` и `..` запрещены. ID задаётся относительно каталога `components/` внутри resource package (например, `hero`, а не `components/hero`).
 - Структурная модель проверяет формат ссылок. Проверка фактического существования Node, Composition и Resource и проверка принадлежности пакету выполняются при регистрации на этапе 3.
 - Декларация не исполняет бизнес-логику и не содержит callback-ов.
 
@@ -92,3 +92,20 @@ Library и Block требуют статус. Category статуса не им�
 Неверная структура, тип, неизвестное поле, повторный ID, некорректная или неизвестная внутренняя ссылка, неизвестный статус или неподдерживаемая версия приводят к `InvalidArgumentException` с указанием контекста ошибки.
 
 Demo data contract отложен отдельным решением и не входит в версию 1.0. Discovery, registry и публичный API также не входят в этап 2.
+
+
+## Интеграция этапа 3
+
+Объявления библиотек размещаются в корневом ключе `component_libraries` файла `package.php`. Каждая запись содержит только `id` и `path`; путь к descriptor-файлу задаётся относительно корня пакета.
+
+`PackageLoader` вызывает `ComponentLibraryLoader` после загрузки доменов. Loader:
+- проверяет декларации и уникальность Library ID внутри пакета;
+- разрешает descriptor path только внутри package root, проверяя итоговый путь после `realpath()`;
+- загружает массив из `library.php`, проверяет его через `ComponentLibraryDescriptor::fromArray()` и требует совпадения declaration ID с descriptor ID;
+- проверяет Node, Composition и Resource references относительно загруженных доменов и resource package.
+
+Ошибки отдельных деклараций сохраняются как `ComponentLibraryDiagnostic`; они не прерывают загрузку других корректных библиотек. Некорректная форма самого корневого поля `component_libraries` считается ошибкой конфигурации пакета.
+
+`ComponentLibraryRegistry` хранит регистрации с составной идентичностью `{packageId}/{libraryId}`. `ComponentLibraryCatalog` предоставляет read-only методы `all()`, `find()` и `diagnostics()`. `ComponentLibraryCatalogFactory` агрегирует каталоги нескольких загруженных пакетов и исключает все регистрации, участвующие в конфликте одной составной идентичности.
+
+Полное подключение агрегированного Catalog к bootstrap/package-selection lifecycle и общему диагностическому pipeline, а также интеграционные и регрессионные проверки остаются задачами этапа 3.

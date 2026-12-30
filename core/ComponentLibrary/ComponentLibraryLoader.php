@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Rombt\ThemeCore\ComponentLibrary;
+
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
+use Rombt\ThemeCore\ThemeConfiguration\DomainCollection;
+use Rombt\ThemeCore\ThemeConfiguration\DomainId;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use RuntimeException;
+use Throwable;
+
+final readonly class ComponentLibraryLoader
+{
+    public function __construct(
+        private ResourcePackagePathResolver $resourcePackagePathResolver = new ResourcePackagePathResolver(),
+    ) {
+    }
+
+    public function load(ThemePackageInterface $package, DomainCollection $domains): ComponentLibraryRegistry
+    {
+        $configuration = $package->configuration();
+        $declarations = $configuration['component_libraries'] ?? [];
+        if (!is_array($declarations) || !array_is_list($declarations)) {
+            throw new RuntimeException(sprintf(
+                'Package "%s" field [component_libraries] must be a list.',
+                $package->id()->value(),
+            ));
+        }
+
+        $counts = [];
+        foreach ($declarations as $declaration) {
+            if (is_array($declaration) && is_string($declaration['id'] ?? null)) {
+                try {
+                    $id = Identifier::fromString($declaration['id'])->value;
+                    $counts[$id] = ($counts[$id] ?? 0) + 1;
+                } catch (Throwable) {
+                    // The declaration-specific diagnostic is produced below.
+                }
+            }
+        }
+
+        $registrations = [];
+        $diagnostics = [];
+        foreach ($declarations as $index => $declaration) {
+            $context = sprintf('Package "%s" component_libraries[%d]', $package->id()->value(), $index);
+            $libraryId = null;
+            try {
+                if (!is_array($declaration)) {
+                    throw new RuntimeException('Declaration must be an array.');
+                }
+                if (array_diff(array_keys($declaration), ['id', 'path']) !== []) {
+                    throw new RuntimeException('Declaration contains unknown fields.');
+                }
+                $id = $declaration['id'] ?? null;
+                $path = $declaration['path'] ?? null;
+                if (!is_string($id) || trim($id) === '' || !is_string($path) || trim($path) === '') {
+                    throw new RuntimeException('Declaration requires non-empty string fields [id] and [path].');
+                }
+                $libraryId = Identifier::fromString($id)->value;
+                if (($counts[$libraryId] ?? 0) > 1) {
+                    throw new RuntimeException(sprintf('Duplicate Component Library ID "%s" in package.', $libraryId));
+                }
+
+                $descriptorPath = $this->resolveDescriptorPath($package->path(), $path, $context);
+                $data = (static fn (string $file): mixed => require $file)($descriptorPath);
+                if (!is_array($data)) {
+                    throw new RuntimeException('Descriptor must return an array.');
+                }
+                $descriptor = ComponentLibraryDescriptor::fromArray($data);
+                if ($descriptor->id->value !== $libraryId) {
+                    throw new RuntimeException(sprintf(
+                        'Declaration ID "%s" does not match descriptor ID "%s".',
+                        $libraryId,
+                        $descriptor->id->value,
+                    ));
+                }
+                $this->validateReferences($package, $domains, $descriptor);
+                $registrations[] = new ComponentLibraryRegistration($package->id(), $descriptor);
+            } catch (Throwable $exception) {
+                $diagnostics[] = new ComponentLibraryDiagnostic(
+                    code: 'component_library_registration_failed',
+                    message: $context . ': ' . $exception->getMessage(),
+                    packageId: $package->id()->value(),
+                    libraryId: $libraryId,
+                );
+            }
+        }
+
+        return new ComponentLibraryRegistry($registrations, $diagnostics);
+    }
+
+    private function resolveDescriptorPath(string $packagePath, string $relativePath, string $context): string
+    {
+        if (
+            str_contains($relativePath, "\\")
+            || str_starts_with($relativePath, '/')
+            || preg_match('/\A[A-Za-z]:/', $relativePath) === 1
+        ) {
+            throw new RuntimeException('Descriptor path must be a package-relative POSIX path.');
+        }
+        foreach (explode('/', $relativePath) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                throw new RuntimeException('Descriptor path contains an unsafe segment.');
+            }
+        }
+
+        $root = realpath($packagePath);
+        if ($root === false || !is_dir($root)) {
+            throw new RuntimeException('Package root does not exist.');
+        }
+        $candidate = realpath($root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath));
+        if ($candidate === false || !is_file($candidate)) {
+            throw new RuntimeException('Descriptor file was not found.');
+        }
+        if (!$this->isWithin($candidate, $root)) {
+            throw new RuntimeException('Descriptor path resolves outside the package root.');
+        }
+        return $candidate;
+    }
+
+    private function validateReferences(
+        ThemePackageInterface $package,
+        DomainCollection $domains,
+        ComponentLibraryDescriptor $descriptor,
+    ): void {
+        $nodesId = new DomainId('nodes');
+        $compositionsId = new DomainId('compositions');
+        $nodes = $domains->has($nodesId) ? $domains->get($nodesId)->configuration() : null;
+        $compositions = $domains->has($compositionsId) ? $domains->get($compositionsId)->configuration() : null;
+
+        foreach ($descriptor->blocks as $block) {
+            if ($block->node !== null && (
+                !$nodes instanceof NodesConfiguration
+                || $nodes->nodes()->find($block->node->value) === null
+            )) {
+                throw new RuntimeException(sprintf(
+                    'Block "%s" references unknown Node "%s".',
+                    $block->id->value,
+                    $block->node->value,
+                ));
+            }
+            if ($block->composition !== null) {
+                $definitions = $compositions instanceof CompositionsConfiguration ? $compositions->compositions() : [];
+                if (!array_key_exists($block->composition->value, $definitions)) {
+                    throw new RuntimeException(sprintf(
+                        'Block "%s" references unknown Composition "%s".',
+                        $block->id->value,
+                        $block->composition->value,
+                    ));
+                }
+            }
+        }
+
+        $resourceIds = [];
+        foreach ($descriptor->blocks as $block) {
+            foreach ($block->resources as $resource) {
+                $resourceIds[$resource->value] = true;
+            }
+        }
+        if ($resourceIds === []) {
+            return;
+        }
+
+        $theme = $package->configuration()['theme'] ?? null;
+        $resourcePackage = is_array($theme) ? ($theme['resource_package'] ?? null) : null;
+        $resourceRoot = $this->resourcePackagePathResolver->resolve($package->path(), $resourcePackage);
+        foreach (array_keys($resourceIds) as $resourceId) {
+            ComponentResourcePathResolver::validateResourceId($resourceId);
+            $resourcePath = $resourceRoot . DIRECTORY_SEPARATOR . 'components'
+                . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $resourceId);
+            if (!is_dir($resourcePath) || !$this->isWithinExistingPath($resourcePath, $resourceRoot)) {
+                throw new RuntimeException(sprintf(
+                    'Referenced Component Resource "%s" does not exist in this package.',
+                    $resourceId,
+                ));
+            }
+        }
+    }
+
+    private function isWithinExistingPath(string $path, string $root): bool
+    {
+        $resolvedRoot = realpath($root);
+        $resolvedPath = realpath($path);
+        return $resolvedRoot !== false && $resolvedPath !== false && $this->isWithin($resolvedPath, $resolvedRoot);
+    }
+
+    private function isWithin(string $path, string $root): bool
+    {
+        $path = rtrim($path, '/\\');
+        $root = rtrim($root, '/\\');
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = strtolower($path);
+            $root = strtolower($root);
+        }
+        return $path === $root || str_starts_with($path, $root . DIRECTORY_SEPARATOR);
+    }
+}
