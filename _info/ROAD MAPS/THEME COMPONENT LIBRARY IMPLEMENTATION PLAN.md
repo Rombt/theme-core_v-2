@@ -174,9 +174,11 @@ composer test:integration
 
 **Этап 1 завершён.**
 
-### Этап 2. Контракт Theme Component Library
+### Этап 2. Контракт Theme Component Library — ЧАСТИЧНО РЕАЛИЗОВАН
 
 **Цель:** определить и реализовать версионируемый контракт данных, независимый от конкретного пакета.
+
+**Реализовано в базовом объёме:** добавлены ContractVersion, Identifier, ReadinessStatus и ComponentLibraryDescriptor; добавлены unit-тесты descriptor validation и спецификация [CONTRACT-SPECIFICATION.md](../THEME%20COMPONENT%20LIBRARY/architecture/CONTRACT-SPECIFICATION.md). Поддерживаемая версия реализации — 1.0. Контракт проверяет структуру, типы, ID, статусы, связи Category/Block/Variant и базовую безопасность Resource references. Разрешение ссылок на реальные Nodes/Compositions/Resources, дополнительные граничные тесты и локальный прогон PHPUnit/статического анализа остаются незавершёнными. Поэтому этап не отмечается завершённым.
 
 Работы:
 
