@@ -1,0 +1,62 @@
+Theme Component Library baseline — environment snapshot
+Captured: 2026-12-30
+
+[Theme Core v2]
+Working directory: F:\web\theme-core_v2
+git branch --show-current
+architecture/theme-component-library
+
+git rev-parse HEAD
+982498a2d4f244ad1c0c2d3ca7b6907b39dc2738
+
+php -v
+PHP 8.5.6
+
+composer show phpunit/phpunit
+PHPUnit 12.5.50
+
+[Temforge]
+Working directory: F:\web\temforge
+git branch --show-current
+main
+
+git rev-parse HEAD
+ae33c3da4edd9c77f031c44f2ad0c283cafb12de
+
+git status --short
+(no output; working tree clean)
+
+node --version
+v22.16.0
+
+npm --version
+10.9.2
+
+npm ls --depth=0
+temforge@0.1.0 F:\web\temforge
+├── @img/sharp-wasm32@0.35.5 extraneous
+├── @wordpress/browserslist-config@6.57.0
+├── @wordpress/scripts@35.0.0
+├── autoprefixer@10.6.1
+├── browser-sync@3.0.4
+├── browserslist@4.29.4
+├── cssnano@6.1.2
+├── fs-ext-extra-prebuilt@2.2.15
+├── gulp@5.0.1
+├── less@4.9.1
+├── micromatch@4.0.8
+├── otf2svg@1.0.2
+├── postcss-import@16.2.0
+├── postcss-selector-parser@7.1.7
+├── postcss-value-parser@4.2.0
+├── postcss@8.5.31
+├── sass@1.106.0
+├── sax@1.6.1
+├── sharp@0.35.5
+├── smart-grid@2.3.2
+├── svg2ttf@6.1.0
+├── ttf2woff@2.0.2
+└── ttf2woff2@8.0.1
+
+[WordPress Adapter]
+WP_TESTS_DIR=F:\web\wordpress-develop\tests\phpunit
