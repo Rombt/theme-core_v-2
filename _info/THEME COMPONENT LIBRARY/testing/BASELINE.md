@@ -87,7 +87,9 @@ Build Status: `completed_with_warnings`.
 
 ## 4. Полные выводы запусков
 
-Сохранённые выводы команд находятся рядом с этим документом:
+Снимок версий, commit SHA, состояния Git и установленных зависимостей: [Environment](logs/environment.log).
+
+Сохранённые выводы тестовых команд находятся рядом с этим документом:
 
 - [Core Isolated](logs/core-isolated.log)
 - [Core Integration](logs/core-integration.log)
