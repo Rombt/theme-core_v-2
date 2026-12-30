@@ -7,13 +7,16 @@ namespace Tests\Unit\Provisioning\DevelopmentSync;
 use PHPUnit\Framework\TestCase;
 use Rombt\ThemeCore\Provisioning\DevelopmentSync\ThemePageTemplateFileValidator;
 use RuntimeException;
+use Tests\Support\Filesystem\FilesystemLink;
 
 final class ThemePageTemplateFileValidatorTest extends TestCase
 {
     private string $themeRoot;
+    private FilesystemLink $filesystemLink;
 
     protected function setUp(): void
     {
+        $this->filesystemLink = new FilesystemLink();
         $temporaryPath = tempnam(sys_get_temp_dir(), 'theme-template-');
         self::assertNotFalse($temporaryPath);
         unlink($temporaryPath);
@@ -23,6 +26,7 @@ final class ThemePageTemplateFileValidatorTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->filesystemLink->removeAll();
         $this->removeDirectory($this->themeRoot);
     }
 
@@ -97,9 +101,11 @@ final class ThemePageTemplateFileValidatorTest extends TestCase
         mkdir($linkDirectory);
         $link = $linkDirectory . DIRECTORY_SEPARATOR . 'linked.php';
 
-        if (!@symlink($outsideFile, $link)) {
+        if (!$this->filesystemLink->createFileSymlink($outsideFile, $link)) {
             unlink($outsideFile);
-            self::markTestSkipped('The current platform does not allow creating symbolic links.');
+            self::markTestSkipped(
+                'Unable to create a file symlink in this environment. '
+                . ($this->filesystemLink->lastFailure() ?? ''),
         }
 
         try {
@@ -108,6 +114,7 @@ final class ThemePageTemplateFileValidatorTest extends TestCase
 
             (new ThemePageTemplateFileValidator())->assertExists($this->themeRoot, 'page-templates/linked.php');
         } finally {
+            $this->filesystemLink->removeAll();
             unlink($outsideFile);
         }
     }
