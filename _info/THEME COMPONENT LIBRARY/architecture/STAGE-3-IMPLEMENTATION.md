@@ -20,7 +20,7 @@
 При регистрации проверяются:
 - Node references относительно загруженной Nodes configuration;
 - Composition references относительно загруженной Compositions configuration;
-- файловые Resource references относительно корня соответствующей Component Library (каталога, содержащего `library.php`), включая containment после разрешения symlink. Они не разрешаются через `theme.resource_package` и не предназначены для обычной сборки темы.
+- текущая реализация ошибочно проверяет Resource references относительно `theme.resource_package/components/`. Это не соответствует принятому назначению ресурсов библиотеки; исправление описано ниже и остаётся незавершённой работой.
 
 Demo data contract не реализуется: он остаётся отложенным решением.
 
@@ -59,7 +59,7 @@ Catalog предоставляет только чтение типизиров�
 - продолжение загрузки корректной библиотеки при ошибке другой;
 - одинаковый Library ID в разных пакетах;
 - конфликт одинаковой составной идентичности;
-- отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node и Composition; symlink escape отдельно для descriptor и Component Resource. Для symlink-сценариев предусмотрен PHPUnit skip, если создание symlink недоступно в окружении.
+- отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node, Composition и Resource по прежнему глобальному resource package layout; symlink escape отдельно для descriptor и Component Resource. Проверки Resource должны быть перенесены на корень библиотеки. Для symlink-сценариев предусмотрен PHPUnit skip, если создание symlink недоступно в окружении.
 
 ## Интеграция агрегированного Catalog в runtime
 
@@ -92,11 +92,18 @@ Application Context не изменялся: он финализируется �
 
 ## Ограничения и дальнейшая работа
 
+### Несоответствие проверки библиотечных ресурсов (2026-12-30)
+
+Текущий `ComponentLibraryLoader` всё ещё ищет `Block.resources` внутри глобального `theme.resource_package/components/`. Это ошибочно: `Block.resources` должны разрешаться относительно корня Component Library — каталога, содержащего соответствующий `library.php`. Библиотечные ресурсы предназначены для каталога/демонстрации и изолированного Preview; они не являются входными ресурсами обычной сборки темы. `theme.resource_package` остаётся единственным источником ресурсов обычной сборки.
+
+Следовательно, существующий integration test на отсутствующий Component Resource проверяет прежнее поведение и должен быть заменён/дополнен тестами library-local Resource validation, включая traversal и symlink escape за пределы корня библиотеки. Исправление не требует изменения `ClassicTemplateNodeMaterializer`: библиотечные ресурсы не должны проходить через обычный build materializer.
+
+
 На момент фиксации этого документа тесты локально не запускались. Добавленный unit-тест Composition service container также ожидает локального запуска. Результаты PHPUnit, статический анализ и проверка сборки должны быть получены до завершения этапа.
 
 Дополнительно необходимо проверить на реальных конфигурационных пакетах:
 - фактические формы Nodes и Compositions и корректность ссылок;
-- существование библиотечных Resource references относительно корня Component Library и отсутствие выхода за этот корень;
+- исправление проверки Resource references: разрешать их относительно корня Component Library и проверять containment/symlink escape относительно этого корня;
 - локальную проверку runtime-регистрации Catalog и Composition service container;
 - проверку агрегации на реальных пакетах и поведения при ошибке загрузки одного из дополнительных пакетов;
 - регрессию полного build pipeline.
