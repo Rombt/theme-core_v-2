@@ -98,7 +98,7 @@ final class ComponentLibraryLoaderTest extends TestCase
 
     private function descriptor(string $id): string
     {
-        return "<?php\nreturn ['contract_version' => '1.0', 'id' => '" . $id . "', 'name' => 'General', 'status' => 'ready'];\n";
+        return "<?php\nreturn ['contract_version' => '2.0', 'id' => '" . $id . "', 'name' => 'General', 'status' => 'ready'];\n";
     }
 
     private function writeDescriptor(string $contents): void
