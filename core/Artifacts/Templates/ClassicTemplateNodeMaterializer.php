@@ -224,6 +224,7 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             $templateIdentity,
             $node,
             'classic',
+            $this->strict,
         );
 
         return new TemplateMaterializationResult($content);
