@@ -245,9 +245,19 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         );
     }
 
-    private function loadPackage(string $id, array $libraries, bool $withNode = false): ThemeConfigurationPackage
-    {
-        return $this->loadPackageAt($this->packageRoot($id), $id, $libraries, $withNode);
+    private function loadPackage(
+        string $id,
+        array $libraries,
+        bool $withNode = false,
+        ?string $nodeResource = 'missing-resource',
+    ): ThemeConfigurationPackage {
+        return $this->loadPackageAt(
+            $this->packageRoot($id),
+            $id,
+            $libraries,
+            $withNode,
+            $nodeResource,
+        );
     }
 
     private function loadPackageAt(
