@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\ContentData;
 
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Filesystem\FilesystemLink;
 use Rombt\ThemeCore\ContentData\FieldTypes\FieldTypeRegistry;
 use Rombt\ThemeCore\ContentData\Objects\ContentObjectValidationException;
 use Rombt\ThemeCore\ContentData\Objects\ContentObjectValidator;
@@ -16,9 +17,11 @@ final class ContentObjectValidatorTest extends TestCase
     private string $root;
     private ContentObjectValidator $validator;
     private ContentModelConfiguration $model;
+    private FilesystemLink $filesystemLink;
 
     protected function setUp(): void
     {
+        $this->filesystemLink = new FilesystemLink();
         $this->root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'content-object-validation-' . bin2hex(random_bytes(8));
         mkdir($this->root, 0777, true);
         mkdir($this->root . DIRECTORY_SEPARATOR . 'pages');
@@ -59,6 +62,7 @@ final class ContentObjectValidatorTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->filesystemLink->removeAll();
         $this->removeDirectory($this->root);
     }
 
@@ -250,16 +254,16 @@ final class ContentObjectValidatorTest extends TestCase
 
     public function testRejectsFormattedContentSymlinkOutsideResourceRoot(): void
     {
-        if (!function_exists('symlink')) {
-            self::markTestSkipped('Symlinks are not supported by this environment.');
-        }
-
         $outside = $this->root . '-outside.html';
         file_put_contents($outside, '<p>outside</p>');
         $link = $this->root . DIRECTORY_SEPARATOR . 'pages' . DIRECTORY_SEPARATOR . 'outside.html';
-        if (!@symlink($outside, $link)) {
+
+        if (!$this->filesystemLink->createFileSymlink($outside, $link)) {
             @unlink($outside);
-            self::markTestSkipped('Unable to create a symlink in this environment.');
+            self::markTestSkipped(
+                'Unable to create a file symlink in this environment. '
+                . ($this->filesystemLink->lastFailure() ?? ''),
+            );
         }
 
         try {
@@ -274,7 +278,7 @@ final class ContentObjectValidatorTest extends TestCase
                 ],
             ], $this->model, $this->root, false);
         } finally {
-            @unlink($link);
+            $this->filesystemLink->removeAll();
             @unlink($outside);
         }
     }
@@ -291,7 +295,13 @@ final class ContentObjectValidatorTest extends TestCase
             }
 
             $path = $directory . DIRECTORY_SEPARATOR . $entry;
-            is_dir($path) ? $this->removeDirectory($path) : unlink($path);
+            if (is_link($path)) {
+                is_dir($path) ? @rmdir($path) : @unlink($path);
+            } elseif (is_dir($path)) {
+                $this->removeDirectory($path);
+            } else {
+                @unlink($path);
+            }
         }
 
         rmdir($directory);
