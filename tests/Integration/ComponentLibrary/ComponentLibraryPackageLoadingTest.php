@@ -186,7 +186,7 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
             [$this->library(
                 'linked',
                 $this->descriptorWithBlock('linked', ['node' => 'hero', 'resources' => ['blocks/hero']]),
-            ) + ['resource_symlinks' => ['blocks/hero' => $outside]],
+            ) + ['resource_symlinks' => ['blocks/hero' => $outside]]],
             withNode: true,
             nodeResource: null,
         );
