@@ -21,5 +21,5 @@ final readonly class ContractVersion
     }
 
     public function value(): string { return $this->major . '.' . $this->minor; }
-    public function isSupported(): bool { return $this->major === 2 && $this->minor === 0; }
+    public function isSupported(): bool { return $this->value() === self::CURRENT; }
 }
