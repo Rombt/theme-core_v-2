@@ -63,11 +63,23 @@ Theme Component Library Plugin      Temforge
 
 ## 4. Этапы выполнения
 
-### Этап 0. Инвентаризация и техническое проектирование
+### Этап 0. Инвентаризация и техническое проектирование — ВЫПОЛНЕН
 
 **Цель:** уточнить границы интеграции и закрыть открытые вопросы ADR-002 до реализации контрактов.
 
 **Статус на 2026-12-30: завершён.** Инвентаризация основных механизмов Theme Core v2, WordPress Adapter, Temforge и конфигурации Lusoria выполнена; карта потоков данных и тестовая стратегия подготовлены; все 11 архитектурных вопросов согласованы; baseline всех предусмотренных тестовых наборов получен. Результаты: [Stage 0 — Technical Design](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-0-TECHNICAL-DESIGN.md), [Baseline](../THEME%20COMPONENT%20LIBRARY/testing/BASELINE.md). Принятые решения: [Component Library Decisions](../THEME%20COMPONENT%20LIBRARY/architecture/decisions/COMPONENT-LIBRARY-DECISIONS.md). Реализация контракта и миграция Adapter не начинались.
+
+**Отметка выполнения этапа 0:**
+
+- [x] Инвентаризация Theme Core v2, WordPress Adapter, Temforge и Lusoria.
+- [x] Карта потоков данных и границ ответственности подготовлена.
+- [x] Стратегия тестирования и fixture matrix подготовлены.
+- [x] Все 11 архитектурных решений согласованы и зафиксированы.
+- [x] Baseline Theme Core v2 Isolated и Integration получен.
+- [x] Baseline WordPress Adapter получен.
+- [x] Baseline Temforge test suite и syntax check получен.
+- [x] Результаты, окружение и логи задокументированы.
+- [x] Критерии выхода этапа 0 выполнены.
 
 Работы:
 
