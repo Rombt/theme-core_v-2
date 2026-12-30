@@ -315,8 +315,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
                 if (!is_dir(dirname($linkPath))) {
                     mkdir(dirname($linkPath), 0777, true);
                 }
-                if (!$this->createDirectoryLink($target, $linkPath)) {
-                    self::markTestSkipped($this->directoryLinkUnavailableMessage($linkPath));
+                if (!$this->filesystemLink->createDirectorySymlink($target, $linkPath)) {
+                    self::markTestSkipped($this->filesystemLink->lastFailure() ?? 'Unable to create directory link.');
                 }
             }
 
@@ -414,12 +414,13 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
                 continue;
             }
             $child = $path . DIRECTORY_SEPARATOR . $item;
-            if (in_array($child, $this->directoryLinks, true)) {
-                // Never recurse into a link target, even if junction removal failed.
-                @rmdir($child);
-                continue;
+            if (is_link($child)) {
+                is_dir($child) ? @rmdir($child) : @unlink($child);
+            } elseif (is_dir($child)) {
+                $this->removeDirectory($child);
+            } else {
+                @unlink($child);
             }
-            is_link($child) || !is_dir($child) ? @unlink($child) : $this->removeDirectory($child);
         }
         @rmdir($path);
     }
