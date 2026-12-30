@@ -28,7 +28,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
                 'id' => 'hero',
                 'name' => 'Hero',
                 'status' => 'ready',
-                'category_ids' => ['layout'],
+                'category_id' => 'layout',
                 'node' => 'hero',
                 'resources' => ['components/hero'],
             ]],
@@ -46,7 +46,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
         self::assertSame('general', $descriptor->id->value);
         self::assertSame(ReadinessStatus::READY, $descriptor->status);
         self::assertSame('hero', $descriptor->blocks[0]->id->value);
-        self::assertSame('layout', $descriptor->blocks[0]->categoryIds[0]->value);
+        self::assertSame('layout', $descriptor->blocks[0]->categoryId->value);
         self::assertSame('components/hero', $descriptor->blocks[0]->resources[0]->value);
         self::assertNull($descriptor->variants[0]->status);
     }
@@ -123,7 +123,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
         $data['categories'][] = ['id' => 'content', 'name' => 'Content'];
         $data['blocks'][] = [
             'id' => 'hero', 'name' => 'Duplicate', 'status' => 'ready',
-            'category_ids' => ['content'], 'node' => 'hero',
+            'category_id' => 'content', 'node' => 'hero',
         ];
         $this->expectException(InvalidArgumentException::class);
         ComponentLibraryDescriptor::fromArray($data);
@@ -132,15 +132,15 @@ final class ComponentLibraryDescriptorTest extends TestCase
     public function testRejectsUnknownCategoryReference(): void
     {
         $data = $this->validDescriptor();
-        $data['blocks'][0]['category_ids'] = ['missing'];
+        $data['blocks'][0]['category_id'] = 'missing';
         $this->expectException(InvalidArgumentException::class);
         ComponentLibraryDescriptor::fromArray($data);
     }
 
-    public function testRejectsDuplicateCategoryReferenceOnBlock(): void
+    public function testRejectsNonStringCategoryReferenceOnBlock(): void
     {
         $data = $this->validDescriptor();
-        $data['blocks'][0]['category_ids'] = ['layout', 'layout'];
+        $data['blocks'][0]['category_id'] = ['layout', 'content'];
         $this->expectException(InvalidArgumentException::class);
         ComponentLibraryDescriptor::fromArray($data);
     }
@@ -218,7 +218,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
         $data = $this->validDescriptor();
         $data['blocks'][] = [
             'id' => 'footer', 'name' => 'Footer', 'status' => 'ready',
-            'category_ids' => ['layout'], 'node' => 'footer',
+            'category_id' => ['layout'], 'node' => 'footer',
         ];
         $data['variants'][] = ['id' => 'classic', 'block_id' => 'footer', 'name' => 'Classic'];
         self::assertCount(2, ComponentLibraryDescriptor::fromArray($data)->variants);
