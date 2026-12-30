@@ -12,3 +12,7 @@
 - [Stage 0 — Technical Design](STAGE-0-TECHNICAL-DESIGN.md) — инвентаризация текущих механизмов Core, WordPress Adapter, Temforge и Lusoria; карта потоков данных и тестовая стратегия. Исторические Draft-рекомендации дополнены ссылкой на утверждённые решения.
 
 Эти документы дополняют существующие архитектурные материалы Theme Core v2 о Design System Layer, Node / Composition / Rendering и интеграции theme.json в Classic / Elementor / Hybrid Theme. Они не заменяют эти модели и не означают, что механизм произвольной адресации BEM-классов стандартным WordPress theme.json уже реализован.
+
+## Спецификация контракта
+
+[CONTRACT-SPECIFICATION.md](CONTRACT-SPECIFICATION.md) описывает типизированную модель Library, Category, Block и Variant, правила идентификаторов, версионирование и структурную валидацию. Фактическое разрешение ссылок на Nodes, Compositions и Resources выполняется на этапе 3.

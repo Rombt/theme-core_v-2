@@ -1,68 +1,94 @@
 # Theme Component Library — спецификация контракта
 
 - **Версия контракта:** 1.0
-- **Статус:** Базовая модель реализована; discovery и registry относятся к этапу 3.
+- **Статус:** Модель и структурная валидация реализованы; локальная проверка ожидается.
 - **Этап:** 2 — Контракт Theme Component Library.
 
 ## Границы
 
-Контракт описывает данные одной библиотеки. Он не реализует объявление в package.php, discovery, registry, публичный Catalog API, Preview, WordPress UI или Temforge Watch. Эти функции относятся к следующим этапам.
+Контракт описывает данные одной библиотеки. Он не реализует объявление в `package.php`, discovery, registry, публичный Catalog API, Preview, WordPress UI или Temforge Watch. Эти функции относятся к следующим этапам.
 
-Класс `Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDescriptor` принимает PHP-массив через `fromArray()` и возвращает типизированный descriptor либо выбрасывает `InvalidArgumentException`. Контракт не зависит от WordPress и не загружает файлы пакета.
+`Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryDescriptor` принимает PHP-массив через `fromArray()` и возвращает неизменяемую типизированную модель либо выбрасывает `InvalidArgumentException`. Контракт не зависит от WordPress и не загружает файлы пакета.
 
 ## Формат library.php
 
-Descriptor возвращает ассоциативный массив:
+```php
+<?php
 
-    <?php
-
-    return [
-        'contract_version' => '1.0',
-        'id' => 'general',
-        'name' => 'General components',
-        'description' => 'Shared site components.',
-        'status' => 'ready',
-        'categories' => [
-            ['id' => 'layout', 'name' => 'Layout', 'description' => 'Page structure.'],
+return [
+    'contract_version' => '1.0',
+    'id' => 'general',
+    'name' => 'General components',
+    'description' => 'Shared site components.',
+    'status' => 'ready',
+    'categories' => [
+        ['id' => 'layout', 'name' => 'Layout', 'description' => 'Page structure.'],
+    ],
+    'blocks' => [
+        [
+            'id' => 'hero',
+            'name' => 'Hero',
+            'description' => 'Page introduction.',
+            'status' => 'ready',
+            'category_ids' => ['layout'],
+            'node' => 'hero',
+            // Optional alternative or additional reference:
+            // 'composition' => 'hero-classic',
+            // 'resources' => ['components/hero'],
         ],
-        'blocks' => [
-            [
-                'id' => 'hero',
-                'name' => 'Hero',
-                'description' => 'Page introduction.',
-                'status' => 'ready',
-                'category_ids' => ['layout'],
-                'node' => 'hero',
-                // Optional: 'composition' => 'hero-classic',
-                // Optional: 'resources' => ['components/hero'],
-            ],
-        ],
-        'variants' => [
-            ['id' => 'classic', 'block_id' => 'hero', 'name' => 'Classic'],
-        ],
-    ];
+    ],
+    'variants' => [
+        ['id' => 'classic', 'block_id' => 'hero', 'name' => 'Classic'],
+    ],
+];
+```
 
-Все коллекции — списки массивов. Связи задаются ID.
+Все коллекции — списки ассоциативных массивов. Связи задаются ID. Пустые коллекции допустимы.
 
-## Сущности и правила
+## Типизированная модель
 
-- **Library:** `id`, `name`, `status` обязательны; `description` необязателен. `contract_version` обязателен.
-- **Category:** `id`, `name` обязательны; `description` необязателен. Собственного статуса нет.
-- **Block:** `id`, `name`, `status`, `category_ids` и ссылка на `node` или `composition` обязательны. `description` и `resources` необязательны. Block ID уникален в пределах Library.
-- **Variant:** `id`, `block_id`, `name` обязательны; `description` и `status` необязательны. Variant ID уникален в пределах Block. Модель присутствует, функциональная поддержка отложена.
+- `ComponentLibraryDescriptor`: версия, ID, имя, описание, статус и списки сущностей.
+- `CategoryDescriptor`: ID, имя и необязательное описание.
+- `BlockDescriptor`: ID, имя, описание, обязательный статус, список Category IDs, Node/Composition references и список Resource references.
+- `VariantDescriptor`: ID, Block ID, имя, описание и необязательный статус. DTO существует, но функциональная поддержка Variant отложена.
+- `ContractVersion`: Value Object версии Major.Minor.
+- `Identifier`: Value Object для логических ID.
+- `ResourceReference`: Value Object для относительных slash-separated resource IDs.
+- Все модели — immutable `final readonly` классы. Коллекции содержат DTO/Value Objects, а не исходные массивы.
 
-Допустимые статусы: `experimental`, `in_progress`, `ready`, `deprecated`. Статус Variant пока не влияет на поведение.
+## Поля и связи
+
+| Entity | Обязательные поля | Необязательные поля |
+|---|---|---|
+| Library | `contract_version`, `id`, `name`, `status` | `description`, `categories`, `blocks`, `variants` |
+| Category | `id`, `name` | `description` |
+| Block | `id`, `name`, `status`, `category_ids`, `node` или `composition` | `description`, `resources`, дополнительная ссылка на composition/node |
+| Variant | `id`, `block_id`, `name` | `description`, `status` |
+
+Library и Block требуют статус. Category статуса не имеет. Variant status предусмотрен, но не управляет поведением.
+
+- Category IDs уникальны в пределах Library.
+- Block IDs уникальны в пределах Library, независимо от числа категорий.
+- Block может ссылаться на несколько различных Category IDs; повтор одной и той же ссылки запрещён.
+- Variant IDs уникальны в пределах Block; одинаковый Variant ID у разных Blocks допустим.
+- Все ссылки Category/Block должны разрешаться внутри текущего descriptor.
 
 ## Идентификаторы и версии
 
-ID соответствует `^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$`. Display name не является идентификатором. Contract version соответствует `Major.Minor`. Реализация 1.0 принимает только Major 1, Minor 0; неизвестные и неподдерживаемые версии отклоняются. Совместимые изменения требуют увеличения Minor, несовместимые — Major.
+Логический ID соответствует `^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$`. Display name не является идентификатором. Contract version соответствует `Major.Minor`. Реализация 1.0 принимает только 1.0; неизвестные и неподдерживаемые версии отклоняются. Совместимые изменения требуют увеличения Minor, несовместимые — Major.
+
+Допустимые статусы: `experimental`, `in_progress`, `ready`, `deprecated`.
 
 ## Ссылки и безопасность
 
-`node` и `composition` — логические ID, не файловые пути. `resources` содержит относительные slash-separated resource references; абсолютные пути, обратные слеши и traversal запрещены. Разрешение ссылок на существующие Nodes, Compositions и Resources и проверка принадлежности пакету выполняются на этапе 3. Декларация не исполняет бизнес-логику и не содержит callback-ов.
+- `node` и `composition` — логические ID существующих моделей Theme Core, не файловые пути.
+- `resources` содержит Resource IDs в формате, совместимом с `ComponentResourcePathResolver::validateResourceId()`.
+- Resource ID состоит из непустых сегментов, разделённых прямой косой чертой. Абсолютные пути, обратные слеши, пустые сегменты, `.` и `..` запрещены.
+- Структурная модель проверяет формат ссылок. Проверка фактического существования Node, Composition и Resource и проверка принадлежности пакету выполняются при регистрации на этапе 3.
+- Декларация не исполняет бизнес-логику и не содержит callback-ов.
 
-## Ошибки и отложенные возможности
+## Диагностика и отложенные возможности
 
-Неверная структура, тип, неизвестное поле, повторный ID, неизвестная ссылка, неизвестный статус или неподдерживаемая версия приводят к `InvalidArgumentException`. Ошибки разрешения реальных Node/Composition/Resource references остаются ответственностью этапа 3.
+Неверная структура, тип, неизвестное поле, повторный ID, некорректная или неизвестная внутренняя ссылка, неизвестный статус или неподдерживаемая версия приводят к `InvalidArgumentException` с указанием контекста ошибки.
 
-Demo data contract отложен отдельным решением и не входит в версию 1.0.
+Demo data contract отложен отдельным решением и не входит в версию 1.0. Discovery, registry и публичный API также не входят в этап 2.

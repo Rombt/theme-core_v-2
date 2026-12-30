@@ -209,3 +209,10 @@ theme/
 Базовая реализация контракта находится в `core/ComponentLibrary/`; её спецификация — [CONTRACT-SPECIFICATION.md](../CONTRACT-SPECIFICATION.md). Текущая реализация поддерживает `contract_version: 1.0`, типы Identifier, ContractVersion и ReadinessStatus, а также первичную проверку descriptor-массивов. Это не реализует package declaration/discovery/registry и не меняет границы этапов 2 и 3.
 
 Схема 1.0 требует у Block непустой `category_ids` и ссылку на `node` либо `composition`. Category/Block/Variant представлены отдельными списками с ID-связями. Variant status необязателен и не участвует в поведении. Demo data contract не входит в 1.0. Реальная проверка существования Node/Composition/Resource references должна выполняться при регистрации Block на этапе 3.
+
+## 12. Уточнение реализации контракта (этап 2)
+
+- Внутренние сущности descriptor представлены отдельными immutable DTO: `CategoryDescriptor`, `BlockDescriptor` и `VariantDescriptor`; исходные массивы не раскрываются как модельные данные.
+- Логические ссылки Node и Composition валидируются как ID. Проверка фактического существования и принадлежности конкретному пакету выполняется при регистрации библиотеки на этапе 3.
+- Resource references валидируются по тем же правилам относительных slash-separated ID, что и существующий `ComponentResourcePathResolver`.
+- Demo data contract остаётся отложенным и не добавляется в версию 1.0.
