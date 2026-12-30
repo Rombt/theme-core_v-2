@@ -152,7 +152,7 @@ Theme Core v2
              ▼                         ▼
 WordPress Library Plugin             Temforge
   public Core API client              existing Watch groups
-  capability + nonce                  existing build operations
+  capability + nonce                  existing theme build (resource package only)
   catalog / search                    Templix IPC integration
   Preview / comparison
 ```
@@ -166,7 +166,7 @@ WordPress Library Plugin             Temforge
 5. Registry строит read-only catalog библиотек всех выбранных пакетов; конфликт не приводит к last-write-wins.
 6. WordPress Plugin запрашивает данные только через публичный API Core.
 7. Preview service создаёт изолированный runtime context, использует демонстрационную реализацию и demo data из контекста библиотеки и вызывает штатный rendering path без сохранения production content. Это отдельный путь Preview, не включающий библиотечные файлы в обычную сборку темы.
-8. Изменения descriptor/implementation files обнаруживаются Temforge Watch; Templix инициирует существующий build/reload workflow.
+8. Изменения descriptor/implementation files обнаруживаются Temforge Watch; Templix координирует обновление состояния каталога/Preview. Изменения библиотечных файлов не инициируют обычную пересборку темы.
 
 ## 6. Исторические Draft-рекомендации по открытым вопросам ADR-002
 
