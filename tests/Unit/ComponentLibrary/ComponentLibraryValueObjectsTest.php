@@ -15,11 +15,11 @@ final class ComponentLibraryValueObjectsTest extends TestCase
 {
     public function testParsesSupportedContractVersion(): void
     {
-        $version = ContractVersion::fromString('1.0');
+        $version = ContractVersion::fromString('2.0');
 
-        self::assertSame(1, $version->major);
+        self::assertSame(2, $version->major);
         self::assertSame(0, $version->minor);
-        self::assertSame('1.0', $version->value());
+        self::assertSame('2.0', $version->value());
         self::assertTrue($version->isSupported());
     }
 
@@ -37,8 +37,8 @@ final class ComponentLibraryValueObjectsTest extends TestCase
 
     public function testRejectsWellFormedButUnsupportedContractVersion(): void
     {
-        self::assertFalse(ContractVersion::fromString('2.0')->isSupported());
-        self::assertFalse(ContractVersion::fromString('1.1')->isSupported());
+        self::assertFalse(ContractVersion::fromString('1.0')->isSupported());
+        self::assertFalse(ContractVersion::fromString('2.1')->isSupported());
     }
 
     public function testAcceptsValidIdentifiers(): void
