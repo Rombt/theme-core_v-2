@@ -1,0 +1,57 @@
+$ composer test:isolated
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.6
+Configuration: F:\web\theme-core_v2\phpunit.xml
+
+...............................................................  63 / 321 ( 19%)
+............S.................................................. 126 / 321 ( 39%)
+..........S.......S..............S............................. 189 / 321 ( 58%)
+............................................................... 252 / 321 ( 78%)
+...............................................
+==================================================
+DIAGNOSTIC REPORT (2026-12-29 16:56:57)
+==================================================
+
+Bootstrap
+  composition_loaded: true
+  service_definitions: 12
+
+Entries
+  [INFO] 2026-12-29T16:56:55+02:00
+    Message: Theme configuration package source selected.
+    Context: {"stage":"theme_package_loading"}
+    Metadata: {"packages_path":"F:\\web\\theme-core_v2\\config\\themes","package_id":"tc2-test"}
+  [INFO] 2026-12-29T16:56:56+02:00
+    Message: Content configuration package source selected.
+    Context: {"stage":"content_package_loading"}
+    Metadata: {"packages_path":"F:\\web\\theme-core_v2\\config\\content","source_kind":"fixture","test_mode":"isolated"}
+  [INFO] 2026-12-29T16:56:56+02:00
+    Message: Provisioning configuration package source selected.
+    Context: {"stage":"provisioning_package_loading"}
+    Metadata: {"packages_path":"F:\\web\\theme-core_v2\\config\\provisioning","source_kind":"fixture","test_mode":"isolated"}
+  [WARNING] 2026-12-29T16:56:56+02:00
+    Message: Asset "theme-style" was excluded (missing files: F:/web/theme-core_v2/config/themes/tc2-test/resources/assets/style/index/classic/main-style.css).
+    Context: {"resource_type":"asset","resource_id":"theme-style","asset_id":"theme-style","missing_files":["F:\\web\\theme-core_v2\\config\\themes\\tc2-test\\resources\\assets\\style\\index\\classic\\main-style.css"],"excluded_dependencies":[]}
+    Metadata: {"asset_id":"theme-style","missing_files":["F:\\web\\theme-core_v2\\config\\themes\\tc2-test\\resources\\assets\\style\\index\\classic\\main-style.css"],"excluded_dependencies":[]}
+  [WARNING] 2026-12-29T16:56:56+02:00
+    Message: Asset "theme-script" was excluded (missing files: F:/web/theme-core_v2/config/themes/tc2-test/resources/assets/script/index/classic/main-scripts.js).
+    Context: {"resource_type":"asset","resource_id":"theme-script","asset_id":"theme-script","missing_files":["F:\\web\\theme-core_v2\\config\\themes\\tc2-test\\resources\\assets\\script\\index\\classic\\main-scripts.js"],"excluded_dependencies":[]}
+    Metadata: {"asset_id":"theme-script","missing_files":["F:\\web\\theme-core_v2\\config\\themes\\tc2-test\\resources\\assets\\script\\index\\classic\\main-scripts.js"],"excluded_dependencies":[]}
+
+Logging
+  DEBUG: 0
+  INFO: 3
+  WARNING: 2
+  ERROR: 0
+  CRITICAL: 0
+
+
+Build Status: completed_with_warnings
+................ 315 / 321 ( 98%)
+......                                                          321 / 321 (100%)
+
+Time: 00:15.182, Memory: 30.00 MB
+
+OK, but some tests were skipped!
+Tests: 321, Assertions: 947, Skipped: 4.
