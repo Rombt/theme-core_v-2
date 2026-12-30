@@ -9,7 +9,7 @@ use InvalidArgumentException;
 final readonly class BlockDescriptor
 {
     /**
-     * @param list<Identifier> $categoryIds
+     * @param Identifier $categoryId
      * @param list<ResourceReference> $resources
      */
     private function __construct(
@@ -17,7 +17,7 @@ final readonly class BlockDescriptor
         public string $name,
         public ?string $description,
         public ReadinessStatus $status,
-        public array $categoryIds,
+        public Identifier $categoryId,
         public ?Identifier $node,
         public ?Identifier $composition,
         public array $resources,
@@ -26,25 +26,9 @@ final readonly class BlockDescriptor
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        self::assertKeys($data, ['id', 'name', 'description', 'status', 'category_ids', 'node', 'composition', 'resources']);
-        $categoryValues = $data['category_ids'] ?? null;
-        if (!is_array($categoryValues) || !array_is_list($categoryValues) || $categoryValues === []) {
-            throw new InvalidArgumentException('Block "category_ids" must be a non-empty list.');
-        }
-
-        $categoryIds = [];
-        $seenCategories = [];
-        foreach ($categoryValues as $value) {
-            if (!is_string($value)) {
-                throw new InvalidArgumentException('Block category references must be strings.');
-            }
-            $id = Identifier::fromString($value);
-            if (isset($seenCategories[$id->value])) {
-                throw new InvalidArgumentException(sprintf('Duplicate category reference "%s" on Block.', $id->value));
-            }
-            $seenCategories[$id->value] = true;
-            $categoryIds[] = $id;
-        }
+        self::assertKeys($data, ['id', 'name', 'description', 'status', 'category_id', 'node', 'composition', 'resources']);
+        $categoryValue = self::requiredString($data, 'category_id');
+        $categoryId = Identifier::fromString($categoryValue);
 
         $node = self::optionalIdentifier($data, 'node');
         $composition = self::optionalIdentifier($data, 'composition');
@@ -69,7 +53,7 @@ final readonly class BlockDescriptor
             self::requiredString($data, 'name'),
             self::optionalString($data, 'description'),
             self::status($data),
-            $categoryIds,
+            $categoryId,
             $node,
             $composition,
             $resources,
