@@ -63,7 +63,7 @@ Catalog предоставляет только чтение типизиров�
 
 После загрузки выбранного Theme-пакета bootstrap-код загружает остальные регистрации из общего `ThemePackageRegistry` тем же экземпляром `PackageLoader`. Уже загруженный выбранный пакет повторно не загружается. Ошибка загрузки дополнительного пакета записывается как WARNING в общий `DiagnosticsService`; такой пакет пропускается, остальные продолжают участвовать в агрегации.
 
-`ComponentLibraryCatalogFactory` объединяет библиотеки всех успешно загруженных Theme-пакетов. Диагностика библиотек также передаётся в общий `DiagnosticsService`.
+`ComponentLibraryCatalogFactory` объединяет библиотеки всех успешно загруженных Theme-пакетов. Диагностика библиотек передаётся в общий `DiagnosticsService` через `ComponentLibraryDiagnosticsReporter`. Каждая запись имеет уровень `WARNING`; `package_id` и `library_id` доступны как в `DiagnosticContext`, так и в metadata, а стабильный код ошибки передаётся в metadata как `code`. Если ID библиотеки определить невозможно, `library_id` остаётся `null`. Каждая запись преобразуется отдельно, поэтому несколько проблем не объединяются и не теряются.
 
 Catalog регистрируется как готовый read-only объект через штатный Composition service container:
 
@@ -74,6 +74,19 @@ $catalog = $compositionRuntime->services()->get(ComponentLibraryCatalog::class);
 Для этого `ServiceComposerInterface` получил метод `registerInstance()`. Он регистрирует готовый экземпляр в runtime-контексте сервисов и отклоняет повторную регистрацию или конфликт с уже объявленным service identifier. Сам `ComponentLibraryCatalog` остаётся публичным read-only интерфейсом; потребителям не требуется читать файлы пакетов или знать их пути.
 
 Application Context не изменялся: он финализируется раньше, чем доступны загруженные Theme-пакеты. Использование Composition service container сохраняет существующий порядок Bootstrap и не требует делать Application Context изменяемым.
+
+## Интеграция диагностики
+
+`ComponentLibraryDiagnostic` является доменной записью об одной проблеме регистрации. Reporter преобразует каждую такую запись в существующий формат `DiagnosticEntry` через `DiagnosticsService::create()`:
+
+- уровень — `WARNING`, поскольку отклонение одной библиотеки не должно останавливать приложение;
+- контекст — `stage=component_library_catalog`, `package_id`, `library_id`;
+- metadata — `code`, `package_id`, `library_id`;
+- `library_id` допускает `null`, если ошибка возникла до успешного разбора идентификатора.
+
+Ошибки отдельных деклараций накапливаются `ComponentLibraryLoader` в `ComponentLibraryRegistry::diagnostics()`; регистрация продолжается для следующих деклараций. Некорректный корневой тип `component_libraries` остаётся ошибкой конфигурации пакета и не трактуется как ошибка одной библиотеки.
+
+Добавлены unit-тесты reporter: отдельные записи для нескольких диагностик, уровень WARNING, полный контекст/metadata и отсутствие `library_id`.
 
 ## Ограничения и дальнейшая работа
 
