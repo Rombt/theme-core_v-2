@@ -211,7 +211,7 @@ composer test:integration
 
 **Цель:** подключить контракт к существующему жизненному циклу конфигурационного пакета.
 
-**Текущее состояние на 2026-12-30:** реализована базовая интеграция package declaration, descriptor loading, структурной и ссылочной проверки, регистрации и read-only Catalog API. Добавлена агрегация каталогов нескольких загруженных пакетов. Этап не завершён: необходимы локальные PHPUnit/regression проверки, проверка на реальных пакетах и завершение интеграции агрегированного Catalog с bootstrap/package selection и общей диагностикой Core.
+**Текущее состояние на 2026-12-30:** реализована базовая интеграция package declaration, descriptor loading, структурной и ссылочной проверки, регистрации и read-only Catalog API. Агрегированный Catalog формируется после загрузки выбранного пакета на основе всех зарегистрированных Theme-пакетов и регистрируется в штатном Composition service container. Диагностика Catalog передаётся в общий `DiagnosticsService`. Этап не завершён: необходимы локальные PHPUnit/regression проверки и проверка на реальных пакетах.
 
 Подробности реализации: [Stage 3 — Implementation](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-3-IMPLEMENTATION.md).
 
@@ -231,8 +231,8 @@ composer test:integration
 
 **Остаётся выполнить:**
 
-- [ ] Интегрировать агрегированный Catalog в фактический bootstrap/package-selection lifecycle как доступный публичный сервис.
-- [ ] Подключить Component Library diagnostics к общему диагностическому pipeline Core.
+- [x] Интегрировать агрегированный Catalog в runtime lifecycle: после загрузки выбранного пакета загружаются остальные зарегистрированные Theme-пакеты, Catalog объединяется и регистрируется в штатном Composition service container как read-only сервис.
+- [x] Подключить Component Library diagnostics и ошибки загрузки дополнительных пакетов к общему `DiagnosticsService`.
 - [ ] Добавить integration-тесты PackageLoader с нулём, одной и несколькими библиотеками.
 - [ ] Добавить integration-тесты нескольких пакетов и конфликтов Package/Library IDs.
 - [ ] Добавить тесты фактического разрешения Node, Composition и Resource references.
