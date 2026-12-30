@@ -436,13 +436,19 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
             return false;
         }
 
-        // mklink is a cmd.exe built-in. Pass its complete command line as the
-        // single argument following /c; splitting it into argv entries causes
-        // cmd.exe to parse/quote the built-in command incorrectly.
-        $command = sprintf('mklink /J "%s" "%s"', $link, $target);
+        // mklink is a cmd.exe built-in. Symfony's argv escaping changes
+        // the nested quoting expected by cmd.exe /c, so use its shell-command
+        // mode and normalize PHP's mixed-separator temporary paths first.
+        $linkPath = str_replace('/', '\\', $link);
+        $targetPath = str_replace('/', '\\', $target);
+        $command = sprintf(
+            'cmd.exe /d /c mklink /J "%s" "%s"',
+            $linkPath,
+            $targetPath,
+        );
 
         try {
-            $process = new Process(['cmd.exe', '/d', '/c', $command]);
+            $process = Process::fromShellCommandline($command);
             $process->run();
             clearstatcache(true, $link);
 
