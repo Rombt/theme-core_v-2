@@ -7,13 +7,16 @@ namespace Tests\Unit\Resources;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
+use Tests\Support\Filesystem\FilesystemLink;
 
 final class ComponentResourcePathResolverTest extends TestCase
 {
     private string $resourceRoot;
+    private FilesystemLink $filesystemLink;
 
     protected function setUp(): void
     {
+        $this->filesystemLink = new FilesystemLink();
         $this->resourceRoot = sys_get_temp_dir()
             . DIRECTORY_SEPARATOR
             . 'theme-core-component-resources-'
@@ -24,6 +27,7 @@ final class ComponentResourcePathResolverTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->filesystemLink->removeAll();
         $this->removeDirectory($this->resourceRoot);
     }
 
@@ -103,9 +107,11 @@ final class ComponentResourcePathResolverTest extends TestCase
         mkdir($outside, 0777, true);
 
         $link = $components . DIRECTORY_SEPARATOR . 'external';
-        if (!@symlink($outside, $link)) {
+        if (!$this->filesystemLink->createDirectorySymlink($outside, $link)) {
             rmdir($outside);
-            self::markTestSkipped('The current platform does not allow creating directory symlinks.');
+            self::markTestSkipped(
+                'Unable to create a directory symlink or junction in this environment. '
+                . ($this->filesystemLink->lastFailure() ?? ''),
         }
 
         try {
@@ -121,9 +127,7 @@ final class ComponentResourcePathResolverTest extends TestCase
             // Remove the directory symlink while its target still exists.
             // Once the target is removed, is_dir($link) is false on Windows,
             // but unlink() still cannot remove a directory symlink.
-            if (is_link($link)) {
-                rmdir($link);
-            }
+            $this->filesystemLink->removeAll();
 
             rmdir($outside);
         }
