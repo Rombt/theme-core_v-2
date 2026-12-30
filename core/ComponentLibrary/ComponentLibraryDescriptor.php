@@ -62,9 +62,12 @@ final readonly class ComponentLibraryDescriptor
                     throw new InvalidArgumentException(sprintf('Block "%s" references an unknown category.', $id));
                 }
             }
-            self::optionalString($block, 'node');
-            self::optionalString($block, 'composition');
-            if (!isset($block['node']) && !isset($block['composition'])) {
+            $node = self::optionalString($block, 'node');
+            $composition = self::optionalString($block, 'composition');
+            if (($node !== null && trim($node) === '') || ($composition !== null && trim($composition) === '')) {
+                throw new InvalidArgumentException(sprintf('Block "%s" has an empty implementation reference.', $id));
+            }
+            if ($node === null && $composition === null) {
                 throw new InvalidArgumentException(sprintf('Block "%s" must reference a node or composition.', $id));
             }
             if (isset($block['resources'])) {
