@@ -22,6 +22,11 @@ final readonly class SelectedPackageProvider implements SelectedPackageProviderI
     public function provide(): ThemeConfigurationPackage
     {
         $selected = $this->selector->select($this->packageId());
-        return $this->loader->load($selected->registration());
+        return $this->loadPackage($selected->registration());
+    }
+
+    public function loadPackage(\\Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\ThemePackageInterface $package): ThemeConfigurationPackage
+    {
+        return $this->loader->load($package);
     }
 }
