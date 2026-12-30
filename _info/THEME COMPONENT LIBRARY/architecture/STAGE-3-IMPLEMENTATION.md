@@ -7,6 +7,8 @@
 
 ## Реализованная основа
 
+> **Архитектурная граница (2026-12-30):** ComponentLibraryLoader проверяет файловые ресурсы библиотеки внутри её собственного корня. `theme.resource_package` относится только к обычной сборке темы; ресурсы Component Library не должны попадать в build pipeline. См. [принятое решение о границах ресурсов](decisions/COMPONENT-LIBRARY-DECISIONS.md#16-разделение-ресурсов-component-library-и-ресурсов-сборки-темы-2026-12-30).
+
 ### Объявление и загрузка
 
 `PackageLoader` интегрирован с `ComponentLibraryLoader`. После загрузки доменов Core читает корневой ключ `component_libraries` из конфигурации пакета. Отсутствующий ключ трактуется как пустой список, поэтому существующие пакеты без библиотек сохраняют прежнее поведение.
@@ -18,7 +20,7 @@
 При регистрации проверяются:
 - Node references относительно загруженной Nodes configuration;
 - Composition references относительно загруженной Compositions configuration;
-- Resource references относительно resource package и каталога `components/`, включая containment после разрешения symlink.
+- файловые Resource references относительно корня соответствующей Component Library (каталога, содержащего `library.php`), включая containment после разрешения symlink. Они не разрешаются через `theme.resource_package` и не предназначены для обычной сборки темы.
 
 Demo data contract не реализуется: он остаётся отложенным решением.
 
@@ -57,7 +59,7 @@ Catalog предоставляет только чтение типизиров�
 - продолжение загрузки корректной библиотеки при ошибке другой;
 - одинаковый Library ID в разных пакетах;
 - конфликт одинаковой составной идентичности;
-- отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node, Composition и Resource; symlink escape отдельно для descriptor и Component Resource. Для symlink-сценариев предусмотрен PHPUnit skip, если создание symlink недоступно в окружении.
+- отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node и Composition; symlink escape отдельно для descriptor и Component Resource. Для symlink-сценариев предусмотрен PHPUnit skip, если создание symlink недоступно в окружении.
 
 ## Интеграция агрегированного Catalog в runtime
 
@@ -94,7 +96,7 @@ Application Context не изменялся: он финализируется �
 
 Дополнительно необходимо проверить на реальных конфигурационных пакетах:
 - фактические формы Nodes и Compositions и корректность ссылок;
-- существование ресурсов по принятому resource package layout;
+- существование библиотечных Resource references относительно корня Component Library и отсутствие выхода за этот корень;
 - локальную проверку runtime-регистрации Catalog и Composition service container;
 - проверку агрегации на реальных пакетах и поведения при ошибке загрузки одного из дополнительных пакетов;
 - регрессию полного build pipeline.
