@@ -37,7 +37,7 @@ final class ComponentLibraryRegistryTest extends TestCase
     private function registration(string $packageId): ComponentLibraryRegistration
     {
         $descriptor = ComponentLibraryDescriptor::fromArray([
-            'contract_version' => '1.0',
+            'contract_version' => '2.0',
             'id' => 'general',
             'name' => 'General',
             'status' => 'ready',
