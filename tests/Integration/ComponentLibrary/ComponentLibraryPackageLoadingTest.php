@@ -183,10 +183,14 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
     ): ThemeConfigurationPackage {
         $declarations = [];
         foreach ($libraries as $index => $library) {
-            $path = 'config/libraries/' . $library['id'] . '-' . $index . '.php';
-            $file = $root . '/' . $path;
-            mkdir(dirname($file), 0777, true);
-            file_put_contents($file, '<?php return ' . var_export($library['descriptor'], true) . ';');
+            $path = $library['path'] ?? ('config/libraries/' . $library['id'] . '-' . $index . '.php');
+
+            if (array_key_exists('descriptor', $library)) {
+                $file = $root . '/' . $path;
+                mkdir(dirname($file), 0777, true);
+                file_put_contents($file, '<?php return ' . var_export($library['descriptor'], true) . ';');
+            }
+
             $declarations[] = ['id' => $library['id'], 'path' => $path];
         }
 
