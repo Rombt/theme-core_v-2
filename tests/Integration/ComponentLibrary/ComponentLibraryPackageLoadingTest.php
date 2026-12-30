@@ -187,7 +187,12 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 
             if (array_key_exists('descriptor', $library)) {
                 $file = $root . '/' . $path;
-                mkdir(dirname($file), 0777, true);
+                $directory = dirname($file);
+
+                if (!is_dir($directory)) {
+                    mkdir($directory, 0777, true);
+                }
+
                 file_put_contents($file, '<?php return ' . var_export($library['descriptor'], true) . ';');
             }
 
