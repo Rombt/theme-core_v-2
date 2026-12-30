@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 /**
  * Minimal Theme Configuration Package used by Theme Core's isolated tests.
- * Keep this fixture independent from Temforge-generated frontend assets.
+ * It retains the Nodes and Compositions domains required by the full lifecycle
+ * while intentionally excluding file-backed resources and generated assets.
  */
 
 return [
-    'name' => 'tc2-test-fixture',
+    'name' => 'tc2-test',
     'description' => 'Minimal Theme Core isolated test fixture.',
     'version' => '1.0.0',
     'build' => [
@@ -16,5 +17,8 @@ return [
         'target_platform' => ['id' => 'wordpress', 'version' => '*'],
         'architectures' => ['classic'],
     ],
-    'domains' => [],
+    'domains' => [
+        'nodes' => 'nodes.php',
+        'compositions' => 'compositions.php',
+    ],
 ];
