@@ -51,7 +51,8 @@ final readonly class ComponentLibraryDescriptor
             }
             $blockIds[$block->id->value] = true;
 
-            foreach ($block->categoryIds as $categoryId) {
+            $categoryId = $block->categoryId;
+            {
                 if (!isset($categoryIds[$categoryId->value])) {
                     throw new InvalidArgumentException(sprintf(
                         'Block "%s" references unknown category "%s".',
