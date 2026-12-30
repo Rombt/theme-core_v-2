@@ -161,6 +161,13 @@ final readonly class ComponentLibraryLoader
             foreach ($block->resources as $resource) {
                 $resourceIds[$resource->value] = true;
             }
+            if ($block->node !== null && $nodes instanceof NodesConfiguration) {
+                $node = $nodes->nodes()->find($block->node->value);
+                $nodeResource = $node?->resource();
+                if ($nodeResource !== null) {
+                    $resourceIds[$nodeResource] = true;
+                }
+            }
         }
         if ($resourceIds === []) {
             return;
