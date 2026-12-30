@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\ComponentLibrary;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalogFactory;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
@@ -20,6 +21,9 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 {
     private string $root;
 
+    /** @var list<string> Directory symlinks/junctions created by this test. */
+    private array $directoryLinks = [];
+
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir() . '/tc-library-integration-' . bin2hex(random_bytes(6));
@@ -28,9 +32,14 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach (array_reverse($this->directoryLinks) as $link) {
+            $this->removeDirectoryLink($link);
+        }
+
         $this->removeDirectory($this->root);
+        $this->removeDirectory($this->root . '-outside-library-resource');
+        $this->removeDirectory($this->root . '-outside-descriptor');
         $this->removeDirectory($this->root . '-outside-resource');
-        @unlink($this->root . '-outside.php');
     }
 
     public function testPackageWithoutLibrariesLoadsSuccessfully(): void
@@ -213,14 +222,15 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 
     public function testRejectsDescriptorSymlinkThatResolvesOutsidePackage(): void
     {
-        $outside = $this->root . '-outside.php';
-        file_put_contents($outside, '<?php return ' . var_export($this->descriptor('escaped'), true) . ';');
+        $outside = $this->root . '-outside-descriptor';
+        mkdir($outside, 0777, true);
+        file_put_contents($outside . '/escaped.php', '<?php return ' . var_export($this->descriptor('escaped'), true) . ';');
         $packageRoot = $this->packageRoot('descriptor-symlink');
-        $link = $packageRoot . '/config/libraries/escaped.php';
+        $link = $packageRoot . '/config/libraries';
         mkdir(dirname($link), 0777, true);
 
-        if (!@symlink($outside, $link)) {
-            self::markTestSkipped('Symlink creation is unavailable in this environment.');
+        if (!$this->createDirectoryLink($outside, $link)) {
+            self::markTestSkipped($this->directoryLinkUnavailableMessage($link));
         }
 
         $loaded = $this->loadPackageAt($packageRoot, 'descriptor-symlink', [
@@ -240,8 +250,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         mkdir($outside, 0777, true);
         mkdir($packageRoot . '/resources/components', 0777, true);
 
-        if (!@symlink($outside, $packageRoot . '/resources/components/hero')) {
-            self::markTestSkipped('Symlink creation is unavailable in this environment.');
+        if (!$this->createDirectoryLink($outside, $packageRoot . '/resources/components/hero')) {
+            self::markTestSkipped($this->directoryLinkUnavailableMessage($packageRoot . '/resources/components/hero'));
         }
 
         $loaded = $this->loadPackageAt(
@@ -308,8 +318,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
                 if (!is_dir(dirname($linkPath))) {
                     mkdir(dirname($linkPath), 0777, true);
                 }
-                if (!@symlink($target, $linkPath)) {
-                    self::markTestSkipped('Symlink creation is unavailable in this environment.');
+                if (!$this->createDirectoryLink($target, $linkPath)) {
+                    self::markTestSkipped($this->directoryLinkUnavailableMessage($linkPath));
                 }
             }
 
@@ -397,6 +407,83 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         ];
     }
 
+    /**
+     * Create a directory link that realpath() resolves to its target.
+     *
+     * Windows directory junctions provide the required path-redirection
+     * semantics without requiring the symbolic-link privilege.
+     */
+    private function createDirectoryLink(string $target, string $link): bool
+    {
+        clearstatcache(true, $target);
+        clearstatcache(true, $link);
+
+        if (@symlink($target, $link)) {
+            $this->directoryLinks[] = $link;
+            return true;
+        }
+
+        if (DIRECTORY_SEPARATOR !== '\\' || !class_exists(Process::class)) {
+            return false;
+        }
+
+        try {
+            $process = new Process(['cmd.exe', '/d', '/c', 'mklink', '/J', $link, $target]);
+            $process->run();
+            clearstatcache(true, $link);
+
+            $resolvedLink = realpath($link);
+            $resolvedTarget = realpath($target);
+            if (
+                $process->isSuccessful()
+                && is_dir($link)
+                && $resolvedLink !== false
+                && $resolvedTarget !== false
+                && $this->pathsEqual($resolvedLink, $resolvedTarget)
+            ) {
+                $this->directoryLinks[] = $link;
+                return true;
+            }
+        } catch (\Throwable) {
+            // The environment may disable process creation; the caller will skip.
+        }
+
+        return false;
+    }
+
+    private function pathsEqual(string $left, string $right): bool
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return strcasecmp(rtrim($left, '\\/'), rtrim($right, '\\/')) === 0;
+        }
+
+        return rtrim($left, '/') === rtrim($right, '/');
+    }
+
+    private function directoryLinkUnavailableMessage(string $link): string
+    {
+        return sprintf(
+            'Cannot create a directory symlink or junction for "%s" in this environment.',
+            $link,
+        );
+    }
+
+    private function removeDirectoryLink(string $link): void
+    {
+        clearstatcache(true, $link);
+
+        if (is_link($link)) {
+            @unlink($link);
+            return;
+        }
+
+        // A Windows junction is a directory reparse point but is not always
+        // reported by is_link(); remove it with rmdir() without traversing it.
+        if (is_dir($link)) {
+            @rmdir($link);
+        }
+    }
+
     private function removeDirectory(string $path): void
     {
         if (!is_dir($path)) {
@@ -407,6 +494,11 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
                 continue;
             }
             $child = $path . DIRECTORY_SEPARATOR . $item;
+            if (in_array($child, $this->directoryLinks, true)) {
+                // Never recurse into a link target, even if junction removal failed.
+                @rmdir($child);
+                continue;
+            }
             is_link($child) || !is_dir($child) ? @unlink($child) : $this->removeDirectory($child);
         }
         @rmdir($path);

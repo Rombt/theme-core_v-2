@@ -67,7 +67,7 @@ Catalog предоставляет только чтение типизиров�
 - сохранение разрешения Node resources через `theme.resource_package`;
 - одинаковый Library ID в разных пакетах;
 - конфликт одинаковой составной идентичности;
-- отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node, Composition и Resource по прежнему глобальному resource package layout; symlink escape отдельно для descriptor и Component Resource. Проверки Resource должны быть перенесены на корень библиотеки. Для symlink-сценариев предусмотрен PHPUnit skip, если создание symlink недоступно в окружении.
+- отклонение повторного глобального Package ID.\n\nДобавлен `tests/Integration/ComponentLibrary/ComponentLibraryPackageLoadingTest.php`. Тесты используют настоящий `PackageLoader` и временные package roots. Покрыты: пакет без библиотек; одна и несколько библиотек; агрегация одинаковых Library ID из разных пакетов; отклонение обеих деклараций с повторным ID в одном пакете; продолжение загрузки после повреждённого descriptor; ссылки на отсутствующие Node, Composition и Resource по прежнему глобальному resource package layout; symlink escape отдельно для descriptor и Component Resource. Проверки Resource должны быть перенесены на корень библиотеки. Для проверок выхода за границы используются directory links: обычные symlink на платформах, где они доступны, и Windows Directory Junction (`mklink /J`) как fallback без требования привилегии создания symbolic link. Descriptor test размещает файл внутри каталога, подключённого таким link, поэтому проверяется containment после `realpath()` именно пути descriptor. PHPUnit skip остаётся только если не удалось создать ни symlink, ни junction. При очистке временного окружения созданные links удаляются отдельно до рекурсивной очистки каталогов, чтобы не обходить внешние target-каталоги.
 
 ## Интеграция агрегированного Catalog в runtime
 
@@ -110,7 +110,7 @@ Application Context не изменялся: он финализируется �
 
 
 
-Новые интеграционные тесты добавлены, но в этой среде локальный запуск PHPUnit, статический анализ и полный build pipeline не выполнялись. Эти проверки остаются обязательными до завершения этапа.
+Интеграционные тесты содержат три проверки выхода за границы через directory links: descriptor за пределы package root, Block Resource за пределы Component Library и Node Resource за пределы package root. На Windows для directory links предусмотрен fallback на Junction (`mklink /J`); это позволяет проверить поведение `realpath()` без права создания symbolic links. Фактический результат этих тестов должен быть подтверждён запуском PHPUnit в целевом Windows-окружении. В текущей среде репозитория локальный запуск PHPUnit, статический анализ и полный build pipeline не выполнялись.
 
 Дополнительно необходимо проверить на реальных конфигурационных пакетах:
 - фактические формы Nodes и Compositions и корректность ссылок;
