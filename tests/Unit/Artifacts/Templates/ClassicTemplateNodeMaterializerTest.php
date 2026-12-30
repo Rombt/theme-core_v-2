@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit\\Artifacts\\Templates;
+namespace Tests\Unit\Artifacts\Templates;
 
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\Application\\Application;
-use Rombt\\ThemeCore\\Application\\ApplicationContext;
-use Rombt\\ThemeCore\\Application\\Contracts\\ApplicationContextKeys;
-use Rombt\\ThemeCore\\Artifacts\\Templates\\ClassicTemplateNodeMaterializer;
-use Rombt\\ThemeCore\\Artifacts\\Templates\\ClassicTemplatePathResolver;
-use Rombt\\ThemeCore\\Configuration\\Configuration;
-use Rombt\\ThemeCore\\Contracts\\Logging\\LoggerInterface;
-use Rombt\\ThemeCore\\Infrastructure\\Diagnostics\\DiagnosticCollector;
-use Rombt\\ThemeCore\\Infrastructure\\Diagnostics\\DiagnosticReportBuilder;
-use Rombt\\ThemeCore\\Infrastructure\\Diagnostics\\DiagnosticsService;
-use Rombt\\ThemeCore\\ThemeComponents\\Domains\\Rendering\\Rendering;
-use Rombt\\ThemeCore\\ThemeIR\\Domains\\Templates\\Resource;
-use Rombt\\ThemeCore\\ThemeIR\\Domains\\Templates\\TemplateNode;
-use Rombt\\ThemeCore\\ThemeIR\\Domains\\Templates\\ValueObjects\\TemplateIdentity;
-use Rombt\\ThemeCore\\ThemeIR\\Domains\\Templates\\ValueObjects\\TemplateNodeType;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\Application\Application;
+use Rombt\ThemeCore\Application\ApplicationContext;
+use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplateNodeMaterializer;
+use Rombt\ThemeCore\Artifacts\Templates\ClassicTemplatePathResolver;
+use Rombt\ThemeCore\Configuration\Configuration;
+use Rombt\ThemeCore\Contracts\Logging\LoggerInterface;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticCollector;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticReportBuilder;
+use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticsService;
+use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNode;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateIdentity;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateNodeType;
 
 final class ClassicTemplateNodeMaterializerTest extends TestCase
 {
