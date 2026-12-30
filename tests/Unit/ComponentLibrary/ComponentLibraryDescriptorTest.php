@@ -129,6 +129,14 @@ final class ComponentLibraryDescriptorTest extends TestCase
         ComponentLibraryDescriptor::fromArray($data);
     }
 
+    public function testRejectsMissingCategoryReference(): void
+    {
+        $data = $this->validDescriptor();
+        unset($data['blocks'][0]['category_id']);
+        $this->expectException(InvalidArgumentException::class);
+        ComponentLibraryDescriptor::fromArray($data);
+    }
+
     public function testRejectsUnknownCategoryReference(): void
     {
         $data = $this->validDescriptor();
@@ -218,7 +226,7 @@ final class ComponentLibraryDescriptorTest extends TestCase
         $data = $this->validDescriptor();
         $data['blocks'][] = [
             'id' => 'footer', 'name' => 'Footer', 'status' => 'ready',
-            'category_id' => ['layout'], 'node' => 'footer',
+            'category_id' => 'layout', 'node' => 'footer',
         ];
         $data['variants'][] = ['id' => 'classic', 'block_id' => 'footer', 'name' => 'Classic'];
         self::assertCount(2, ComponentLibraryDescriptor::fromArray($data)->variants);
