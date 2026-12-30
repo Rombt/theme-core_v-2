@@ -19,7 +19,7 @@
 2. Theme Component Library — самостоятельный необязательный WordPress-плагин в репозитории Theme Core v2.
 3. Целевой путь исходников:
    `integrations/wordpress/theme-component-library/`.
-4. Существующий `integrations/wordpress-adapter/` должен быть перенесён в `integrations/wordpress/adapter/` отдельной контролируемой миграцией с сохранением его поведения и тестов.
+4. WordPress Adapter размещается в `integrations/wordpress/adapter/`; его поведение и тесты сохраняются при структурных изменениях.
 5. Theme Core v2 владеет универсальным контрактом, обнаружением, регистрацией и API библиотек. Он не содержит специальных знаний о конкретных библиотеках, категориях и блоках.
 6. Плагин получает сведения только через публичный API Theme Core v2. Он не загружает и не разбирает файлы конфигурационных пакетов самостоятельно.
 7. Temforge остаётся единственной средой разработки и сборки. Для библиотек не создаются отдельные Watch, build pipeline или developer workflow.
@@ -67,7 +67,7 @@ Theme Component Library Plugin      Temforge
 
 **Цель:** уточнить границы интеграции и закрыть открытые вопросы ADR-002 до реализации контрактов.
 
-**Статус на 2026-12-30: завершён.** Инвентаризация основных механизмов Theme Core v2, WordPress Adapter, Temforge и конфигурации Lusoria выполнена; карта потоков данных и тестовая стратегия подготовлены; все 11 архитектурных вопросов согласованы; baseline всех предусмотренных тестовых наборов получен. Результаты: [Stage 0 — Technical Design](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-0-TECHNICAL-DESIGN.md), [Baseline](../THEME%20COMPONENT%20LIBRARY/testing/BASELINE.md). Принятые решения: [Component Library Decisions](../THEME%20COMPONENT%20LIBRARY/architecture/decisions/COMPONENT-LIBRARY-DECISIONS.md). Реализация контракта и миграция Adapter не начинались.
+**Статус на 2026-12-30: завершён.** Инвентаризация основных механизмов Theme Core v2, WordPress Adapter, Temforge и конфигурации Lusoria выполнена; карта потоков данных и тестовая стратегия подготовлены; все 11 архитектурных вопросов согласованы; baseline всех предусмотренных тестовых наборов получен. Результаты: [Stage 0 — Technical Design](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-0-TECHNICAL-DESIGN.md), [Baseline](../THEME%20COMPONENT%20LIBRARY/testing/BASELINE.md). Принятые решения: [Component Library Decisions](../THEME%20COMPONENT%20LIBRARY/architecture/decisions/COMPONENT-LIBRARY-DECISIONS.md). Реализация контракта не начиналась; структурная миграция Adapter выполнена на этапе 1.
 
 **Отметка выполнения этапа 0:**
 
