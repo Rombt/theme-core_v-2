@@ -32,10 +32,6 @@ final readonly class BlockDescriptor
 
         $node = self::optionalIdentifier($data, 'node');
         $composition = self::optionalIdentifier($data, 'composition');
-        if ($node === null && $composition === null) {
-            throw new InvalidArgumentException('Block must reference a node or composition.');
-        }
-
         $resources = [];
         $resourceValues = $data['resources'] ?? [];
         if (!is_array($resourceValues) || !array_is_list($resourceValues)) {
