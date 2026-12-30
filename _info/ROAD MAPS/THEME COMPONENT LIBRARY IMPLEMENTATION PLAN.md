@@ -123,28 +123,39 @@ Theme Component Library Plugin      Temforge
 
 **Цель:** привести существующую интеграцию к целевой структуре, предусмотренной ADR-002, не меняя её поведения.
 
-Работы:
+**Статус реализации:** структурная миграция выполнена и зафиксирована в Git. Файлы Adapter перенесены в `integrations/wordpress/adapter/`; PHPUnit bootstrap и актуальная документация обновлены. Проверка тестов требует выполнения в локальном окружении с установленными Composer-зависимостями и WordPress test suite.
 
-- перенести `integrations/wordpress-adapter/` в `integrations/wordpress/adapter/`;
-- обновить пути конфигурации, PHPUnit, документации, CI и внутренних ссылок;
-- сохранить существующие точки входа и контракт Templix Development Content Sync;
-- проверить, что миграция не меняет функциональность адаптера;
-- зафиксировать новую структуру как основу для размещения Theme Component Library.
+**Выполнено:**
+
+- [x] Перенесены исходный плагин, PHPUnit-конфигурация, README и все четыре файла тестового набора.
+- [x] Сохранены содержимое и точки входа Adapter; функциональный код плагина и тестов не изменялся.
+- [x] Обновлен путь к корню проекта в PHPUnit bootstrap с учетом новой глубины каталога.
+- [x] Обновлены команда запуска и путь Adapter в актуальной документации.
+- [x] Локальный PHPUnit cache не переносился, поскольку это генерируемый runtime-файл.
+
+**Проверки, ожидающие локального выполнения:**
+
+- [ ] WordPress Adapter integration suite.
+- [ ] Composer autoloader и WordPress PHPUnit bootstrap в локальном окружении.
+- [ ] Theme Core Isolated и Integration suites.
+- [ ] Проверка полного репозитория на оставшиеся активные ссылки на старый путь.
+- [ ] Проверка `git diff --check` и итогового diff в локальном checkout.
 
 **Тестирование:**
 
-- все существующие тесты WordPress Adapter;
-- проверка PHPUnit bootstrap и загрузки Composer autoloader;
-- проверка путей в документации и CI;
-- интеграционные тесты на WordPress test suite;
-- регрессионное сравнение поведения до и после перемещения.
+```powershell
+$env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
+vendor/bin/phpunit -c integrations/wordpress/adapter/phpunit.xml.dist --display-errors --display-warnings
+composer test:isolated
+composer test:integration
+```
 
 **Результат / критерий выхода:**
 
 - Adapter находится в `integrations/wordpress/adapter/`;
-- все его тесты проходят;
-- старый путь больше не используется;
-- функциональные изменения Adapter не смешаны с миграцией.
+- старый путь не используется в актуальных конфигурациях и инструкциях;
+- контракт Templix Development Content Sync не изменён;
+- все перечисленные локальные проверки выполнены успешно.
 
 ### Этап 2. Контракт Theme Component Library
 

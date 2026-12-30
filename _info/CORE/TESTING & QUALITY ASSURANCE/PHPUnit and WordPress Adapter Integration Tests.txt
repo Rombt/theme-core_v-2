@@ -66,7 +66,7 @@ PowerShell example:
 
 Run from the Theme Core v2 project root:
 
-    vendor/bin/phpunit -c integrations/wordpress-adapter/phpunit.xml.dist
+    vendor/bin/phpunit -c integrations/wordpress/adapter/phpunit.xml.dist
 
 The integration bootstrap loads the project's Composer autoloader
 and points the WordPress test bootstrap to the PHPUnit Polyfills

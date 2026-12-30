@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$projectRoot = dirname(__DIR__, 3);
+$projectRoot = dirname(__DIR__, 4);
 $composerAutoloader = $projectRoot . '/vendor/autoload.php';
 
 if (!is_file($composerAutoloader)) {
