@@ -98,4 +98,20 @@ final class ComponentLibraryDescriptorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         ComponentLibraryDescriptor::fromArray($data);
     }
+    public function testRejectsWindowsAbsoluteResourceReference(): void
+    {
+        $data = $this->validDescriptor();
+        $data['blocks'][0]['resources'] = ['C:/outside/file'];
+        $this->expectException(InvalidArgumentException::class);
+        ComponentLibraryDescriptor::fromArray($data);
+    }
+
+    public function testRejectsEmptyImplementationReference(): void
+    {
+        $data = $this->validDescriptor();
+        $data['blocks'][0]['node'] = '';
+        $this->expectException(InvalidArgumentException::class);
+        ComponentLibraryDescriptor::fromArray($data);
+    }
+
 }
