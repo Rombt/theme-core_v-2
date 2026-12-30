@@ -30,7 +30,7 @@ return [
             'name' => 'Hero',
             'description' => 'Page introduction.',
             'status' => 'ready',
-            'category_ids' => ['layout'],
+            'category_id' => 'layout',
             'node' => 'hero',
             // Optional alternative or additional reference:
             // 'composition' => 'hero-classic',
@@ -49,7 +49,7 @@ return [
 
 - `ComponentLibraryDescriptor`: версия, ID, имя, описание, статус и списки сущностей.
 - `CategoryDescriptor`: ID, имя и необязательное описание.
-- `BlockDescriptor`: ID, имя, описание, обязательный статус, список Category IDs, Node/Composition references и список Resource references.
+- `BlockDescriptor`: ID, имя, описание, обязательный статус, ровно один Category ID (`category_id`), Node/Composition references и список Resource references.
 - `VariantDescriptor`: ID, Block ID, имя, описание и необязательный статус. DTO существует, но функциональная поддержка Variant отложена.
 - `ContractVersion`: Value Object версии Major.Minor.
 - `Identifier`: Value Object для логических ID.
@@ -62,16 +62,16 @@ return [
 |---|---|---|
 | Library | `contract_version`, `id`, `name`, `status` | `description`, `categories`, `blocks`, `variants` |
 | Category | `id`, `name` | `description` |
-| Block | `id`, `name`, `status`, `category_ids`, `node` или `composition` | `description`, `resources`, дополнительная ссылка на composition/node |
+| Block | `id`, `name`, `status`, `category_id`, `node` или `composition` | `description`, `resources`, дополнительная ссылка на composition/node |
 | Variant | `id`, `block_id`, `name` | `description`, `status` |
 
 Library и Block требуют статус. Category статуса не имеет. Variant status предусмотрен, но не управляет поведением.
 
 - Category IDs уникальны в пределах Library.
-- Block IDs уникальны в пределах Library, независимо от числа категорий.
-- Block может ссылаться на несколько различных Category IDs; повтор одной и той же ссылки запрещён.
+- Block IDs уникальны в пределах Library.
+- Каждый Block принадлежит ровно одной Category. `category_id` — обязательная строка с ID существующей Category; массивы и множественные Category references не поддерживаются.
 - Variant IDs уникальны в пределах Block; одинаковый Variant ID у разных Blocks допустим.
-- Все ссылки Category/Block должны разрешаться внутри текущего descriptor.
+- `category_id` каждого Block должен разрешаться в пределах текущего descriptor.
 
 ## Идентификаторы и версии
 
