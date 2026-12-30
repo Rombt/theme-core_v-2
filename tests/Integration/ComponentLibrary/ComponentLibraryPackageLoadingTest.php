@@ -191,7 +191,9 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         }
 
         if ($withNode) {
-            if (!is_dir($root . '/config')) {\n                mkdir($root . '/config', 0777, true);\n            }
+            if (!is_dir($root . '/config')) {
+                mkdir($root . '/config', 0777, true);
+            }
             file_put_contents(
                 $root . '/config/nodes.php',
                 "<?php return ['hero' => ['type' => 'template', 'resource' => '" . $nodeResource . "']];",
