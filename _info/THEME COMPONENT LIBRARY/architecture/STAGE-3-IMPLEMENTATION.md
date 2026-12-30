@@ -94,7 +94,7 @@ Application Context не изменялся: он финализируется �
 
 ### Несоответствие проверки библиотечных ресурсов (2026-12-30)
 
-Текущий `ComponentLibraryLoader` всё ещё ищет `Block.resources` внутри глобального `theme.resource_package/components/`. Это ошибочно: `Block.resources` должны разрешаться относительно корня Component Library — каталога, содержащего соответствующий `library.php`. Библиотечные ресурсы предназначены для каталога/демонстрации и изолированного Preview; они не являются входными ресурсами обычной сборки темы. `theme.resource_package` остаётся единственным источником ресурсов обычной сборки.
+Текущий `ComponentLibraryLoader` всё ещё ищет `Block.resources` внутри глобального `theme.resource_package/components/`. Это ошибочно: `Block.resources` должны разрешаться относительно корня Component Library — каталога, содержащего соответствующий `library.php`. Библиотечные ресурсы предназначены для каталога/демонстрации и изолированного Preview; они не являются входными ресурсами обычной сборки темы. `theme.resource_package` остаётся единственным источником ресурсов обычной сборки. Это уточнение относится только к `Block.resources`: Resource IDs, указанные внутри самих Node/Composition definitions, должны продолжать проверяться по существующему контракту resource package.
 
 Следовательно, существующий integration test на отсутствующий Component Resource проверяет прежнее поведение и должен быть заменён/дополнен тестами library-local Resource validation, включая traversal и symlink escape за пределы корня библиотеки. Исправление не требует изменения `ClassicTemplateNodeMaterializer`: библиотечные ресурсы не должны проходить через обычный build materializer.
 
