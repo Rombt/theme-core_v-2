@@ -211,7 +211,7 @@ composer test:integration
 
 **Цель:** подключить контракт к существующему жизненному циклу конфигурационного пакета.
 
-**Текущее состояние на 2026-12-30:** реализована базовая интеграция package declaration, descriptor loading, структурной и ссылочной проверки, регистрации и read-only Catalog API. Агрегированный Catalog формируется после загрузки выбранного пакета на основе всех зарегистрированных Theme-пакетов и регистрируется в штатном Composition service container. Диагностика Catalog передаётся в общий `DiagnosticsService`. Этап не завершён: необходимы локальные PHPUnit/regression проверки и проверка на реальных пакетах.
+**Текущее состояние на 2026-12-30:** реализованы package declaration, descriptor loading, структурная и ссылочная проверка, регистрация и read-only Catalog API. Агрегированный Catalog формируется в runtime lifecycle, диагностика передаётся в общий `DiagnosticsService`. Добавлены интеграционные тесты загрузки через настоящий `PackageLoader` для основных сценариев этапа. Этап остаётся в работе до локального запуска тестов, исправления возможных дефектов и проверки полного build pipeline.
 
 Подробности реализации: [Stage 3 — Implementation](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-3-IMPLEMENTATION.md).
 

@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\ComponentLibrary;
+
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalogFactory;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
+use Rombt\ThemeCore\ThemeConfiguration\DomainId;
+use Rombt\ThemeCore\ThemeConfiguration\DomainRegistration;
+use Rombt\ThemeCore\ThemeConfiguration\DomainRegistry;
+use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\PackageLoader;
+use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackage;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesValidator;
+
+final class ComponentLibraryPackageLoadingTest extends TestCase
+{
+    private string $root;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/tc-library-integration-' . bin2hex(random_bytes(6));
+        mkdir($this->root, 0777, true);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDirectory($this->root);
+        $this->removeDirectory($this->root . '-outside-resource');
+        @unlink($this->root . '-outside.php');
+    }
+
+    public function testPackageWithoutLibrariesLoadsSuccessfully(): void
+    {
+        $loaded = $this->loadPackage('plain-package', []);
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertSame([], $loaded->componentLibraryDiagnostics());
+    }
+
+    public function testRegistersOneLibraryThroughPackageLoader(): void
+    {
+        $loaded = $this->loadPackage('single-package', [$this->library('general')]);
+        self::assertCount(1, $loaded->componentLibraries()->all());
+        self::assertSame('single-package/general', $loaded->componentLibraries()->all()[0]->identity());
+    }
+
+    public function testRegistersMultipleLibrariesFromOnePackage(): void
+    {
+        $loaded = $this->loadPackage('multi-package', [
+            $this->library('general'),
+            $this->library('marketing'),
+        ]);
+        self::assertCount(2, $loaded->componentLibraries()->all());
+        self::assertSame([], $loaded->componentLibraryDiagnostics());
+    }
+
+    public function testAggregatesLibrariesFromMultiplePackagesIntoOneCatalog(): void
+    {
+        $first = $this->loadPackage('package-one', [$this->library('general')]);
+        $second = $this->loadPackage('package-two', [$this->library('general')]);
+        $catalog = (new ComponentLibraryCatalogFactory())->create([$first, $second]);
+
+        self::assertCount(2, $catalog->all());
+        self::assertNotNull($catalog->find('package-one', 'general'));
+        self::assertNotNull($catalog->find('package-two', 'general'));
+    }
+
+    public function testRejectsBothDeclarationsWhenLibraryIdIsRepeatedInPackage(): void
+    {
+        $declaration = $this->library('general');
+        $loaded = $this->loadPackage('duplicate-package', [$declaration, $declaration]);
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertCount(2, $loaded->componentLibraryDiagnostics());
+    }
+
+    public function testInvalidDescriptorDoesNotPreventOtherLibrariesFromLoading(): void
+    {
+        $loaded = $this->loadPackage('isolated-errors', [
+            $this->library('broken', ['contract_version' => 'unsupported']),
+            $this->library('valid'),
+        ]);
+        self::assertCount(1, $loaded->componentLibraries()->all());
+        self::assertSame('valid', $loaded->componentLibraries()->all()[0]->descriptor->id->value);
+        self::assertCount(1, $loaded->componentLibraryDiagnostics());
+    }
+
+    public function testReportsUnknownNodeReference(): void
+    {
+        $loaded = $this->loadPackage('unknown-node', [
+            $this->library('node-library', $this->descriptorWithBlock('node-library', ['node' => 'missing-node'])),
+        ]);
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString('unknown Node "missing-node"', $loaded->componentLibraryDiagnostics()[0]->message);
+    }
+
+    public function testReportsUnknownCompositionReference(): void
+    {
+        $loaded = $this->loadPackage('unknown-composition', [
+            $this->library('composition-library', $this->descriptorWithBlock(
+                'composition-library',
+                ['composition' => 'missing-composition'],
+            )),
+        ]);
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString('unknown Composition "missing-composition"', $loaded->componentLibraryDiagnostics()[0]->message);
+    }
+
+    public function testReportsMissingComponentResource(): void
+    {
+        $loaded = $this->loadPackage(
+            'missing-resource',
+            [$this->library('resource-library', $this->descriptorWithBlock('resource-library', ['node' => 'hero']))],
+            withNode: true,
+        );
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Referenced Component Resource "missing-resource"',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
+    public function testRejectsDescriptorSymlinkThatResolvesOutsidePackage(): void
+    {
+        $outside = $this->root . '-outside.php';
+        file_put_contents($outside, '<?php return ' . var_export($this->descriptor('escaped'), true) . ';');
+        $packageRoot = $this->packageRoot('descriptor-symlink');
+        $link = $packageRoot . '/config/libraries/escaped.php';
+        mkdir(dirname($link), 0777, true);
+
+        if (!@symlink($outside, $link)) {
+            self::markTestSkipped('Symlink creation is unavailable in this environment.');
+        }
+
+        $loaded = $this->loadPackageAt($packageRoot, 'descriptor-symlink', [
+            ['id' => 'escaped', 'path' => 'config/libraries/escaped.php'],
+        ]);
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'resolves outside the package root',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
+    public function testRejectsComponentResourceSymlinkThatResolvesOutsidePackage(): void
+    {
+        $packageRoot = $this->packageRoot('resource-symlink');
+        $outside = $this->root . '-outside-resource';
+        mkdir($outside, 0777, true);
+        mkdir($packageRoot . '/resources/components', 0777, true);
+
+        if (!@symlink($outside, $packageRoot . '/resources/components/hero')) {
+            self::markTestSkipped('Symlink creation is unavailable in this environment.');
+        }
+
+        $loaded = $this->loadPackageAt(
+            $packageRoot,
+            'resource-symlink',
+            [$this->library('resource-library', $this->descriptorWithBlock('resource-library', ['node' => 'hero']))],
+            withNode: true,
+            nodeResource: 'hero',
+        );
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Referenced Component Resource "hero"',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
+    private function loadPackage(string $id, array $libraries, bool $withNode = false): ThemeConfigurationPackage
+    {
+        return $this->loadPackageAt($this->packageRoot($id), $id, $libraries, $withNode);
+    }
+
+    private function loadPackageAt(
+        string $root,
+        string $id,
+        array $libraries,
+        bool $withNode = false,
+        string $nodeResource = 'missing-resource',
+    ): ThemeConfigurationPackage {
+        $declarations = [];
+        foreach ($libraries as $index => $library) {
+            $path = 'config/libraries/' . $library['id'] . '-' . $index . '.php';
+            $file = $root . '/' . $path;
+            mkdir(dirname($file), 0777, true);
+            file_put_contents($file, '<?php return ' . var_export($library['descriptor'], true) . ';');
+            $declarations[] = ['id' => $library['id'], 'path' => $path];
+        }
+
+        if ($withNode) {
+            mkdir($root . '/config', 0777, true);
+            file_put_contents(
+                $root . '/config/nodes.php',
+                "<?php return ['hero' => ['type' => 'template', 'resource' => '" . $nodeResource . "']];",
+            );
+        }
+
+        $package = new class($root, $id, $declarations, $withNode) implements ThemePackageInterface {
+            public function __construct(
+                private string $root,
+                private string $packageId,
+                private array $libraries,
+                private bool $withNode,
+            ) {
+            }
+            public function id(): PackageId { return new PackageId($this->packageId); }
+            public function path(): string { return $this->root; }
+            public function configuration(): array
+            {
+                return [
+                    'build' => ['architectures' => ['classic']],
+                    'domains' => $this->withNode ? ['nodes' => 'config/nodes.php'] : [],
+                    'theme' => ['resource_package' => 'resources'],
+                    'component_libraries' => $this->libraries,
+                ];
+            }
+        };
+
+        $domains = $withNode
+            ? new DomainRegistry([
+                'nodes' => new DomainRegistration(
+                    new DomainId('nodes'),
+                    NodesConfiguration::class,
+                    new NodesValidator(),
+                ),
+            ])
+            : new DomainRegistry();
+
+        return (new PackageLoader($domains))->load($package);
+    }
+
+    private function packageRoot(string $id): string
+    {
+        $path = $this->root . '/' . $id;
+        mkdir($path, 0777, true);
+        return $path;
+    }
+
+    private function library(string $id, ?array $descriptor = null): array
+    {
+        return ['id' => $id, 'descriptor' => $descriptor ?? $this->descriptor($id)];
+    }
+
+    private function descriptor(string $id): array
+    {
+        return ['contract_version' => '2.0', 'id' => $id, 'name' => ucfirst($id), 'status' => 'ready'];
+    }
+
+    private function descriptorWithBlock(string $id, array $reference): array
+    {
+        return [
+            'contract_version' => '2.0',
+            'id' => $id,
+            'name' => ucfirst($id),
+            'status' => 'ready',
+            'categories' => [['id' => 'content', 'name' => 'Content']],
+            'blocks' => [[
+                'id' => 'hero',
+                'name' => 'Hero',
+                'status' => 'ready',
+                'category_id' => 'content',
+            ] + $reference],
+        ];
+    }
+
+    private function removeDirectory(string $path): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+        foreach (scandir($path) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $child = $path . DIRECTORY_SEPARATOR . $item;
+            is_link($child) || !is_dir($child) ? @unlink($child) : $this->removeDirectory($child);
+        }
+        @rmdir($path);
+    }
+}
