@@ -52,14 +52,12 @@ final readonly class ComponentLibraryDescriptor
             $blockIds[$block->id->value] = true;
 
             $categoryId = $block->categoryId;
-            {
-                if (!isset($categoryIds[$categoryId->value])) {
-                    throw new InvalidArgumentException(sprintf(
-                        'Block "%s" references unknown category "%s".',
-                        $block->id->value,
-                        $categoryId->value,
-                    ));
-                }
+            if (!isset($categoryIds[$categoryId->value])) {
+                throw new InvalidArgumentException(sprintf(
+                    'Block "%s" references unknown category "%s".',
+                    $block->id->value,
+                    $categoryId->value,
+                ));
             }
         }
 
