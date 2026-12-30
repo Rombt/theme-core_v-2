@@ -22,6 +22,15 @@ final class ServiceComposer implements ServiceComposerInterface
     ) {
     }
 
+    public function registerInstance(string $identifier, object $instance): void
+    {
+        if ($this->context->hasInstance($identifier)) {
+            throw new \\RuntimeException(sprintf('Service instance "%s" is already registered.', $identifier));
+        }
+
+        $this->context->storeInstance($identifier, $instance);
+    }
+
     public function get(string $identifier): object
     {
         if ($this->context->hasInstance($identifier)) {
