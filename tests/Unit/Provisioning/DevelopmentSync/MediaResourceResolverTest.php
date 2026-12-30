@@ -56,6 +56,7 @@ final class MediaResourceResolverTest extends TestCase
             self::markTestSkipped(
                 'Unable to create a file symlink in this environment. '
                 . ($this->filesystemLink->lastFailure() ?? ''),
+            );
         }
 
         try {
