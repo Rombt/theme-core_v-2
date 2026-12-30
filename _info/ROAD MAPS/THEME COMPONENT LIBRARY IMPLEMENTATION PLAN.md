@@ -119,43 +119,60 @@ Theme Component Library Plugin      Temforge
 - подготовлена карта интеграции и план миграции Adapter;
 - фактический baseline существующих тестовых наборов получен и задокументирован.
 
-### Этап 1. Миграция WordPress Integration Layer
+### Этап 1. Миграция WordPress Integration Layer — ВЫПОЛНЕН
 
 **Цель:** привести существующую интеграцию к целевой структуре, предусмотренной ADR-002, не меняя её поведения.
 
-**Статус реализации:** структурная миграция выполнена и зафиксирована в Git. Файлы Adapter перенесены в `integrations/wordpress/adapter/`; PHPUnit bootstrap и актуальная документация обновлены. Проверка тестов требует выполнения в локальном окружении с установленными Composer-зависимостями и WordPress test suite.
+**Статус на 2026-12-30: завершён.** WordPress Adapter перенесён в `integrations/wordpress/adapter/`, PHPUnit bootstrap и актуальная документация обновлены. Локальные тестовые наборы выполнены успешно; функциональный контракт Templix Development Content Sync не менялся.
 
 **Выполнено:**
 
 - [x] Перенесены исходный плагин, PHPUnit-конфигурация, README и все четыре файла тестового набора.
 - [x] Сохранены содержимое и точки входа Adapter; функциональный код плагина и тестов не изменялся.
-- [x] Обновлен путь к корню проекта в PHPUnit bootstrap с учетом новой глубины каталога.
+- [x] Обновлён путь к корню проекта в PHPUnit bootstrap с учётом новой глубины каталога.
 - [x] Обновлены команда запуска и путь Adapter в актуальной документации.
 - [x] Локальный PHPUnit cache не переносился, поскольку это генерируемый runtime-файл.
+- [x] WordPress Adapter integration suite запущен с новым путём; Composer autoloader и WordPress PHPUnit bootstrap отработали успешно.
+- [x] Theme Core Isolated suite выполнен.
+- [x] Theme Core Integration suite выполнен.
+- [x] Проверено дерево Git: старый каталог `integrations/wordpress-adapter/` отсутствует; в проверенных конфигурациях и актуальной документации используется новый путь.
+- [x] Проверены известные Composer/PHPUnit конфигурации на ссылки к старому пути.
 
-**Проверки, ожидающие локального выполнения:**
+**Результаты тестирования**
 
-- [ ] WordPress Adapter integration suite.
-- [ ] Composer autoloader и WordPress PHPUnit bootstrap в локальном окружении.
-- [ ] Theme Core Isolated и Integration suites.
-- [ ] Проверка полного репозитория на оставшиеся активные ссылки на старый путь.
-- [ ] Проверка `git diff --check` и итогового diff в локальном checkout.
+Окружение: PHP 8.5.6, PHPUnit 12.5.50.
 
-**Тестирование:**
+| Набор | Тесты | Assertions | Skipped | Результат |
+|---|---:|---:|---:|---|
+| WordPress Adapter | 23 | 262 | 1 | PASS |
+| Theme Core Isolated | 321 | 947 | 4 | PASS |
+| Theme Core Integration | 22 | 152 | 0 | PASS |
+| **Итого** | **366** | **1 361** | **5** | **PASS** |
+
+Ошибок и проваленных тестов нет. Один Adapter-тест пропущен, поскольку он предназначен для Multisite, а текущий запуск выполнен в Single Site. Четыре пропуска Isolated suite сохранены как skips PHPUnit. Isolated build также сообщил два предупреждения об отсутствующих CSS/JS assets в тестовой фикстуре `tc2-test`; сборка завершилась со статусом `completed_with_warnings`. Integration suite завершился со статусом `success`.
+
+Дополнительно команды Adapter запускались с прежним и новым путями конфигурации; оба запуска дали одинаковый результат — 23 теста и 262 assertions.
+
+**Область проверки путей:** проверены Git tree, известные Composer/PHPUnit конфигурации и актуальные документы, затронутые миграцией. Полный текстовый grep по каждому файлу репозитория и локальная команда `git diff --check` в рамках этой проверки не выполнялись; поэтому они не заявляются как выполненные проверки.
+
+**Команды тестирования:**
 
 ```powershell
-$env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
+$env:WP_TESTS_DIR = 'F:\web\wordpress-develop\tests\phpunit'
 vendor/bin/phpunit -c integrations/wordpress/adapter/phpunit.xml.dist --display-errors --display-warnings
 composer test:isolated
 composer test:integration
 ```
 
-**Результат / критерий выхода:**
+**Результат / критерии выхода:**
 
-- Adapter находится в `integrations/wordpress/adapter/`;
-- старый путь не используется в актуальных конфигурациях и инструкциях;
-- контракт Templix Development Content Sync не изменён;
-- все перечисленные локальные проверки выполнены успешно.
+- [x] Adapter находится в `integrations/wordpress/adapter/`.
+- [x] Старый путь удалён из дерева проекта и не используется в проверенных актуальных конфигурациях и инструкциях.
+- [x] Контракт Templix Development Content Sync не изменён.
+- [x] WordPress Adapter, Core Isolated и Core Integration suites завершились без ошибок.
+- [x] Результаты и ограничения проверки задокументированы.
+
+**Этап 1 завершён.**
 
 ### Этап 2. Контракт Theme Component Library
 
