@@ -75,7 +75,7 @@ final readonly class ConfigurationPackageSources
             );
         }
 
-        return 'tc2-test-fixture';
+        return 'tc2-test';
     }
 
     public function contentPackagesPath(): string
