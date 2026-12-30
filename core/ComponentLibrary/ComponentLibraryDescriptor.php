@@ -35,12 +35,12 @@ final readonly class ComponentLibraryDescriptor
         }
 
         $categories = self::definitions($data, 'categories', CategoryDescriptor::class);
-        $categoryIds = [];
+        $categoryIdSet = [];
         foreach ($categories as $category) {
-            if (isset($categoryIds[$category->id->value])) {
+            if (isset($categoryIdSet[$category->id->value])) {
                 throw new InvalidArgumentException(sprintf('Duplicate category ID "%s".', $category->id->value));
             }
-            $categoryIds[$category->id->value] = true;
+            $categoryIdSet[$category->id->value] = true;
         }
 
         $blocks = self::definitions($data, 'blocks', BlockDescriptor::class);
@@ -52,7 +52,7 @@ final readonly class ComponentLibraryDescriptor
             $blockIds[$block->id->value] = true;
 
             $categoryId = $block->categoryId;
-            if (!isset($categoryIds[$categoryId->value])) {
+            if (!isset($categoryIdSet[$categoryId->value])) {
                 throw new InvalidArgumentException(sprintf(
                     'Block "%s" references unknown category "%s".',
                     $block->id->value,
