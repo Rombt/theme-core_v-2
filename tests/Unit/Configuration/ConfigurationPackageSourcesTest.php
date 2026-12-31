@@ -140,7 +140,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
         self::assertSame(realpath($root . '/config/themes'), $details['theme']['path']);
         self::assertSame(realpath($root . '/config/content'), $details['content']['path']);
         self::assertSame(realpath($root . '/config/provisioning'), $details['provisioning']['path']);
-        self::assertSame('tc2-test-fixture', $sources->themePackageId());
+        self::assertSame('tc2-test', $sources->themePackageId());
         self::assertSame('explicit', $details['theme']['kind']);
         self::assertSame('explicit', $details['content']['kind']);
         self::assertSame('explicit', $details['provisioning']['kind']);
