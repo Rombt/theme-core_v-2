@@ -285,7 +285,17 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         $paths = [];
         $functionPaths = [];
         $collect = function (TemplateNode $node) use (&$collect, &$paths, &$functionPaths, $resolvedRoot, $architecture): void {
-            if ($node->resource() !== null && !$node->resourceSkipped()) {
+            $rendering = $node->rendering()?->value;
+            $resourceIsRendered = !in_array($rendering, [
+                'header',
+                'footer',
+                'sidebar',
+                'search-form',
+                'template-part',
+                'comments',
+            ], true);
+
+            if ($node->resource() !== null && !$node->resourceSkipped() && $resourceIsRendered) {
                 $resourceId = $node->resource()->value();
                 $candidate = (new ComponentResourcePathResolver())->representation(
                     $resolvedRoot,
