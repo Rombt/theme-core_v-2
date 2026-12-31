@@ -13,6 +13,20 @@ use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
 use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
 use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use Rombt\ThemeCore\Platform\RenderingArchitecture;
+use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
+use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodeCollection;
+use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponent;
+use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionCollection;
+use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponentBuilder;
+use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionsComponentBuilder;
+use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionCollectionBuilder;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTree;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTreeBuilder;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNode;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNodeType;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\NodeFunctionDefinitionCollection;
+use Rombt\ThemeCore\ThemeIR\FunctionDefinition;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageRegistryInterface;
 use Throwable;
 
@@ -66,7 +80,9 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
             }
 
             $resourcePaths = $this->resources->resolve($libraryRoot, $blockRoot, $block->resources);
-            $implementationPath = $this->resolveImplementationPath($package, $block);
+            [$templateTree, $themeResourcePaths, $architecture] = $this->resolveTemplateStructure($package, $block);
+            $rootResourceId = $templateTree?->roots()[0]->resource()?->value();
+            $implementationPath = $rootResourceId !== null ? ($themeResourcePaths[$rootResourceId] ?? null) : null;
             $adapter = $this->services->get(ComponentLibraryPreviewExecutionAdapter::class);
             if (!$adapter instanceof ComponentLibraryPreviewExecutionAdapter) {
                 throw new ComponentLibraryPreviewException('The WordPress Preview execution adapter is unavailable.');
@@ -80,6 +96,9 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 $blockRoot,
                 $implementationPath,
                 $resourcePaths,
+                $templateTree,
+                $themeResourcePaths,
+                $architecture,
             ));
 
             return new ComponentLibraryPreviewResult($html);
@@ -174,53 +193,127 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         }
     }
 
-    private function resolveImplementationPath(\Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package, BlockDescriptor $block): ?string
-    {
+    /**
+     * @return array{?TemplateTree, array<string, string>, string}
+     */
+    private function resolveTemplateStructure(
+        \Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package,
+        BlockDescriptor $block,
+    ): array {
         if ($block->node === null && $block->composition === null) {
-            return null;
+            return [null, [], 'classic'];
         }
 
-        $resourceId = null;
         $loaded = (new ThemeConfigurationPackageLoaderFactory())->create()->load($package);
+        $nodesComponent = new NodesComponent(new NodeCollection());
+        $compositionsComponent = new CompositionsComponent(new CompositionCollection());
 
-        if ($block->node !== null && $loaded->domains()->has(new DomainId('nodes'))) {
-            $nodes = $loaded->domains()->get(new DomainId('nodes'))->configuration();
-            if ($nodes instanceof NodesConfiguration) {
-                $resourceId = $nodes->nodes()->find($block->node->value)?->resource();
-            }
-        } elseif ($block->composition !== null && $loaded->domains()->has(new DomainId('compositions'))) {
-            $compositions = $loaded->domains()->get(new DomainId('compositions'))->configuration();
-            if ($compositions instanceof CompositionsConfiguration) {
-                $definition = $compositions->compositions()[$block->composition->value] ?? null;
-                $resourceId = is_array($definition) && is_string($definition['resource'] ?? null)
-                    ? $definition['resource']
-                    : null;
-            }
+        if ($loaded->domains()->has(new DomainId('nodes'))) {
+            $nodesComponent = (new NodesComponentBuilder())
+                ->build($loaded->domains()->get(new DomainId('nodes')))
+                ->component();
+        }
+        if ($loaded->domains()->has(new DomainId('compositions'))) {
+            $compositionsComponent = (new CompositionsComponentBuilder(new CompositionCollectionBuilder()))
+                ->build($loaded->domains()->get(new DomainId('compositions')))
+                ->component();
         }
 
-        if ($resourceId === null) {
-            return null;
+        if (!$nodesComponent instanceof NodesComponent || !$compositionsComponent instanceof CompositionsComponent) {
+            throw new ComponentLibraryPreviewException('The package structural domains could not be resolved.');
         }
 
+        $functionDefinitions = [];
+        foreach ($nodesComponent->nodes() as $node) {
+            $function = $node->function();
+            if ($function === null || $node->resource() === null) {
+                continue;
+            }
+
+            $functionDefinitions[$node->id()] = new FunctionDefinition(
+                enabled: $function->enabled(),
+                resource: new \Rombt\ThemeCore\ThemeIR\Domains\Functions\Resource($node->resource()),
+                order: $function->order(),
+            );
+        }
+
+        $treeBuilder = new TemplateTreeBuilder(
+            nodes: $nodesComponent->nodes(),
+            compositions: $compositionsComponent->compositions(),
+            functionDefinitions: new NodeFunctionDefinitionCollection($functionDefinitions),
+        );
+
+        if ($block->composition !== null) {
+            $composition = $compositionsComponent->compositions()->find($block->composition->value);
+            if ($composition === null) {
+                throw new ComponentLibraryPreviewException('The Block references an unknown Composition.');
+            }
+            $tree = $treeBuilder->build($composition);
+        } else {
+            $node = $nodesComponent->nodes()->find($block->node->value);
+            if ($node === null) {
+                throw new ComponentLibraryPreviewException('The Block references an unknown Node.');
+            }
+
+            $tree = new TemplateTree([
+                new TemplateNode(
+                    id: $node->id(),
+                    nodeId: $node->id(),
+                    compositionId: null,
+                    type: new TemplateNodeType($node->type()->name()),
+                    resource: $node->resource() !== null ? new TemplateResource($node->resource()) : null,
+                    function: $functionDefinitions[$node->id()] ?? null,
+                    rendering: $node->rendering(),
+                    slot: null,
+                    resourceSkipped: $node->resourceSkipped(),
+                    instancePath: [$node->id()],
+                ),
+            ]);
+        }
+
+        $architecture = RenderingArchitecture::fromPackage($package)->value;
         $configuration = $package->configuration();
         $theme = $configuration['theme'] ?? null;
         $resourcePackage = is_array($theme) ? ($theme['resource_package'] ?? null) : null;
         $resourceRoot = (new ResourcePackagePathResolver())->resolve($package->path(), $resourcePackage);
-        $architecture = RenderingArchitecture::fromPackage($package)->value;
-        $path = (new ComponentResourcePathResolver())->representation($resourceRoot, $resourceId, $architecture);
         $resolvedRoot = realpath($resourceRoot);
-        $resolvedPath = realpath($path);
-
-        if (
-            $resolvedRoot === false
-            || $resolvedPath === false
-            || !is_file($resolvedPath)
-            || !$this->isWithin($resolvedPath, $resolvedRoot)
-        ) {
-            throw new ComponentLibraryPreviewException('The Block implementation resource is missing or outside the configured resource package.');
+        if ($resolvedRoot === false || !is_dir($resolvedRoot)) {
+            throw new ComponentLibraryPreviewException('The configured theme Resource package is unavailable.');
         }
 
-        return $resolvedPath;
+        $paths = [];
+        $collect = function (TemplateNode $node) use (&$collect, &$paths, $resolvedRoot, $architecture): void {
+            if ($node->resource() !== null && !$node->resourceSkipped()) {
+                $resourceId = $node->resource()->value();
+                $candidate = (new ComponentResourcePathResolver())->representation(
+                    $resolvedRoot,
+                    $resourceId,
+                    $architecture,
+                );
+                $resolved = realpath($candidate);
+                if (
+                    $resolved === false
+                    || !is_file($resolved)
+                    || !$this->isWithin($resolved, $resolvedRoot)
+                ) {
+                    throw new ComponentLibraryPreviewException(sprintf(
+                        'Theme Resource "%s" is missing or outside the configured Resource package.',
+                        $resourceId,
+                    ));
+                }
+                $paths[$resourceId] = $resolved;
+            }
+
+            foreach ($node->children() as $child) {
+                $collect($child);
+            }
+        };
+
+        foreach ($tree->roots() as $root) {
+            $collect($root);
+        }
+
+        return [$tree, $paths, $architecture];
     }
 
     private function isWithin(string $path, string $root): bool
