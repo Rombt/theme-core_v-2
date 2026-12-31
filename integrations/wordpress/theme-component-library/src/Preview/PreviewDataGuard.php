@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeComponentLibrary\\Preview;
+namespace Rombt\ThemeComponentLibrary\Preview;
 
 final class PreviewDataGuard
 {

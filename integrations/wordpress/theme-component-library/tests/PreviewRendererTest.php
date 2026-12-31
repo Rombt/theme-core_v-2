@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Tests\\ThemeComponentLibrary;
+namespace Tests\ThemeComponentLibrary;
 
-use Rombt\\ThemeComponentLibrary\\Preview\\BlockPreviewRenderer;
-use Rombt\\ThemeComponentLibrary\\Preview\\ClassicPreviewRenderer;
-use Rombt\\ThemeCore\\ComponentLibrary\\BlockDescriptor;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryDescriptor;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewContext;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryRegistration;
-use Rombt\\ThemeCore\\ThemeConfiguration\\PackageId;
+use Rombt\ThemeComponentLibrary\Preview\BlockPreviewRenderer;
+use Rombt\ThemeComponentLibrary\Preview\ClassicPreviewRenderer;
+use Rombt\ThemeCore\ComponentLibrary\BlockDescriptor;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDescriptor;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewContext;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryRegistration;
+use Rombt\ThemeCore\ThemeConfiguration\PackageId;
 
-final class PreviewRendererTest extends \\WP_UnitTestCase
+final class PreviewRendererTest extends \WP_UnitTestCase
 {
     private string $root;
     private ComponentLibraryPreviewContext $context;

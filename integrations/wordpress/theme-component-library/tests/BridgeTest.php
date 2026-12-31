@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeComponentLibraryBridge\\Tests;
+namespace Rombt\ThemeComponentLibraryBridge\Tests;
 
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreview;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewExecutionAdapter;
-use Rombt\\ThemeCore\\Composition\\Contracts\\CompositionRuntimeInterface;
-use Rombt\\ThemeCore\\Composition\\Contracts\\ServiceComposerInterface;
-use Rombt\\ThemeComponentLibraryBridge\\Bridge;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewExecutionAdapter;
+use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
+use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
+use Rombt\ThemeComponentLibraryBridge\Bridge;
 
 final class BridgeTest extends TestCase
 {
@@ -74,14 +74,14 @@ final class BridgeTest extends TestCase
 
     public function testRejectsObjectThatIsNotCompositionRuntime(): void
     {
-        self::assertFalse((new Bridge())->registerRuntime(new \\stdClass()));
+        self::assertFalse((new Bridge())->registerRuntime(new \stdClass()));
         self::assertNull(apply_filters(Bridge::CATALOG_FILTER, null));
     }
 
     public function testRejectsInvalidCatalogService(): void
     {
         $services = $this->createStub(ServiceComposerInterface::class);
-        $services->method('get')->willReturn(new \\stdClass());
+        $services->method('get')->willReturn(new \stdClass());
         $runtime = $this->createStub(CompositionRuntimeInterface::class);
         $runtime->method('services')->willReturn($services);
 
