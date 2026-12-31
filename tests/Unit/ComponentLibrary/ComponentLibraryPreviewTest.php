@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit\\ComponentLibrary;
+namespace Tests\Unit\ComponentLibrary;
 
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewRequest;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewResourceResolver;
-use Rombt\\ThemeCore\\ComponentLibrary\\ResourceReference;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewRequest;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewResourceResolver;
+use Rombt\ThemeCore\ComponentLibrary\ResourceReference;
 
 final class ComponentLibraryPreviewTest extends TestCase
 {
@@ -40,7 +40,7 @@ final class ComponentLibraryPreviewTest extends TestCase
 
     public function testRequestRejectsFilesystemLikeIdentifiers(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         new ComponentLibraryPreviewRequest('../package', 'headers', 'header-classic');
     }
@@ -77,7 +77,7 @@ final class ComponentLibraryPreviewTest extends TestCase
         }
 
         try {
-            $this->expectException(\\RuntimeException::class);
+            $this->expectException(\RuntimeException::class);
             (new ComponentLibraryPreviewResourceResolver())->resolve(
                 $this->root,
                 $this->root . '/category/block',

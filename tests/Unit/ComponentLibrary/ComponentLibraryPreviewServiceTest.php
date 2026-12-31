@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit\\ComponentLibrary;
+namespace Tests\Unit\ComponentLibrary;
 
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryDescriptor;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewContext;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewExecutionAdapter;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewRequest;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewResourceResolver;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewService;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryRegistry;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryRegistration;
-use Rombt\\ThemeCore\\ComponentLibrary\\ResourceReference;
-use Rombt\\ThemeCore\\Composition\\Contracts\\ServiceComposerInterface;
-use Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\PackageRegistryInterface;
-use Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\ThemePackageInterface;
-use Rombt\\ThemeCore\\ThemeConfiguration\\PackageId;
-use Rombt\\ThemeCore\\ThemeConfiguration\\ThemePackageRegistration;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDescriptor;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewContext;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewExecutionAdapter;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewRequest;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewResourceResolver;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewService;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryRegistry;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryRegistration;
+use Rombt\ThemeCore\ComponentLibrary\ResourceReference;
+use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageRegistryInterface;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface;
+use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\ThemePackageRegistration;
 
 final class ComponentLibraryPreviewServiceTest extends TestCase
 {
@@ -107,7 +107,7 @@ final class ComponentLibraryPreviewServiceTest extends TestCase
 
     public function testReadResourceRejectsUndeclaredResource(): void
     {
-        $this->expectException(\\Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewException::class);
+        $this->expectException(\Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewException::class);
 
         $this->service->readResource(
             new ComponentLibraryPreviewRequest('fixture', 'headers', 'main'),
