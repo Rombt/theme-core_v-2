@@ -31,6 +31,8 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
         };
 
+        $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
+
         return $this->document($content);
     }
 
@@ -92,6 +94,87 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
         }
 
         return $path === $root || str_starts_with($path, $root . DIRECTORY_SEPARATOR);
+    }
+
+    private function rewriteMarkupUrls(
+        string $markup,
+        ComponentLibraryPreviewContext $context,
+        string $entrypoint,
+    ): string {
+        $baseDirectory = $this->isWithin($entrypoint, $context->libraryRoot)
+            ? dirname($entrypoint)
+            : $context->blockRoot;
+
+        $rewritten = preg_replace_callback(
+            '~\b(src|href|poster)\s*=\s*(["\'])(.*?)\2~i',
+            function (array $matches) use ($context, $baseDirectory): string {
+                $value = trim(html_entity_decode($matches[3], ENT_QUOTES | ENT_HTML5));
+                if (
+                    $value === ''
+                    || str_starts_with($value, '#')
+                    || str_starts_with($value, '/')
+                    || preg_match('~^(?:data:|https?:|mailto:|tel:|//)~i', $value) === 1
+                ) {
+                    return $matches[0];
+                }
+
+                $candidate = realpath($baseDirectory . DIRECTORY_SEPARATOR . rawurldecode($value));
+                if ($candidate === false || !is_file($candidate) || !$this->isWithin($candidate, $context->libraryRoot)) {
+                    return $matches[0];
+                }
+
+                $relative = ltrim(
+                    substr($candidate, strlen(rtrim($context->libraryRoot, '/\\'))),
+                    '/\\',
+                );
+                $reference = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
+                if (!$this->isDeclaredResource($reference, $context)) {
+                    return $matches[0];
+                }
+
+                return $matches[1] . '=' . $matches[2]
+                    . esc_url($this->resourceUrl($reference, $context))
+                    . $matches[2];
+            },
+            $markup,
+        );
+
+        return is_string($rewritten) ? $rewritten : $markup;
+    }
+
+    private function isDeclaredResource(string $reference, ComponentLibraryPreviewContext $context): bool
+    {
+        foreach ($context->block->resources as $declared) {
+            if ($reference === $declared->value) {
+                return true;
+            }
+            if (str_starts_with($reference, $declared->value . '/')) {
+                $declaredPath = realpath(
+                    $context->libraryRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $declared->value),
+                );
+                if ($declaredPath !== false && is_dir($declaredPath)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function resourceUrl(string $reference, ComponentLibraryPreviewContext $context): string
+    {
+        return add_query_arg(
+            [
+                'resource' => $reference,
+                '_wpnonce' => wp_create_nonce('wp_rest'),
+            ],
+            rest_url(
+                PreviewController::REST_NAMESPACE
+                . '/resource/' . rawurlencode($context->library->packageId->value())
+                . '/' . rawurlencode($context->library->descriptor->id->value)
+                . '/' . rawurlencode($context->block->id->value)
+            ),
+        );
     }
 
     private function enqueueResources(ComponentLibraryPreviewContext $context): void
