@@ -64,7 +64,7 @@ final class SelectedPackageProviderTest extends TestCase
         $selector = $this->createMock(PackageSelectorInterface::class);
         $selector->expects(self::once())
             ->method('select')
-            ->with(self::callback(static fn (PackageId $id): bool => $id->value() === 'tc2-test'))
+            ->with(self::callback(static fn (PackageId $id): bool => $id->value() === 'tc2-test-fixture'))
             ->willReturn(new SelectedPackage(new ThemePackageRegistration($package)));
 
         $configuration = new class implements ConfigurationInterface {
