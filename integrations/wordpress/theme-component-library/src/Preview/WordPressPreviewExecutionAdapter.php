@@ -13,23 +13,30 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
     public function __construct(
         private ClassicPreviewRenderer $classic = new ClassicPreviewRenderer(),
         private BlockPreviewRenderer $block = new BlockPreviewRenderer(),
+        private PreviewTemplateTreeRenderer $treeRenderer = new PreviewTemplateTreeRenderer(),
     ) {
     }
 
     public function render(ComponentLibraryPreviewContext $context): string
     {
-        $entrypoint = $this->entrypoint($context);
-        if ($entrypoint === null) {
-            throw new RuntimeException('No supported PHP or Block Markup entrypoint exists for this Block.');
-        }
-
-        $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
         $this->enqueueResources($context);
-        $content = match ($extension) {
-            'php' => $this->classic->render($entrypoint, $context),
-            'html', 'htm' => $this->block->render($entrypoint),
-            default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
-        };
+
+        if ($context->templateTree !== null) {
+            $content = $this->treeRenderer->render($context->templateTree, $context);
+            $entrypoint = $context->implementationPath ?? $context->blockRoot;
+        } else {
+            $entrypoint = $this->entrypoint($context);
+            if ($entrypoint === null) {
+                throw new RuntimeException('No supported PHP or Block Markup entrypoint exists for this Block.');
+            }
+
+            $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
+            $content = match ($extension) {
+                'php' => $this->classic->render($entrypoint, $context),
+                'html', 'htm' => $this->block->render($entrypoint),
+                default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
+            };
+        }
 
         $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
 
@@ -101,9 +108,9 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
         ComponentLibraryPreviewContext $context,
         string $entrypoint,
     ): string {
-        $baseDirectory = $this->isWithin($entrypoint, $context->libraryRoot)
-            ? dirname($entrypoint)
-            : $context->blockRoot;
+        $baseDirectory = is_dir($entrypoint)
+            ? $entrypoint
+            : ($this->isWithin($entrypoint, $context->libraryRoot) ? dirname($entrypoint) : $context->blockRoot);
 
         $rewritten = preg_replace_callback(
             '~\b(src|href|poster)\s*=\s*(["\'])(.*?)\2~i',

@@ -178,14 +178,33 @@ final readonly class PreviewTemplateTreeRenderer
     {
         ob_start();
         try {
-            match ($rendering) {
-                Rendering::Header => function_exists('get_header') ? get_header() : null,
-                Rendering::Footer => function_exists('get_footer') ? get_footer() : null,
-                Rendering::Sidebar => function_exists('get_sidebar') ? get_sidebar() : null,
-                Rendering::SearchForm => function_exists('get_search_form') ? get_search_form() : null,
-                Rendering::Comments => function_exists('comments_template') ? comments_template() : null,
-                default => null,
-            };
+            switch ($rendering) {
+                case Rendering::Header:
+                    if (function_exists('get_header')) {
+                        get_header();
+                    }
+                    break;
+                case Rendering::Footer:
+                    if (function_exists('get_footer')) {
+                        get_footer();
+                    }
+                    break;
+                case Rendering::Sidebar:
+                    if (function_exists('get_sidebar')) {
+                        get_sidebar();
+                    }
+                    break;
+                case Rendering::SearchForm:
+                    if (function_exists('get_search_form')) {
+                        get_search_form();
+                    }
+                    break;
+                case Rendering::Comments:
+                    if (function_exists('comments_template')) {
+                        comments_template();
+                    }
+                    break;
+            }
 
             return (string) ob_get_contents();
         } finally {
