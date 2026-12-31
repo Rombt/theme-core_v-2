@@ -126,4 +126,172 @@ final class ClassicTemplateNodeMaterializerTest extends TestCase
         self::assertSame('<main></main>', $result->content());
         self::assertSame([], $diagnostics->collector()->entries());
     }
+
+    public function testStructuralRootMaterializesChildrenInDeclarationOrder(): void
+    {
+        $diagnostics = new DiagnosticsService(
+            new DiagnosticCollector(),
+            new DiagnosticReportBuilder(),
+        );
+
+        $application = new Application();
+        $application->setContext(new ApplicationContext([
+            ApplicationContextKeys::CONFIGURATION => new Configuration([
+                'theme' => ['resource_package' => 'resources'],
+            ]),
+            ApplicationContextKeys::DIAGNOSTICS => $diagnostics,
+            ApplicationContextKeys::LOGGER => $this->createStub(LoggerInterface::class),
+        ]));
+
+        $materializer = new ClassicTemplateNodeMaterializer(
+            new ClassicTemplatePathResolver(),
+            $application,
+            $this->packagePath,
+        );
+
+        $result = $materializer->materializeTemplateRoot(
+            $this->templateRoot([
+                $this->child('header', Rendering::Header),
+                $this->child('footer', Rendering::Footer),
+            ]),
+            new TemplateIdentity('unit-template'),
+        );
+
+        self::assertSame(
+            "<?php get_header(); ?>\n\n<?php get_footer(); ?>\n",
+            $result->content(),
+        );
+        self::assertSame([], $diagnostics->collector()->entries());
+    }
+
+    public function testStructuralRootWithoutChildrenProducesEmptyContent(): void
+    {
+        $diagnostics = new DiagnosticsService(
+            new DiagnosticCollector(),
+            new DiagnosticReportBuilder(),
+        );
+
+        $application = new Application();
+        $application->setContext(new ApplicationContext([
+            ApplicationContextKeys::CONFIGURATION => new Configuration([
+                'theme' => ['resource_package' => 'resources'],
+            ]),
+            ApplicationContextKeys::DIAGNOSTICS => $diagnostics,
+            ApplicationContextKeys::LOGGER => $this->createStub(LoggerInterface::class),
+        ]));
+
+        $materializer = new ClassicTemplateNodeMaterializer(
+            new ClassicTemplatePathResolver(),
+            $application,
+            $this->packagePath,
+        );
+
+        $result = $materializer->materializeTemplateRoot(
+            $this->templateRoot([]),
+            new TemplateIdentity('unit-template'),
+        );
+
+        self::assertSame('', $result->content());
+        self::assertSame([], $diagnostics->collector()->entries());
+    }
+
+    public function testStructuralRootRejectsChildSlotsAndContinuesWithOtherChildren(): void
+    {
+        $diagnostics = new DiagnosticsService(
+            new DiagnosticCollector(),
+            new DiagnosticReportBuilder(),
+        );
+
+        $application = new Application();
+        $application->setContext(new ApplicationContext([
+            ApplicationContextKeys::CONFIGURATION => new Configuration([
+                'theme' => ['resource_package' => 'resources'],
+            ]),
+            ApplicationContextKeys::DIAGNOSTICS => $diagnostics,
+            ApplicationContextKeys::LOGGER => $this->createStub(LoggerInterface::class),
+        ]));
+
+        $materializer = new ClassicTemplateNodeMaterializer(
+            new ClassicTemplatePathResolver(),
+            $application,
+            $this->packagePath,
+        );
+
+        $result = $materializer->materializeTemplateRoot(
+            $this->templateRoot([
+                $this->child('slotted-header', Rendering::Header, 1),
+                $this->child('footer', Rendering::Footer),
+            ]),
+            new TemplateIdentity('unit-template'),
+        );
+
+        self::assertSame("<?php get_footer(); ?>\n", $result->content());
+        self::assertCount(1, $diagnostics->collector()->entries());
+    }
+
+    public function testResourceBasedRootStillMaterializesChildrenThroughSlots(): void
+    {
+        $diagnostics = new DiagnosticsService(
+            new DiagnosticCollector(),
+            new DiagnosticReportBuilder(),
+        );
+
+        $application = new Application();
+        $application->setContext(new ApplicationContext([
+            ApplicationContextKeys::CONFIGURATION => new Configuration([
+                'theme' => ['resource_package' => 'resources'],
+            ]),
+            ApplicationContextKeys::DIAGNOSTICS => $diagnostics,
+            ApplicationContextKeys::LOGGER => $this->createStub(LoggerInterface::class),
+        ]));
+
+        $materializer = new ClassicTemplateNodeMaterializer(
+            new ClassicTemplatePathResolver(),
+            $application,
+            $this->packagePath,
+        );
+
+        $result = $materializer->materializeTemplateRoot(
+            $this->templateRoot([
+                $this->child('header', Rendering::Header, 1),
+            ], new Resource('test')),
+            new TemplateIdentity('unit-template'),
+        );
+
+        self::assertSame('<main><?php get_header(); ?></main>', $result->content());
+        self::assertSame([], $diagnostics->collector()->entries());
+    }
+
+    /**
+     * @param list<TemplateNode> $children
+     */
+    private function templateRoot(array $children, ?Resource $resource = null): TemplateNode
+    {
+        return new TemplateNode(
+            id: 'template-root',
+            nodeId: null,
+            compositionId: 'template-root',
+            type: new TemplateNodeType('template'),
+            resource: $resource,
+            function: null,
+            rendering: Rendering::Template,
+            slot: null,
+            children: $children,
+        );
+    }
+
+    private function child(string $id, Rendering $rendering, ?int $slot = null): TemplateNode
+    {
+        return new TemplateNode(
+            id: $id,
+            nodeId: $id,
+            compositionId: null,
+            type: new TemplateNodeType('test'),
+            resource: null,
+            function: null,
+            rendering: $rendering,
+            slot: $slot,
+        );
+    }
+
 }

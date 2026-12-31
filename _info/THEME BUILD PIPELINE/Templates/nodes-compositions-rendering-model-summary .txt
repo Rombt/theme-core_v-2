@@ -1027,3 +1027,22 @@ SLOT COLLECTION AND OVERRIDE CONTRACT
 
     Эти правила относятся к конфигурационным Composition children.
     Они не заменяют runtime loops, выполняемые WordPress/PHP внутри Resource.
+
+
+STRUCTURAL ROOT DECISION
+
+A root Composition with rendering = template defines a standalone Template
+Artifact whether or not it declares a Resource. Resource presence selects the
+materialization strategy:
+
+- Resource present: Resource-based materialization; direct children are placed
+  through the Resource's @slot_N markers.
+- Resource absent: structural-root materialization; direct children are
+  materialized independently and concatenated in declaration order.
+
+Structural-root children must have slot = null. A child with a slot is
+reported as an ERROR and excluded, while sibling children continue to be
+processed. An empty structural root produces an empty Template Artifact.
+
+This exception is specific to root template Compositions and does not change
+the Resource contract for ordinary Resource-based nodes.

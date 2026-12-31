@@ -864,3 +864,27 @@ Scope clarification:
 
     Это правило относится к Classic. Block materialization
     сохраняет собственную семантику и не изменяется.
+
+
+==================================================
+STRUCTURAL TEMPLATE ROOTS
+==================================================
+
+A root Composition with rendering = template always defines a standalone
+Template Artifact. Its Resource is optional.
+
+- When Resource is present, the root is materialized using the Resource-based
+  strategy. Child nodes are inserted into the declared @slot_N placeholders.
+- When Resource is absent, the root is a structural Template root. Its child
+  nodes are materialized independently and their output is concatenated in
+  declaration order, separated by a blank line.
+- A structural root with no children produces an empty Template Artifact.
+- Children of a structural root must not declare slot values. A non-null slot
+  is an ERROR and that child is excluded; other children continue to materialize.
+- This exception applies only to a root Composition with rendering = template.
+  Resource requirements for ordinary Resource-based nodes and other root
+  renderings are unchanged.
+
+The Template Artifact boundary is determined by rendering = template, not by
+whether the root has a Resource. Resource determines only how its content is
+provided.

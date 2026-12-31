@@ -110,3 +110,22 @@ return [
 A missing declaration, an empty list, or multiple architectures is rejected
 before configuration domains are loaded. An unknown value is reported as an
 unsupported architecture.
+
+
+## 4. Structural Template Roots
+
+A Composition declared with `rendering => 'template'` defines a standalone
+Template Artifact. Its `resource` field is optional:
+
+- With `resource`, the Template uses the Resource-based strategy and inserts
+  children through the Resource's `@slot_N` placeholders.
+- Without `resource`, the Template is a structural root. Its direct children
+  are materialized independently and concatenated in declaration order,
+  separated by a blank line.
+- A structural root with no children produces an empty Template Artifact.
+- Direct children of a structural root must omit `slot`. A non-null slot is
+  diagnosed as an error and that child is excluded; sibling children continue.
+
+This Resource-less behavior is limited to root Template Compositions. It does
+not make Resource optional for ordinary Resource-based Nodes or Compositions,
+and it does not change slot handling inside Resource-based parents.

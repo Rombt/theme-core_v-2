@@ -1527,3 +1527,29 @@ Artifact Generator обрабатывает каждое определение 
 Повторное использование одного определения не является конфликтом.
 
 Block rendering этим изменением не затрагивается.
+
+
+==================================================
+RESOURCE-LESS STRUCTURAL ROOT MATERIALIZATION
+==================================================
+
+A root Template Composition (rendering = template) may omit Resource.
+Such a root is a structural container, not a Resource-based parent.
+
+Materialization rules:
+
+1. Materialize each direct child independently using the child's Rendering.
+2. Preserve the declared child order.
+3. Concatenate non-empty child output with a blank line between outputs.
+4. An empty child list produces empty content.
+5. A direct child with a non-null slot is invalid: report ERROR and exclude
+   that child. Do not reinterpret its slot or place it elsewhere.
+6. Continue materializing other children after a child-level error.
+
+When Resource is present, the existing Resource-based algorithm remains in
+force: child slot values are resolved against @slot_N markers in the root
+Resource. Missing or repeated markers retain their existing diagnostics.
+
+The Resource-less exception is limited to the root Composition whose
+Rendering is template. It does not relax Resource requirements for ordinary
+Resource-based descendants or for other root Rendering values.

@@ -28,7 +28,7 @@ final readonly class ClassicTemplateTreeMaterializer implements TemplateTreeMate
         $contents = [];
 
         foreach ($template->tree()->roots() as $root) {
-            $result = $this->nodeMaterializer->materializeTemplatePart(
+            $result = $this->nodeMaterializer->materializeTemplateRoot(
                 $root,
                 $template->identity(),
             );

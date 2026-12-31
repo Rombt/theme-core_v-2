@@ -67,7 +67,7 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         );
     }
 
-    public function materializeTemplatePart(
+    public function materializeTemplateRoot(
         TemplateNode $node,
         TemplateIdentity $templateIdentity,
     ): TemplateMaterializationResult {
@@ -78,10 +78,17 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         $resource = $node->resource();
 
         if ($resource === null) {
+            if ($node->rendering()?->value === 'template') {
+                return $this->materializeStructuralRoot(
+                    $node,
+                    $templateIdentity,
+                );
+            }
+
             return $this->materializationError(
                 $node,
                 $templateIdentity,
-                'Template-part artifact requires a Resource.',
+                'Template root artifact requires a Resource unless it is a structural template root.',
             );
         }
 
@@ -115,6 +122,45 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         );
 
         return new TemplateMaterializationResult($content);
+    }
+
+    /**
+     * Materializes a Resource-less root Template by concatenating its children.
+     *
+     * Structural roots do not own a Resource, so their children cannot be
+     * assigned to slots. Each child is materialized independently in
+     * declaration order.
+     */
+    private function materializeStructuralRoot(
+        TemplateNode $node,
+        TemplateIdentity $templateIdentity,
+    ): TemplateMaterializationResult {
+        $contents = [];
+
+        foreach ($node->children() as $child) {
+            if ($child->slot() !== null) {
+                $this->materializationError(
+                    $child,
+                    $templateIdentity,
+                    'Structural template root children must not declare a slot.',
+                );
+
+                continue;
+            }
+
+            $content = $this->materialize(
+                $child,
+                $templateIdentity,
+            )->content();
+
+            if ($content !== '') {
+                $contents[] = $content;
+            }
+        }
+
+        return new TemplateMaterializationResult(
+            implode("\n\n", $contents),
+        );
     }
 
     /**
