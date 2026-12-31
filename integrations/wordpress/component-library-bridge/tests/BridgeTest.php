@@ -20,12 +20,12 @@ final class BridgeTest extends TestCase
 
     public function testPublishesCatalogFromInitializedRuntime(): void
     {
-        $catalog = $this->createMock(ComponentLibraryCatalog::class);
+        $catalog = $this->createStub(ComponentLibraryCatalog::class);
         $services = $this->createMock(ServiceComposerInterface::class);
         $services->expects(self::once())->method('get')
             ->with(ComponentLibraryCatalog::class)->willReturn($catalog);
 
-        $runtime = $this->createMock(CompositionRuntimeInterface::class);
+        $runtime = $this->createStub(CompositionRuntimeInterface::class);
         $runtime->method('services')->willReturn($services);
 
         self::assertTrue((new Bridge())->registerRuntime($runtime));
@@ -34,8 +34,8 @@ final class BridgeTest extends TestCase
 
     public function testPreservesCatalogAlreadyProvidedByFilterChain(): void
     {
-        $existingCatalog = $this->createMock(ComponentLibraryCatalog::class);
-        $catalogFromRuntime = $this->createMock(ComponentLibraryCatalog::class);
+        $existingCatalog = $this->createStub(ComponentLibraryCatalog::class);
+        $catalogFromRuntime = $this->createStub(ComponentLibraryCatalog::class);
 
         add_filter(
             Bridge::CATALOG_FILTER,
@@ -44,9 +44,9 @@ final class BridgeTest extends TestCase
             1,
         );
 
-        $services = $this->createMock(ServiceComposerInterface::class);
+        $services = $this->createStub(ServiceComposerInterface::class);
         $services->method('get')->willReturn($catalogFromRuntime);
-        $runtime = $this->createMock(CompositionRuntimeInterface::class);
+        $runtime = $this->createStub(CompositionRuntimeInterface::class);
         $runtime->method('services')->willReturn($services);
 
         self::assertTrue((new Bridge())->registerRuntime($runtime));
@@ -61,9 +61,9 @@ final class BridgeTest extends TestCase
 
     public function testRejectsInvalidCatalogService(): void
     {
-        $services = $this->createMock(ServiceComposerInterface::class);
+        $services = $this->createStub(ServiceComposerInterface::class);
         $services->method('get')->willReturn(new \stdClass());
-        $runtime = $this->createMock(CompositionRuntimeInterface::class);
+        $runtime = $this->createStub(CompositionRuntimeInterface::class);
         $runtime->method('services')->willReturn($services);
 
         self::assertFalse((new Bridge())->registerRuntime($runtime));
@@ -72,10 +72,10 @@ final class BridgeTest extends TestCase
 
     public function testRuntimeReadyActionConnectsHostRuntime(): void
     {
-        $catalog = $this->createMock(ComponentLibraryCatalog::class);
-        $services = $this->createMock(ServiceComposerInterface::class);
+        $catalog = $this->createStub(ComponentLibraryCatalog::class);
+        $services = $this->createStub(ServiceComposerInterface::class);
         $services->method('get')->willReturn($catalog);
-        $runtime = $this->createMock(CompositionRuntimeInterface::class);
+        $runtime = $this->createStub(CompositionRuntimeInterface::class);
         $runtime->method('services')->willReturn($services);
 
         do_action(Bridge::RUNTIME_READY_ACTION, $runtime);
