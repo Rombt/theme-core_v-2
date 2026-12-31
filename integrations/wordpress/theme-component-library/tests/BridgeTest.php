@@ -18,6 +18,12 @@ final class BridgeTest extends TestCase
         remove_all_filters(Bridge::CATALOG_FILTER);
     }
 
+    protected function tearDown(): void
+    {
+        remove_all_filters(Bridge::CATALOG_FILTER);
+        parent::tearDown();
+    }
+
     public function testPublishesCatalogFromInitializedRuntime(): void
     {
         $catalog = $this->createStub(ComponentLibraryCatalog::class);
