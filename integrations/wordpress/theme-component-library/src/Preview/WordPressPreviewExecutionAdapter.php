@@ -102,36 +102,73 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
         foreach ($context->block->resources as $index => $reference) {
             $path = $context->resourcePaths[$index] ?? null;
-            if (!is_string($path) || !is_file($path)) {
+            if (!is_string($path)) {
                 continue;
             }
 
-            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-            if (!in_array($extension, ['css', 'js'], true)) {
+            if (is_file($path)) {
+                $this->enqueueResourceFile($context, $reference->value, $path, (string) $index);
                 continue;
             }
 
-            $url = add_query_arg(
-                [
-                    'resource' => $reference->value,
-                    '_wpnonce' => wp_create_nonce('wp_rest'),
-                ],
-                rest_url(
-                    PreviewController::REST_NAMESPACE
-                    . '/resource/' . rawurlencode($context->library->packageId->value())
-                    . '/' . rawurlencode($context->library->descriptor->id->value)
-                    . '/' . rawurlencode($context->block->id->value)
-                ),
+            if (!is_dir($path)) {
+                continue;
+            }
+
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
             );
-            $handle = 'tcl-preview-' . substr(hash('sha256', $context->library->identity() . '/' . $context->block->id->value . '/' . $index), 0, 16);
+            foreach ($iterator as $file) {
+                if (!$file instanceof \SplFileInfo || $file->isLink() || !$file->isFile()) {
+                    continue;
+                }
 
-            if ($extension === 'css') {
-                wp_register_style($handle, $url, [], null);
-                wp_enqueue_style($handle);
-            } else {
-                wp_register_script($handle, $url, [], null, true);
-                wp_enqueue_script($handle);
+                $resolved = realpath($file->getPathname());
+                if ($resolved === false || !$this->isWithin($resolved, $context->libraryRoot)) {
+                    continue;
+                }
+
+                $relative = ltrim(
+                    substr($resolved, strlen(rtrim($context->libraryRoot, '/\\'))),
+                    '/\\',
+                );
+                $resourceReference = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
+                $this->enqueueResourceFile($context, $resourceReference, $resolved, $index . '-' . md5($resourceReference));
             }
+        }
+    }
+
+    private function enqueueResourceFile(
+        ComponentLibraryPreviewContext $context,
+        string $resourceReference,
+        string $path,
+        string $index,
+    ): void {
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if (!in_array($extension, ['css', 'js'], true)) {
+            return;
+        }
+
+        $url = add_query_arg(
+            [
+                'resource' => $resourceReference,
+                '_wpnonce' => wp_create_nonce('wp_rest'),
+            ],
+            rest_url(
+                PreviewController::REST_NAMESPACE
+                . '/resource/' . rawurlencode($context->library->packageId->value())
+                . '/' . rawurlencode($context->library->descriptor->id->value)
+                . '/' . rawurlencode($context->block->id->value)
+            ),
+        );
+        $handle = 'tcl-preview-' . substr(hash('sha256', $context->library->identity() . '/' . $context->block->id->value . '/' . $index), 0, 16);
+
+        if ($extension === 'css') {
+            wp_register_style($handle, $url, [], null);
+            wp_enqueue_style($handle);
+        } else {
+            wp_register_script($handle, $url, [], null, true);
+            wp_enqueue_script($handle);
         }
     }
 
