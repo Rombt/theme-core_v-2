@@ -133,7 +133,9 @@ final readonly class PreviewController
             );
             $componentResourceId = (string) $request->get_param('component_resource');
             $resourceReference = (string) $request->get_param('resource');
-            $resource = $preview->readThemeResource($previewRequest, $componentResourceId, $resourceReference);
+            $resource = (new PreviewReadOnlyGuard())->run(
+                static fn () => $preview->readThemeResource($previewRequest, $componentResourceId, $resourceReference),
+            );
             $resourceContent = $resource->content;
             if (str_starts_with(strtolower($resource->mimeType), 'text/css')) {
                 $resourceContent = $this->rewriteCssUrls(
