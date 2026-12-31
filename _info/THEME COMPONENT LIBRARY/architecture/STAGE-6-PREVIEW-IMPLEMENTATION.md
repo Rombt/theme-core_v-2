@@ -30,11 +30,12 @@
 В `integrations/wordpress/theme-component-library/src/` добавлены:
 
 - `Api/CorePreviewProvider` — получает публичный Preview Service через Bridge filter.
-- `Preview/WordPressPreviewExecutionAdapter` — выбирает разрешённую точку исполнения и оборачивает результат в HTML document.
+- `Preview/WordPressPreviewExecutionAdapter` — выбирает разрешённую точку исполнения, регистрирует объявленные CSS/JS через WordPress enqueue и оборачивает результат в HTML document.
 - `Preview/ClassicPreviewRenderer` — исполняет PHP Resource в WordPress Runtime с output buffering.
 - `Preview/BlockPreviewRenderer` — обрабатывает Block Markup штатным `do_blocks()`.
-- `Preview/PreviewController` — регистрирует REST endpoint, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
+- `Preview/PreviewController` — регистрирует HTML Preview и raw resource REST endpoints, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
 - `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
+- `ComponentLibraryPreview::readResource()` — отдаёт только объявленные и проверенные файлы Component Library; CSS/JS загружаются внутри iframe через этот endpoint.
 
 Bridge публикует Preview Service и регистрирует WordPress execution adapter в существующем Runtime. Runtime Host запускается как для Admin Catalog request, так и для отдельного REST Preview request.
 
@@ -76,7 +77,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 Пока не завершено:
 
 - полноценное построение самостоятельного Block Preview через Theme IR с сохранением Slots, дочерних Nodes и вложенных Compositions;
-- контролируемая доставка CSS, JavaScript, изображений, SVG и шрифтов; enqueue через WordPress и URL generation;
+- контролируемая доставка вложенных изображений, SVG и шрифтов, а также переписывание относительных URL внутри CSS;
 - окончательная проверка CSP/sandbox и origin/source handshake для `postMessage()`;
 - проверка, что production-состояние не изменяется всеми поддерживаемыми Block implementations;
 - полные unit, integration, security и E2E тесты;
@@ -105,7 +106,7 @@ WordPress Plugin suite:
 
 ```powershell
 $env:WP_TESTS_DIR = 'F:\web\wordpress-develop\tests\phpunit'
-vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml
+vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml.dist
 ```
 
 Если PHPUnit конфигурация плагина в текущем checkout называется иначе, следует использовать фактический путь из дерева репозитория.
