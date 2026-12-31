@@ -122,7 +122,7 @@ final readonly class PreviewTemplateTreeRenderer
             }
             $content = preg_replace_callback(
                 '/@slot_' . preg_quote((string) $slot, '/') . '(?!\\d)/',
-                static fn (): string => $childContent,
+                static fn (array $matches): string => $childContent,
                 $content,
                 1,
             ) ?? $content;
@@ -185,7 +185,7 @@ final readonly class PreviewTemplateTreeRenderer
             $slug = $node->destination() ?? $node->resource()?->value();
             $markup = match ($rendering) {
                 Rendering::Header, Rendering::Footer, Rendering::Sidebar, Rendering::TemplatePart =>
-                    $slug !== null ? '<!-- wp:template-part {"slug":"' . esc_attr($this->normalizeTemplateSlug($slug)) . '"} /-->' : '',
+                    $slug !== null ? '<!-- wp:template-part {"slug":' . wp_json_encode($this->normalizeTemplateSlug($slug)) . '} /-->' : '',
                 Rendering::SearchForm => '<!-- wp:search /-->',
                 Rendering::Comments => '<!-- wp:comments /-->',
                 default => '',
