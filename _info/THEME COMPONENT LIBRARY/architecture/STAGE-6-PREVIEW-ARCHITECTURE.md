@@ -1,3 +1,5 @@
+> **Статус документа:** историческая запись архитектурного исследования. Его предварительные предложения о Content Context, WordPress Site Data adapter и обязательной диагностике недостатка данных заменены согласованными решениями в [Stage 6 — Preview MVP: согласованная архитектура](STAGE-6-PREVIEW-MVP-DECISIONS.md). При реализации нормативным источником является новый документ; результаты исследования существующих механизмов Core в этом файле сохраняют справочную ценность.
+
 # Stage 6 — Preview architecture and public API investigation
 
 **Status:** architecture investigation completed; implementation not started.  
