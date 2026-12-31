@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Rombt\\ThemeComponentLibrary\\Preview;
+
+use Rombt\\ThemeComponentLibrary\\Admin\\AdminMenu;
+use Rombt\\ThemeComponentLibrary\\Api\\CorePreviewProvider;
+use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewException;
+use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewRequest;
+use WP_REST_Request;
+use WP_REST_Response;
+
+final readonly class PreviewController
+{
+    public const REST_NAMESPACE = 'theme-component-library/v1';
+    public const REST_ROUTE = '/preview/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)';
+
+    public function __construct(private CorePreviewProvider $provider)
+    {
+    }
+
+    public function register(): void
+    {
+        add_action('rest_api_init', function (): void {
+            register_rest_route(self::REST_NAMESPACE, self::REST_ROUTE, [
+                'methods' => 'GET',
+                'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
+                'callback' => [$this, 'render'],
+            ]);
+        });
+    }
+
+    public function render(WP_REST_Request $request): WP_REST_Response
+    {
+        $preview = $this->provider->preview();
+        if ($preview === null) {
+            return $this->htmlResponse($this->errorDocument(
+                __('Preview is not available because the Core Preview API is not registered.', 'theme-component-library'),
+            ), 503);
+        }
+
+        try {
+            $result = $preview->render(new ComponentLibraryPreviewRequest(
+                (string) $request->get_param('package_id'),
+                (string) $request->get_param('library_id'),
+                (string) $request->get_param('block_id'),
+            ));
+
+            return $this->htmlResponse($result->html);
+        } catch (ComponentLibraryPreviewException $exception) {
+            error_log('Theme Component Library Preview request failed: ' . $exception->getMessage());
+            return $this->htmlResponse($this->errorDocument(
+                __('This Block could not be previewed. Check the PHP error log for details.', 'theme-component-library'),
+            ), 500);
+        } catch (\\Throwable $exception) {
+            error_log('Theme Component Library Preview failed: ' . $exception->getMessage());
+            return $this->htmlResponse($this->errorDocument(
+                __('This Block could not be previewed.', 'theme-component-library'),
+            ), 500);
+        }
+    }
+
+    public function serveHtml(bool $served, mixed $result, mixed $request, mixed $server): bool
+    {
+        if (!$result instanceof WP_REST_Response) {
+            return $served;
+        }
+
+        $contentType = $result->get_headers()['content-type'] ?? '';
+        if (!is_string($contentType) || !str_starts_with(strtolower($contentType), 'text/html')) {
+            return $served;
+        }
+
+        status_header($result->get_status());
+        foreach ($result->get_headers() as $name => $value) {
+            header($name . ': ' . $value);
+        }
+        echo (string) $result->get_data();
+
+        return true;
+    }
+
+    private function htmlResponse(string $html, int $status = 200): WP_REST_Response
+    {
+        add_filter('rest_pre_serve_request', [$this, 'serveHtml'], 10, 4);
+
+        return new WP_REST_Response($html, $status, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; frame-ancestors 'self'",
+        ]);
+    }
+
+    private function errorDocument(string $message): string
+    {
+        return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+            . '<body style="font:14px/1.5 sans-serif;padding:24px;color:#50575e">'
+            . '<p>' . esc_html($message) . '</p></body></html>';
+    }
+}

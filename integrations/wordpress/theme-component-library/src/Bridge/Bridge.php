@@ -17,7 +17,7 @@ use Throwable;
 final class Bridge
 {
     public const RUNTIME_READY_ACTION = 'theme_core/composition_runtime_ready';
-    public const CATALOG_FILTER = 'theme_core/component_library_catalog';
+    public const CATALOG_FILTER = 'theme_core/component_library_catalog';\n    public const PREVIEW_FILTER = CorePreviewProvider::PREVIEW_FILTER;
 
     public function registerRuntime(mixed $runtime): bool
     {
@@ -39,6 +39,32 @@ final class Bridge
         if (!$catalog instanceof ComponentLibraryCatalog) {
             return false;
         }
+
+        try {
+            $preview = $runtime->services()->get(ComponentLibraryPreview::class);
+        } catch (Throwable) {
+            return false;
+        }
+
+        if (!$preview instanceof ComponentLibraryPreview) {
+            return false;
+        }
+
+        $runtime->services()->registerInstance(
+            ComponentLibraryPreviewExecutionAdapter::class,
+            new WordPressPreviewExecutionAdapter(),
+        );
+
+        add_filter(
+            self::PREVIEW_FILTER,
+            static function (mixed $currentPreview) use ($preview): mixed {
+                return $currentPreview instanceof ComponentLibraryPreview
+                    ? $currentPreview
+                    : $preview;
+            },
+            10,
+            1,
+        );
 
         add_filter(
             self::CATALOG_FILTER,

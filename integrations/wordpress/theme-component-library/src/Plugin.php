@@ -39,7 +39,7 @@ final class Plugin
 
         $provider = new CoreCatalogProvider();
         $page = new CatalogPage($provider, new CatalogPresenter());
-        (new AdminMenu($page))->register();
+        (new AdminMenu($page))->register();\n        (new PreviewController(new \\Rombt\\ThemeComponentLibrary\\Api\\CorePreviewProvider()))->register();
 
         add_action('admin_init', static function (): void {
             if (!current_user_can('read')) {

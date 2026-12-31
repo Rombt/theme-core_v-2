@@ -187,6 +187,20 @@ final readonly class CatalogPage
             $this->status($block['status']);
             echo '</p>';
 
+            $previewUrl = add_query_arg(
+                ['_wpnonce' => wp_create_nonce('wp_rest')],
+                rest_url(
+                    \\Rombt\\ThemeComponentLibrary\\Preview\\PreviewController::REST_NAMESPACE
+                    . '/preview/' . rawurlencode($selected['package_id'])
+                    . '/' . rawurlencode($selected['id'])
+                    . '/' . rawurlencode($block['id'])
+                ),
+            );
+            echo '<iframe class="tcl-block-preview" loading="lazy" title="'
+                . esc_attr(sprintf(__('Preview: %s', 'theme-component-library'), $block['name']))
+                . '" src="' . esc_url($previewUrl)
+                . '" sandbox="allow-scripts allow-same-origin" style="display:block;width:100%;min-height:180px;max-height:900px;border:1px solid #c3c4c7;background:#fff;margin:12px 0;overflow:auto"></iframe>';
+
             if ($block['variants'] !== []) {
                 echo '<h5>' . esc_html__('Variants', 'theme-component-library') . '</h5><ul>';
                 foreach ($block['variants'] as $variant) {
@@ -206,6 +220,7 @@ final readonly class CatalogPage
         }
 
         echo '</main></div></div>';
+        echo '<script>(function(){window.addEventListener("message",function(event){if(event.origin!==window.location.origin||!event.data||event.data.type!=="tcl-preview-height"||!Number.isFinite(event.data.height)){return;}document.querySelectorAll(".tcl-block-preview").forEach(function(frame){if(frame.contentWindow===event.source){frame.style.height=Math.max(180,Math.min(900,Math.ceil(event.data.height)))+"px";}});});})();</script>';
     }
 
     private function queryString(string $key): string
