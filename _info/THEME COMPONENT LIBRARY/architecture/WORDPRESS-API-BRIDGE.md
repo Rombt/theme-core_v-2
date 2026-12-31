@@ -53,7 +53,7 @@ Runtime Host расположен в `integrations/wordpress/component-library-r
 4. регистрирует `ComponentLibraryCatalog` через `ComponentLibraryCatalogRuntimeRegistrar`;
 5. dispatch-ит `theme_core/composition_runtime_ready` с тем же runtime.
 
-Host запускается только для аутентифицированных WordPress Admin requests с capability `read`. Для определения Core root требуется константа `THEME_CORE_ROOT` в `wp-config.php`. Bridge остаётся отдельным publisher и не запускает Core bootstrap.
+Host запускается только на странице Component Library для аутентифицированных WordPress Admin users с capability `read`. Для определения Core root требуется константа `THEME_CORE_ROOT` в `wp-config.php`. Bridge остаётся отдельным publisher и не запускает Core bootstrap.
 
 Код host integration реализован. Live-проверка установки и работы трёх плагинов в WordPress-среде Lusoria ещё не выполнена.
 

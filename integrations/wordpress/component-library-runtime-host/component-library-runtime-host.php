@@ -28,6 +28,13 @@ add_action('plugins_loaded', static function (): void {
         return;
     }
 
+    $page = isset($_GET['page']) && is_string($_GET['page'])
+        ? sanitize_key(wp_unslash($_GET['page']))
+        : '';
+    if ($page !== 'theme-component-library') {
+        return;
+    }
+
     if (!defined('THEME_CORE_ROOT') || !is_string(THEME_CORE_ROOT) || trim(THEME_CORE_ROOT) === '') {
         add_action('admin_notices', static function (): void {
             echo '<div class="notice notice-error"><p>';

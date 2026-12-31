@@ -22,9 +22,9 @@ Install this directory as a separate WordPress plugin and activate it together w
 - Theme Core Component Library Bridge;
 - Theme Component Library.
 
-The host plugin initializes the runtime only for authenticated admin requests from
-users with the read capability. It does not initialize Theme Core on frontend
-requests. It does not execute the build pipeline and does not include
+The host plugin initializes the runtime only on the Component Library admin page
+for authenticated users with the read capability. It does not initialize Theme Core
+on other admin pages or frontend requests. It does not execute the build pipeline and does not include
 core/Bootstrap/application.php.
 
 After the runtime and Component Library Catalog are initialized, the host dispatches

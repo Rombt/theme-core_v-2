@@ -60,7 +60,7 @@ integrations/wordpress/component-library-runtime-host/
     └── RuntimePublisherTest.php
 ```
 
-Runtime host работает только в аутентифицированных WordPress Admin requests для пользователей с capability `read`. Корень Theme Core задаётся константой `THEME_CORE_ROOT` в `wp-config.php`. Frontend requests не запускают Core runtime.
+Runtime host работает только на странице Component Library в WordPress Admin для аутентифицированных пользователей с capability `read`. Корень Theme Core задаётся константой `THEME_CORE_ROOT` в `wp-config.php`. Остальные Admin и frontend requests не запускают Core runtime.
 
 ## 2. Публичный Core API
 
