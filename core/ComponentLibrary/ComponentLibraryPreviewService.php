@@ -143,7 +143,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
     {
         $path = rtrim($path, '/\\');
         $root = rtrim($root, '/\\');
-        if (DIRECTORY_SEPARATOR === '\') {
+        if (DIRECTORY_SEPARATOR === '\\') {
             $path = strtolower($path);
             $root = strtolower($root);
         }
