@@ -29,6 +29,7 @@ final class PreviewControllerTest extends WP_UnitTestCase
         $routes = rest_get_server()->get_routes();
         self::assertArrayHasKey('/theme-component-library/v1/preview/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)', $routes);
         self::assertArrayHasKey('/theme-component-library/v1/resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)', $routes);
+        self::assertArrayHasKey('/theme-component-library/v1/theme-resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)', $routes);
     }
 
     public function testResourceEndpointReturnsRawResourceWithMimeType(): void
@@ -42,6 +43,14 @@ final class PreviewControllerTest extends WP_UnitTestCase
             public function readResource(
                 ComponentLibraryPreviewRequest $request,
                 string $resourceReference,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult('body{}', 'text/css; charset=UTF-8');
+            }
+
+            public function readThemeResource(
+                ComponentLibraryPreviewRequest $request,
+                string $componentResourceId,
+                string $resourcePath,
             ): ComponentLibraryPreviewResourceResult {
                 return new ComponentLibraryPreviewResourceResult('body{}', 'text/css; charset=UTF-8');
             }
