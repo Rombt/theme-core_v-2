@@ -8,6 +8,7 @@ declare(strict_types=1);
  * When the plugin is installed outside the Theme Core v2 repository,
  * replace this value with the absolute path to the Theme Core v2 root.
  */
+
 return [
-    'theme_core_root' => dirname(__DIR__, 3),
+    'theme_core_root' => 'F:/web/theme-core_v2',    // рабочий комп
 ];
