@@ -23,7 +23,7 @@ use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionCollectionBu
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTree;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTreeBuilder;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNode;
-use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNodeType;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateNodeType;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\NodeFunctionDefinitionCollection;
 use Rombt\ThemeCore\ThemeIR\FunctionDefinition;

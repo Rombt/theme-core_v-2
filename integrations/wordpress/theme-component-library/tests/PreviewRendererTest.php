@@ -6,6 +6,12 @@ namespace Tests\ThemeComponentLibrary;
 
 use Rombt\ThemeComponentLibrary\Preview\BlockPreviewRenderer;
 use Rombt\ThemeComponentLibrary\Preview\ClassicPreviewRenderer;
+use Rombt\ThemeComponentLibrary\Preview\PreviewTemplateTreeRenderer;
+use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNode;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTree;
+use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateNodeType;
 use Rombt\ThemeCore\ComponentLibrary\BlockDescriptor;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDescriptor;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewContext;
