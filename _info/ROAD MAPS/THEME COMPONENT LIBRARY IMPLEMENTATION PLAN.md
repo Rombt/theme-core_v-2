@@ -378,7 +378,7 @@ Temforge получает список библиотек явно из `profile
 
 ### Этап 6. Preview компонентов
 
-**Статус на 2026-12-31: архитектура MVP СОГЛАСОВАНА; техническое проектирование и реализация не начаты.** Нормативные решения зафиксированы в [Stage 6 — Preview MVP: согласованная архитектура](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-6-PREVIEW-MVP-DECISIONS.md). Предварительное исследование существующих механизмов Core сохранено в [Stage 6 — Preview Architecture Investigation](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-6-PREVIEW-ARCHITECTURE.md); противоречащие ему ранние предложения считаются superseded.
+**Статус на 2026-12-31: архитектура MVP СОГЛАСОВАНА; реализация начата и продолжается.** Нормативные решения зафиксированы в [Stage 6 — Preview MVP: согласованная архитектура](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-6-PREVIEW-MVP-DECISIONS.md). Предварительное исследование существующих механизмов Core сохранено в [Stage 6 — Preview Architecture Investigation](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-6-PREVIEW-ARCHITECTURE.md); противоречащие ему ранние предложения считаются superseded.
 
 **Цель:** реализовать Preview реальных Block implementations в настоящем WordPress Runtime без использования Artifact Generation и без изменения production-состояния сайта.
 
@@ -391,7 +391,7 @@ Temforge получает список библиотек явно из `profile
 - Preview повторно использует существующие механизмы разрешения структурных зависимостей и построения Theme IR там, где применима их семантика, но не использует Artifact Generation. Preview выбранного Block включает его внутренние зависимости и дочерние Nodes, но не внешнюю родительскую Composition и соседние Blocks.
 - Block может использовать ресурсы внутри своей Component Library. Обязательны containment и symlink checks; доступ к произвольным файлам пакета или файловой системы запрещён.
 - CSS/JS подключаются штатными WordPress enqueue-механизмами; изображения, шрифты и другие ресурсы предоставляются по контролируемым URL. Загружаются глобальные ресурсы темы и ресурсы выбранного Block, но не вся тема.
-- Отдельный Content Context из Plugin в Core не вводится. Block самостоятельно использует штатные механизмы WordPress и темы, включая обычные проверки и fallback-значения. Специальная диагностика отсутствующих данных отложена; технические ошибки рендеринга обрабатываются.
+- Отдельный Demo Data, DemoContentLoader и искусственный Content Context не используются. Preview работает только с реальными Site Data WordPress. Если обязательных данных недостаточно, Block явно сообщает об этом через PreviewDataGuard; искусственный контент и fallback-подмены не допускаются.
 - Plugin предоставляет один read-only WordPress REST endpoint с HTML-ответом. Каждый Block загружается отдельным запросом в собственном same-origin iframe. Endpoint доступен авторизованным пользователям с соответствующими правами.
 - iframe изолирует DOM/CSS визуально, но не является полной security-границей. Код библиотек считается доверенным. Применяются CSP, sandbox-ограничения, контроль ресурсов и проверка origin/source для `postMessage()`. Отдельный origin не входит в MVP.
 - Ошибки Preview обрабатываются независимо: сбой одного Block не останавливает остальные; соответствующий iframe показывает безопасное сообщение, Plugin сохраняет технические сведения.
@@ -399,19 +399,25 @@ Temforge получает список библиотек явно из `profile
 - Используется Lazy Loading (`loading="lazy"`). Preview обновляется при перезагрузке страницы каталога.
 - Preview доступен для всех статусов: `Experimental`, `In progress`, `Ready`, `Deprecated`.
 
-**Не входит в MVP:** Variant switching/comparison, Demo Data и DemoContentLoader, отдельный Content Context, специальная диагностика нехватки данных, Demo Scenarios, автоматическая синхронизация Preview, отдельный origin и полноценная security-изоляция исполнения.
+**Не входит в MVP:** Variant switching/comparison, Demo Data и DemoContentLoader, Demo Scenarios, автоматическая синхронизация Preview, отдельный origin и полноценная security-изоляция исполнения. Явное сообщение об отсутствии обязательных Site Data входит в MVP.
 
-**Техническое проектирование перед реализацией:**
+**Реализация — текущий статус:**
 
-- определить публичные Core Preview API contracts, DTO и регистрацию сервиса;
-- определить точный flow разрешения самостоятельного Block и переиспользования Theme IR;
-- спроектировать контракт Core ↔ Preview Execution Adapter;
-- определить детали Classic PHP execution и Block `do_blocks()` flow;
-- спроектировать library resource resolver, URL generation и контролируемую доставку ресурсов;
-- определить изоляцию enqueue CSS/JS внутри каждого iframe-запроса;
-- определить REST route, capability checks, request integrity и HTML response lifecycle;
-- зафиксировать CSP/sandbox, проверку `postMessage()` и числовые пределы высоты iframe;
-- определить безопасное отображение технических ошибок и тестовую матрицу.
+- [x] Добавлены отдельный Core Preview API, request/result/context DTO и Runtime registration.
+- [x] Регистрация Component Library сохраняет проверенный library root.
+- [x] Добавлен Core resolver ресурсов с containment и symlink checks.
+- [x] Добавлено разрешение Node/Composition Resource из конфигурационного пакета.
+- [x] Добавлен WordPress Preview Execution Adapter с отдельными Classic и Block Renderers.
+- [x] Добавлен read-only REST HTML endpoint с capability check.
+- [x] Добавлены отдельные lazy iframe и базовая автоматическая высота.
+- [x] Добавлен явный PreviewDataGuard для обязательных Site Data; искусственные данные не генерируются.
+- [ ] Завершить разрешение структурных зависимостей и Theme IR для Composition/Node, включая Slots и дочерние Nodes.
+- [ ] Реализовать контролируемую выдачу CSS, JavaScript, изображений, SVG и шрифтов и их enqueue в iframe.
+- [ ] Завершить security hardening CSP/sandbox и проверку postMessage.
+- [ ] Добавить полный набор Core/Plugin/security/E2E тестов и пройти локальную проверку.
+- [ ] Подтвердить работу на реальном WordPress Runtime и реальном конфигурационном пакете.
+
+Реализация и документация обновляются совместно. Локальные PHP/WordPress тесты запускает пользователь; результаты будут использоваться для исправлений и завершения этапа.
 
 **Тестирование при реализации:**
 
@@ -532,7 +538,7 @@ Temforge получает список библиотек явно из `profile
 - отсутствие Theme Core API, отсутствие плагина, пустой каталог;
 - пользователь без необходимых прав;
 - некорректные запросы к административному API;
-- отсутствующие ресурсы и технические ошибки рендеринга; отсутствие ожидаемых данных обрабатывается самими Blocks через штатные проверки и fallback;
+- отсутствующие ресурсы и технические ошибки рендеринга; отсутствие обязательных Site Data должно приводить к явному Preview сообщению без искусственных данных и fallback-подмен;
 - попытка Preview повлиять на production;
 - изменение/удаление файлов библиотеки при активном Temforge Watch;
 - обычный проект без библиотек.
