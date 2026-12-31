@@ -119,9 +119,9 @@ final readonly class PreviewTemplateTreeRenderer
             if (($counts[$slot] ?? 0) !== 1) {
                 throw new RuntimeException(sprintf('Preview Resource must declare slot "@slot_%s" exactly once.', $slot));
             }
-            $content = preg_replace(
-                '/@slot_' . preg_quote((string) $slot, '/') . '(?!\d)/',
-                str_replace(['\\', '$'], ['\\\\', '\\$'], $childContent),
+            $content = preg_replace_callback(
+                '/@slot_' . preg_quote((string) $slot, '/') . '(?!\\d)/',
+                static fn (): string => $childContent,
                 $content,
                 1,
             ) ?? $content;
