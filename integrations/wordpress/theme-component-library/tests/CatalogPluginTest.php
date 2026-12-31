@@ -15,7 +15,7 @@ use Rombt\ThemeComponentLibrary\Catalog\CatalogPresenter;
 
 final class CatalogPluginTest extends \WP_UnitTestCase
 {
-    protected function tear_down(): void
+    public function tear_down(): void
     {
         remove_all_filters(CoreCatalogProvider::CATALOG_FILTER);
         $_GET = [];
