@@ -90,7 +90,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         }
     }
 
-    private function resolveImplementationPath(\\Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\ThemePackageInterface $package, BlockDescriptor $block): ?string
+    private function resolveImplementationPath(\Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package, BlockDescriptor $block): ?string
     {
         if ($block->node === null && $block->composition === null) {
             return null;
@@ -141,9 +141,9 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
 
     private function isWithin(string $path, string $root): bool
     {
-        $path = rtrim($path, '/\');
-        $root = rtrim($root, '/\');
-        if (DIRECTORY_SEPARATOR === '\\') {
+        $path = rtrim($path, '/\\');
+        $root = rtrim($root, '/\\');
+        if (DIRECTORY_SEPARATOR === '\') {
             $path = strtolower($path);
             $root = strtolower($root);
         }

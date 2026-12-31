@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeComponentLibrary\\Preview;
+namespace Rombt\ThemeComponentLibrary\Preview;
 
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewContext;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewContext;
 use RuntimeException;
 use Throwable;
 
