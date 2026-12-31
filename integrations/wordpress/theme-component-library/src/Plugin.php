@@ -64,10 +64,19 @@ final class Plugin
                 ? $_SERVER['REQUEST_URI']
                 : '';
 
-            if (
-                !str_contains($route, '/theme-component-library/v1/preview/')
-                && !str_contains($requestUri, '/theme-component-library/v1/preview/')
-            ) {
+            $previewRoutes = ['/preview/', '/resource/', '/theme-resource/'];
+            $isPreviewRequest = false;
+            foreach ($previewRoutes as $previewRoute) {
+                if (
+                    str_contains($route, '/theme-component-library/v1' . $previewRoute)
+                    || str_contains($requestUri, '/theme-component-library/v1' . $previewRoute)
+                ) {
+                    $isPreviewRequest = true;
+                    break;
+                }
+            }
+
+            if (!$isPreviewRequest) {
                 return;
             }
 
