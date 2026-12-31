@@ -17,7 +17,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
 
         $root = dirname(__DIR__, 3);
         self::assertSame(realpath($root . '/tests/Fixtures/config/themes'), $sources->themePackagesPath());
-        self::assertSame('tc2-test', $sources->themePackageId());
+        self::assertSame('tc2-test-fixture', $sources->themePackageId());
         self::assertSame(realpath($root . '/config/content'), $sources->contentPackagesPath());
         self::assertSame(realpath($root . '/config/provisioning'), $sources->provisioningPackagesPath());
         self::assertSame('isolated', $sources->mode());
@@ -38,7 +38,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
         ]), 'isolated');
 
         self::assertSame(realpath($root . '/tests/Fixtures/config/themes'), $sources->themePackagesPath());
-        self::assertSame('tc2-test', $sources->themePackageId());
+        self::assertSame('tc2-test-fixture', $sources->themePackageId());
         self::assertSame(realpath($root . '/config/content'), $sources->contentPackagesPath());
         self::assertSame(realpath($root . '/config/provisioning'), $sources->provisioningPackagesPath());
     }
@@ -98,7 +98,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
                 $details = $sources->selectedSourceDetails();
                 self::assertSame('integration', $details['theme']['mode']);
                 self::assertSame(
-                    $expectedKinds['theme'] === 'explicit' ? 'real-theme' : 'tc2-test',
+                    $expectedKinds['theme'] === 'explicit' ? 'real-theme' : 'tc2-test-fixture',
                     $sources->themePackageId(),
                 );
                 foreach (['theme', 'content', 'provisioning'] as $type) {
@@ -140,7 +140,7 @@ final class ConfigurationPackageSourcesTest extends TestCase
         self::assertSame(realpath($root . '/config/themes'), $details['theme']['path']);
         self::assertSame(realpath($root . '/config/content'), $details['content']['path']);
         self::assertSame(realpath($root . '/config/provisioning'), $details['provisioning']['path']);
-        self::assertSame('tc2-test', $sources->themePackageId());
+        self::assertSame('tc2-test-fixture', $sources->themePackageId());
         self::assertSame('explicit', $details['theme']['kind']);
         self::assertSame('explicit', $details['content']['kind']);
         self::assertSame('explicit', $details['provisioning']['kind']);

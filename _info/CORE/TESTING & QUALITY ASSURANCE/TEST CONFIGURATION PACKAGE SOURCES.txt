@@ -76,7 +76,7 @@ testing.package_sources.<type>.packages_path или задайте null.
 
 Изолированный режим:
 
-- Theme: config/themes, package ID tc2-test;
+- Theme: tests/Fixtures/config/themes/tc2-test-fixture, package ID tc2-test-fixture;
 - Content: config/content;
 - Provisioning: config/provisioning.
 
@@ -113,9 +113,14 @@ application) и mode. Unit-тест проверяет все восемь ко�
 Фикстуры являются полноценными пакетами и загружаются штатными
 discovery/loader механизмами:
 
-- config/themes/tc2-test;
+- tests/Fixtures/config/themes/tc2-test-fixture (Theme);
 - config/content/tc2-demo-content;
 - config/provisioning/tc2-initial-site.
+
+Для Theme ID регистрации определяется именем каталога, обнаруженного
+FilesystemPackageDiscovery; поле package.php['name'] не заменяет этот ID.
+Поэтому имя каталога и ID, возвращаемый ConfigurationPackageSources,
+должны совпадать. В изолированном режиме оба значения — tc2-test-fixture.
 
 Они остаются частью тестовой инфраструктуры и не должны зависеть
 от локального состояния Lusoria или внешних проектов.
