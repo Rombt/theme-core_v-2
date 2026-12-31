@@ -12,6 +12,7 @@
 - [Component Library Decisions](decisions/COMPONENT-LIBRARY-DECISIONS.md) — журнал согласованных решений.
 - [Stage 0 — Technical Design](STAGE-0-TECHNICAL-DESIGN.md) — инвентаризация механизмов Core, WordPress Adapter, Temforge и Lusoria; карта потоков данных и тестовая стратегия.
 - [Stage 5 — WordPress Plugin](STAGE-5-WORDPRESS-PLUGIN.md) — единый устанавливаемый WordPress-плагин с внутренними Runtime Host, Bridge и Catalog/Admin компонентами.
+- [Stage 6 — Preview Architecture](STAGE-6-PREVIEW-ARCHITECTURE.md) — результаты исследования существующего build-time rendering pipeline, границы Preview API и целевая архитектура; реализация ещё не начата.
 - [WordPress Component Library integration contract](WORDPRESS-API-BRIDGE.md) — runtime-ready action, передача Catalog через WordPress filter и границы host lifecycle.
 
 Эти документы дополняют существующие архитектурные материалы Theme Core v2 о Design System Layer, Node / Composition / Rendering и интеграции theme.json в Classic / Elementor / Hybrid Theme.
