@@ -81,7 +81,7 @@ final readonly class ComponentLibraryLoader
                 }
                 $this->validatePhysicalStructure($descriptor, dirname($descriptorPath));
                 $this->validateReferences($package, $domains, $descriptor, dirname($descriptorPath));
-                $registrations[] = new ComponentLibraryRegistration($package->id(), $descriptor);
+                $registrations[] = new ComponentLibraryRegistration($package->id(), $descriptor, dirname($descriptorPath));
             } catch (Throwable $exception) {
                 $diagnostics[] = new ComponentLibraryDiagnostic(
                     code: 'component_library_registration_failed',
