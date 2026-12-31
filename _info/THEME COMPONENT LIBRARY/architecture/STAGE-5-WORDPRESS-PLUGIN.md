@@ -12,6 +12,7 @@ Runtime Host, Bridge и read-only Catalog/Admin поставляются и ак
 ~~~text
 integrations/wordpress/theme-component-library/
 ├── theme-component-library.php
+├── config.php
 ├── README.md
 ├── phpunit.xml.dist
 ├── src/
@@ -40,13 +41,11 @@ integrations/wordpress/theme-component-library/
 - **Catalog/Admin** потребляет публичный Core API и отображает read-only каталог.
 - Единый Plugin управляет порядком регистрации компонентов и их общим жизненным циклом.
 
-## 2. Runtime lifecycle и публичные контракты
+## 2. Конфигурация и runtime lifecycle
 
-Core root задаётся в wp-config.php:
+Путь к корню Theme Core v2 задаётся в integrations/wordpress/theme-component-library/config.php параметром theme_core_root. По умолчанию используется dirname(__DIR__, 3), что разрешается в корень репозитория, пока плагин находится в исходном расположении внутри integrations/wordpress/. Если плагин копируется в отдельный WordPress wp-content/plugins/, автор установки должен указать абсолютный путь к Theme Core v2 в config.php.
 
-~~~php
-define('THEME_CORE_ROOT', 'F:/web/theme-core_v2');
-~~~
+Определение THEME_CORE_ROOT в wp-config.php больше не требуется.
 
 Плагин инициализирует Core только на странице theme-component-library в WP Admin для пользователя с capability read. Runtime не запускается на других Admin страницах или frontend requests.
 
@@ -63,7 +62,7 @@ Bridge не запускает Core bootstrap, не создаёт второй 
 
 - Список библиотек показывает составную идентичность Package/Library и статус.
 - Полноценная навигация доступна только для Library со статусом ready.
-- Все категории остаются видимыми, включая пустые.
+- Все категории остаются видимыми, включая пустые категории.
 - По умолчанию отображаются ready Blocks; доступны experimental, in_progress, deprecated и all (кроме deprecated).
 - Поиск проверяет название и описание Block.
 - Variant status показывается как метаданные и пока не участвует в фильтрации.
@@ -74,7 +73,7 @@ Bridge не запускает Core bootstrap, не создаёт второй 
 - Query parameters проходят wp_unslash() и sanitize_text_field().
 - Динамический текст, атрибуты и URL проходят контекстное escaping.
 - Нет REST endpoints, POST actions, операций записи, изменения опций или содержимого сайта.
-- При отсутствии THEME_CORE_ROOT, Core API или Catalog показывается non-fatal Admin notice; подробности ошибок Runtime записываются в PHP error log.
+- При отсутствии конфигурации плагина, Core API или Catalog показывается non-fatal Admin notice; подробности ошибок Runtime записываются в PHP error log.
 - Обычные Admin и frontend requests не запускают Core Runtime.
 - Отсутствие или деактивация плагина не влияет на работу темы.
 
@@ -92,7 +91,7 @@ vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml
 ## 6. Условия завершения Stage 5
 
 1. Выполнить consolidated WordPress PHPUnit suite после объединения.
-2. Установить и активировать один плагин в WordPress-среде Lusoria, настроив THEME_CORE_ROOT.
+2. Установить и активировать один плагин в WordPress-среде Lusoria, настроив theme_core_root в config.php.
 3. Подтвердить, что живой Catalog содержит lusoria/library_test_1, две категории и семь ожидаемых блоков.
 4. Проверить работу с несколькими пакетами/библиотеками.
 5. Проверить frontend isolation, деактивацию плагина и отсутствие side effects.

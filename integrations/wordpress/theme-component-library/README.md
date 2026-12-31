@@ -8,19 +8,24 @@ A single optional WordPress plugin that packages three internally separated comp
 
 ## Configuration
 
-Define the absolute path to the Theme Core v2 repository in wp-config.php:
+The plugin reads its configuration from the config.php file in this directory. The default value resolves the Theme Core v2 repository root when the plugin remains in its repository location:
 
 ~~~php
-define('THEME_CORE_ROOT', 'F:/web/theme-core_v2');
+return [
+    'theme_core_root' => dirname(__DIR__, 3),
+];
 ~~~
 
-The directory must contain vendor/autoload.php and config/theme-core.config.php. Theme Core configuration remains the source of package paths and package selection.
+If the plugin is copied to a separate WordPress wp-content/plugins directory, change theme_core_root to the absolute path of the Theme Core v2 repository. The configured directory must contain vendor/autoload.php and config/theme-core.config.php. Theme Core configuration remains the source of package paths and package selection.
+
+No setting in wp-config.php is required.
 
 ## Installation
 
 1. Copy this directory to wp-content/plugins/theme-component-library/.
-2. Activate Theme Component Library in WordPress.
-3. Open Component Library in the WordPress administration menu.
+2. Configure theme_core_root in the plugin's config.php if the plugin is outside the Theme Core v2 repository.
+3. Activate Theme Component Library in WordPress.
+4. Open Component Library in the WordPress administration menu.
 
 No companion Runtime Host or Bridge plugins are required. Their responsibilities are implemented as internal components of this plugin and retain separate classes and contracts.
 

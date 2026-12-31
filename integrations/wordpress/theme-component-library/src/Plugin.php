@@ -54,17 +54,22 @@ final class Plugin
                 return;
             }
 
-            if (!defined('THEME_CORE_ROOT') || !is_string(THEME_CORE_ROOT) || trim(THEME_CORE_ROOT) === '') {
-                add_action('admin_notices', static function (): void {
-                    echo '<div class="notice notice-error"><p>';
-                    echo esc_html('Theme Component Library: define THEME_CORE_ROOT in wp-config.php.');
-                    echo '</p></div>';
-                });
+            $configPath = dirname(__DIR__) . '/config.php';
+            if (!is_file($configPath)) {
+                self::showConfigurationNotice();
+                return;
+            }
+
+            $config = require $configPath;
+            $themeCoreRoot = is_array($config) ? ($config['theme_core_root'] ?? null) : null;
+
+            if (!is_string($themeCoreRoot) || trim($themeCoreRoot) === '') {
+                self::showConfigurationNotice();
                 return;
             }
 
             try {
-                (new RuntimeHost(THEME_CORE_ROOT))->boot();
+                (new RuntimeHost($themeCoreRoot))->boot();
             } catch (\Throwable $exception) {
                 error_log('Theme Component Library Runtime Host failed: ' . $exception->getMessage());
                 add_action('admin_notices', static function (): void {
@@ -74,6 +79,15 @@ final class Plugin
                 });
             }
         }, 5);
+    }
+
+    private static function showConfigurationNotice(): void
+    {
+        add_action('admin_notices', static function (): void {
+            echo '<div class="notice notice-error"><p>';
+            echo esc_html('Theme Component Library: set theme_core_root in the plugin config.php file.');
+            echo '</p></div>';
+        });
     }
 
     public function autoload(string $class): void
