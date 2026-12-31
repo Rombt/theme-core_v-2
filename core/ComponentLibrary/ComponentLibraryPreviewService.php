@@ -92,6 +92,10 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
 
     private function resolveImplementationPath(\\Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\ThemePackageInterface $package, BlockDescriptor $block): ?string
     {
+        if ($block->node === null && $block->composition === null) {
+            return null;
+        }
+
         $resourceId = null;
         $loaded = (new ThemeConfigurationPackageLoaderFactory())->create()->load($package);
 
