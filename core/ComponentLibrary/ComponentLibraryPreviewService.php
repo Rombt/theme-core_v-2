@@ -6,6 +6,13 @@ namespace Rombt\ThemeCore\ComponentLibrary;
 
 use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
 use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\DomainId;
+use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackageLoaderFactory;
+use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
+use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
+use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
+use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageRegistryInterface;
 use Throwable;
 
@@ -59,6 +66,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
             }
 
             $resourcePaths = $this->resources->resolve($libraryRoot, $blockRoot, $block->resources);
+            $implementationPath = $this->resolveImplementationPath($package, $block);
             $adapter = $this->services->get(ComponentLibraryPreviewExecutionAdapter::class);
             if (!$adapter instanceof ComponentLibraryPreviewExecutionAdapter) {
                 throw new ComponentLibraryPreviewException('The WordPress Preview execution adapter is unavailable.');
@@ -70,6 +78,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 $packageRoot,
                 $libraryRoot,
                 $blockRoot,
+                $implementationPath,
                 $resourcePaths,
             ));
 
@@ -79,6 +88,51 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         } catch (Throwable $exception) {
             throw new ComponentLibraryPreviewException('The Block Preview could not be rendered.', 0, $exception);
         }
+    }
+
+    private function resolveImplementationPath(\\Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\ThemePackageInterface $package, BlockDescriptor $block): ?string
+    {
+        $resourceId = null;
+        $loaded = (new ThemeConfigurationPackageLoaderFactory())->create()->load($package);
+
+        if ($block->node !== null && $loaded->domains()->has(new DomainId('nodes'))) {
+            $nodes = $loaded->domains()->get(new DomainId('nodes'))->configuration();
+            if ($nodes instanceof NodesConfiguration) {
+                $resourceId = $nodes->nodes()->find($block->node->value)?->resource();
+            }
+        } elseif ($block->composition !== null && $loaded->domains()->has(new DomainId('compositions'))) {
+            $compositions = $loaded->domains()->get(new DomainId('compositions'))->configuration();
+            if ($compositions instanceof CompositionsConfiguration) {
+                $definition = $compositions->compositions()[$block->composition->value] ?? null;
+                $resourceId = is_array($definition) && is_string($definition['resource'] ?? null)
+                    ? $definition['resource']
+                    : null;
+            }
+        }
+
+        if ($resourceId === null) {
+            return null;
+        }
+
+        $configuration = $package->configuration();
+        $theme = $configuration['theme'] ?? null;
+        $resourcePackage = is_array($theme) ? ($theme['resource_package'] ?? null) : null;
+        $resourceRoot = (new ResourcePackagePathResolver())->resolve($package->path(), $resourcePackage);
+        $architecture = RenderingArchitecture::fromPackage($package)->value;
+        $path = (new ComponentResourcePathResolver())->representation($resourceRoot, $resourceId, $architecture);
+        $resolvedRoot = realpath($resourceRoot);
+        $resolvedPath = realpath($path);
+
+        if (
+            $resolvedRoot === false
+            || $resolvedPath === false
+            || !is_file($resolvedPath)
+            || !$this->isWithin($resolvedPath, $resolvedRoot)
+        ) {
+            throw new ComponentLibraryPreviewException('The Block implementation resource is missing or outside the configured resource package.');
+        }
+
+        return $resolvedPath;
     }
 
     private function isWithin(string $path, string $root): bool

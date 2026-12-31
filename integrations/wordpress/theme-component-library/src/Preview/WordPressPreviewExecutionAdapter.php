@@ -52,7 +52,7 @@ final class WordPressPreviewExecutionAdapter implements ComponentLibraryPreviewE
 
     private function entrypoint(ComponentLibraryPreviewContext $context): ?string
     {
-        $candidates = $context->resourcePaths;
+        $candidates = $context->implementationPath !== null ? [$context->implementationPath, ...$context->resourcePaths] : $context->resourcePaths;
         foreach ([
             'preview.php',
             'index.php',

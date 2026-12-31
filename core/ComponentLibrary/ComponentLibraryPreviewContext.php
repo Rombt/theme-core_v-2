@@ -15,6 +15,7 @@ final readonly class ComponentLibraryPreviewContext
         public string $packageRoot,
         public string $libraryRoot,
         public string $blockRoot,
+        public ?string $implementationPath,
         public array $resourcePaths,
     ) {
     }
