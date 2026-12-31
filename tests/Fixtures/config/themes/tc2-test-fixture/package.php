@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /**
  * Minimal Theme Configuration Package used by Theme Core's isolated tests.
- * It retains the Nodes and Compositions domains required by the full lifecycle
- * while intentionally excluding file-backed resources and generated assets.
+ * It retains the empty domains required by the full lifecycle while intentionally
+ * excluding file-backed resources and generated assets.
  */
 
 return [
@@ -20,5 +20,9 @@ return [
     'domains' => [
         'nodes' => 'nodes.php',
         'compositions' => 'compositions.php',
+        'design-systems' => 'design-systems.php',
+        'assets' => 'assets.php',
+        'integrations' => 'integrations.php',
+        'functions' => 'functions.php',
     ],
 ];

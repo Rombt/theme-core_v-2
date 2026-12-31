@@ -422,6 +422,7 @@ final class FullLifecycleTest extends TestCase
         $result = $runtimeKernel->execute($pipeline);
 
         self::assertInstanceOf(BuildResult::class, $result);
+        self::assertSame('success', $result->getStatus(), $result->getError()?->getMessage() ?? 'Build failed without an exception.');
         self::assertTrue($app->getContext()->has(ApplicationContextKeys::LOGGER));
         self::assertTrue($app->getContext()->has(ApplicationContextKeys::DIAGNOSTICS));
     }

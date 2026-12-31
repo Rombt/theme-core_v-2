@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Tests\Support\Filesystem;
+namespace Tests\\Support\\Filesystem;
 
-use Symfony\Component\Process\Process;
+use Symfony\\Component\\Process\\Process;
 
 /**
  * Creates and safely removes filesystem links used by path-containment tests.
  *
  * Windows directory junctions are used as a fallback for directory symlinks.
- * File symlinks retain their original semantics and are skipped when the
- * operating system does not permit their creation.
+ * File links remain symbolic links and are never replaced with junctions.
  */
 final class FilesystemLink
 {
@@ -40,13 +39,15 @@ final class FilesystemLink
         foreach (array_reverse($this->links) as $link) {
             clearstatcache(true, $link);
 
+            // is_dir() follows directory symlinks and junctions. rmdir()
+            // removes the link itself on Windows without traversing its target.
             if (is_dir($link)) {
-                // rmdir removes a directory symlink or junction without
-                // traversing its target.
                 @rmdir($link);
             } else {
                 @unlink($link);
             }
+
+            clearstatcache(true, $link);
         }
 
         $this->links = [];
@@ -64,54 +65,76 @@ final class FilesystemLink
             return false;
         }
 
-        if (@symlink($target, $link) && $this->isValidLink($target, $link, $directory)) {
-            $this->links[] = $link;
-            return true;
+        if ($this->pathExists($link)) {
+            $this->lastFailure = sprintf('Link path already exists: "%s".', $link);
+            return false;
         }
 
-        if (DIRECTORY_SEPARATOR !== '\\' || !class_exists(Process::class)) {
+        if (@symlink($target, $link)) {
+            if ($this->pathExists($link)) {
+                $this->links[] = $link;
+            }
+
+            if ($this->isValidLink($target, $link, $directory)) {
+                return true;
+            }
+
+            $this->lastFailure = sprintf(
+                'Native symbolic link was created but could not be verified. target="%s", link="%s".',
+                $target,
+                $link,
+            );
+
+            return false;
+        }
+
+        if (DIRECTORY_SEPARATOR !== '\\\\' || !class_exists(Process::class)) {
             $this->lastFailure = 'Native symbolic link creation failed; no platform fallback is available.';
             return false;
         }
 
-        $linkPath = str_replace('/', '\\', $link);
-        $targetPath = str_replace('/', '\\', $target);
+        $linkPath = str_replace('/', '\\\\', $link);
+        $targetPath = str_replace('/', '\\\\', $target);
         $switch = $directory ? ' /J' : '';
         $command = sprintf('cmd.exe /d /c mklink%s "%s" "%s"', $switch, $linkPath, $targetPath);
 
         try {
             $process = Process::fromShellCommandline($command);
             $process->run();
+
             clearstatcache(true, $link);
+            $linkExists = $directory ? is_dir($link) : is_file($link);
 
-            if ($process->isSuccessful()) {
-                // Windows directory junctions are not reported consistently by
-                // realpath() across PHP/Windows versions. A successful mklink /J
-                // plus an existing directory is sufficient here; the consuming
-                // path-resolver tests verify that the link cannot escape its root.
-                $valid = $directory
-                    ? is_dir($link) && realpath($target) !== false
-                    : $this->isValidLink($target, $link, false);
-
-                if ($valid) {
-                    $this->links[] = $link;
-                    return true;
-                }
-
-                // mklink may have created the link even if post-validation
-                // fails. Track it so cleanup can remove it safely.
-                if ($directory && is_dir($link)) {
-                    $this->links[] = $link;
-                }
+            if ($linkExists) {
+                // Register immediately. A later assertion or validation failure
+                // must never leave a successfully-created link behind.
+                $this->links[] = $link;
             }
 
-            $this->lastFailure = sprintf(
-                'Windows mklink failed (exit code: %s). stdout: %s stderr: %s',
-                (string) $process->getExitCode(),
-                trim($process->getOutput()) ?: '(empty)',
-                trim($process->getErrorOutput()) ?: '(empty)',
-            );
-        } catch (\Throwable $exception) {
+            if ($process->isSuccessful() && $linkExists) {
+                // mklink's successful exit status confirms that the exact
+                // target/link pair passed to the command was created. Do not
+                // require realpath() equality here: PHP/Windows versions differ
+                // in how realpath() canonicalizes file symlinks and junctions.
+                return true;
+            }
+
+            if (!$process->isSuccessful()) {
+                $this->lastFailure = sprintf(
+                    'Windows mklink failed (exit code: %s). stdout: %s stderr: %s',
+                    (string) $process->getExitCode(),
+                    trim($process->getOutput()) ?: '(empty)',
+                    trim($process->getErrorOutput()) ?: '(empty)',
+                );
+            } else {
+                $this->lastFailure = sprintf(
+                    'Windows mklink reported success but the expected %s link was not found: "%s". stdout: %s',
+                    $directory ? 'directory' : 'file',
+                    $link,
+                    trim($process->getOutput()) ?: '(empty)',
+                );
+            }
+        } catch (\\Throwable $exception) {
             $this->lastFailure = sprintf(
                 'Unable to execute Windows mklink: %s: %s',
                 $exception::class,
@@ -120,6 +143,13 @@ final class FilesystemLink
         }
 
         return false;
+    }
+
+    private function pathExists(string $path): bool
+    {
+        clearstatcache(true, $path);
+
+        return is_link($path) || is_file($path) || is_dir($path);
     }
 
     private function isValidLink(string $target, string $link, bool $directory): bool
@@ -142,14 +172,14 @@ final class FilesystemLink
         $normalize = static function (string $path): string {
             $path = str_replace('/', DIRECTORY_SEPARATOR, $path);
 
-            if (DIRECTORY_SEPARATOR === '\\') {
+            if (DIRECTORY_SEPARATOR === '\\\\') {
                 if (str_starts_with($path, '\\\\?\\UNC\\')) {
                     $path = '\\\\' . substr($path, 8);
                 } elseif (str_starts_with($path, '\\\\?\\')) {
                     $path = substr($path, 4);
                 }
 
-                return strtolower(rtrim($path, '\\'));
+                return strtolower(rtrim($path, '\\\\'));
             }
 
             return rtrim($path, DIRECTORY_SEPARATOR);

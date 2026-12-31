@@ -25,6 +25,11 @@ final class MediaResourceResolverTest extends TestCase
     protected function tearDown(): void
     {
         $this->filesystemLink->removeAll();
+
+        // Defensive cleanup for a link that the helper could not register
+        // after the operating system created it but verification failed.
+        @unlink($this->root . '/resources/media/external.png');
+
         unlink($this->root . '/resources/media/hero.png');
         rmdir($this->root . '/resources/media');
         rmdir($this->root . '/resources');

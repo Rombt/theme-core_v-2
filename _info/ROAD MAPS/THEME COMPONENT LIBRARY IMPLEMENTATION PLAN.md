@@ -246,7 +246,11 @@ composer test:integration
 - [x] Добавить проверки небезопасных library-local Resource IDs и выхода Block Resource за корень библиотеки через directory symlink/junction; создание и очистка links выполняются общим helper.
 - [x] Добавить проверку выхода Node Resource за package root через directory symlink/junction; создание и очистка links выполняются общим helper.
 - [x] Создать общий `tests/Support/Filesystem/FilesystemLink.php` для файловых symlink и directory links; перевести четыре Unit-теста и Component Library integration-тесты на единый механизм.
-- [ ] Повторно выполнить Isolated и Integration suites после внедрения общего helper; проверить отсутствие skips и диагностик ошибок создания links.
+- [x] Исправить Windows fallback общего helper: успешный `mklink` не должен отклоняться из-за платформенно-зависимого результата `realpath()`.
+- [x] Обеспечить регистрацию созданных ссылок для очистки даже при последующей ошибке проверки.
+- [x] Усилить очистку временной file symlink в Media Resource test.
+- [x] Исправить изолированную fixture для полного lifecycle и добавить проверку успешного BuildResult.
+- [ ] Повторно выполнить Isolated и Integration suites после исправлений; подтвердить отсутствие skips и warnings.
 - [x] Добавить тест повреждённого descriptor; проверка недоступного descriptor-файла остаётся отдельной проверкой.
 - [ ] Запустить Isolated и Integration suites; исправить обнаруженные дефекты.
 - [ ] Проверить полный build pipeline и регрессии ThemeComponents, Nodes, Compositions и Resources.
