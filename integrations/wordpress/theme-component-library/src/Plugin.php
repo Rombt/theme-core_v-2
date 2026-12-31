@@ -58,32 +58,13 @@ final class Plugin
             }
         }, 5);
 
-        add_action('rest_api_init', static function (): void {
-            $route = isset($_GET['rest_route']) && is_string($_GET['rest_route'])
-                ? sanitize_text_field(wp_unslash($_GET['rest_route']))
-                : '';
-            $requestUri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
-                ? $_SERVER['REQUEST_URI']
-                : '';
-
-            $previewRoutes = ['/preview/', '/resource/', '/theme-resource/'];
-            $isPreviewRequest = false;
-            foreach ($previewRoutes as $previewRoute) {
-                if (
-                    str_contains($route, '/theme-component-library/v1' . $previewRoute)
-                    || str_contains($requestUri, '/theme-component-library/v1' . $previewRoute)
-                ) {
-                    $isPreviewRequest = true;
-                    break;
-                }
-            }
-
-            if (!$isPreviewRequest) {
-                return;
-            }
-
-            self::bootRuntime(false);
-        }, 20);
+        add_action(
+            PreviewController::RUNTIME_BOOT_ACTION,
+            static function (): void {
+                self::bootRuntime(false);
+            },
+            10,
+        );
     }
 
     private static function bootRuntime(bool $showNotice): void

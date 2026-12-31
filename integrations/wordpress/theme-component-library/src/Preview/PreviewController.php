@@ -14,6 +14,7 @@ use WP_REST_Response;
 final readonly class PreviewController
 {
     public const REST_NAMESPACE = 'theme-component-library/v1';
+    public const RUNTIME_BOOT_ACTION = 'theme_component_library/preview_authorized';
     public const REST_ROUTE = '/preview/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)';
 
     public function __construct(private CorePreviewProvider $provider)
@@ -26,7 +27,7 @@ final readonly class PreviewController
         add_action('rest_api_init', function (): void {
             register_rest_route(self::REST_NAMESPACE, self::REST_ROUTE, [
                 'methods' => 'GET',
-                'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
+                'permission_callback' => [$this, 'authorize'],
                 'callback' => [$this, 'render'],
             ]);
             register_rest_route(
@@ -53,6 +54,18 @@ final readonly class PreviewController
                 ],
             );
         });
+    }
+
+
+    public function authorize(): bool
+    {
+        if (!current_user_can(AdminMenu::CAPABILITY)) {
+            return false;
+        }
+
+        do_action(self::RUNTIME_BOOT_ACTION);
+
+        return true;
     }
 
     public function render(WP_REST_Request $request): WP_REST_Response
