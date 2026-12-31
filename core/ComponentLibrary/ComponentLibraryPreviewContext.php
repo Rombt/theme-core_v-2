@@ -17,7 +17,7 @@ final readonly class ComponentLibraryPreviewContext
         public string $blockRoot,
         public ?string $implementationPath,
         public array $resourcePaths,
-        public ?\\Rombt\\ThemeCore\\ThemeIR\\Domains\\Templates\\TemplateTree $templateTree = null,
+        public ?\Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTree $templateTree = null,
         public array $themeResourcePaths = [],
         public string $architecture = 'classic',
     ) {
