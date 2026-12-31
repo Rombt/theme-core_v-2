@@ -28,6 +28,7 @@ use Rombt\ThemeCore\Runtime\Stages\WriteThemeArtifactsStage;
 use Rombt\ThemeCore\Runtime\Stages\FinalizeBuildStage;
 use Rombt\ThemeCore\ThemeConfiguration\RegistryPackageSelector;
 use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use Rombt\ThemeCore\ThemeConfiguration\BuildFormatThemeResolver;
 use Rombt\ThemeCore\Artifacts\ArtifactGeneratorRegistryFactory;
 use Rombt\ThemeCore\Artifacts\ThemeArtifactGenerator;
