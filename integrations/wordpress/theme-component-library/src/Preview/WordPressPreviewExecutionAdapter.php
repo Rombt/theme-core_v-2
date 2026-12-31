@@ -20,6 +20,13 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
     public function render(ComponentLibraryPreviewContext $context): string
     {
         return (new PreviewReadOnlyGuard())->run(function () use ($context): string {
+            if (function_exists('wp_enqueue_global_styles')) {
+                wp_enqueue_global_styles();
+            }
+            if (function_exists('wp_enqueue_stored_styles')) {
+                wp_enqueue_stored_styles();
+            }
+
             $this->enqueueResources($context);
             $this->enqueueThemeResources($context);
 
@@ -365,13 +372,6 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
     private function document(string $content): string
     {
-        if (function_exists('wp_enqueue_global_styles')) {
-            wp_enqueue_global_styles();
-        }
-        if (function_exists('wp_enqueue_stored_styles')) {
-            wp_enqueue_stored_styles();
-        }
-
         ob_start();
         if (function_exists('wp_print_styles')) {
             wp_print_styles();
