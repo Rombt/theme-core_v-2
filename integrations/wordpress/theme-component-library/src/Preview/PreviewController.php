@@ -35,7 +35,7 @@ final readonly class PreviewController
                 '/resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)',
                 [
                     'methods' => 'GET',
-                    'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
+                    'permission_callback' => [$this, 'authorize'],
                     'callback' => [$this, 'resource'],
                     'args' => ['resource' => ['required' => true, 'type' => 'string']],
                 ],
@@ -78,11 +78,13 @@ final readonly class PreviewController
         }
 
         try {
-            $result = $preview->render(new ComponentLibraryPreviewRequest(
-                (string) $request->get_param('package_id'),
-                (string) $request->get_param('library_id'),
-                (string) $request->get_param('block_id'),
-            ));
+            $result = (new PreviewReadOnlyGuard())->run(
+                static fn () => $preview->render(new ComponentLibraryPreviewRequest(
+                    (string) $request->get_param('package_id'),
+                    (string) $request->get_param('library_id'),
+                    (string) $request->get_param('block_id'),
+                )),
+            );
 
             return $this->htmlResponse($result->html);
         } catch (ComponentLibraryPreviewException $exception) {
