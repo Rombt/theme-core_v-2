@@ -15,6 +15,15 @@ final readonly class BlockPreviewRenderer
             throw new RuntimeException('Block Markup could not be read.');
         }
 
-        return function_exists('do_blocks') ? do_blocks($markup) : $markup;
+        $previewData = new PreviewDataGuard();
+        PreviewDataGuard::activate($previewData);
+        try {
+            $content = function_exists('do_blocks') ? do_blocks($markup) : $markup;
+            $notice = $previewData->notice();
+
+            return $notice !== '' ? $notice : $content;
+        } finally {
+            PreviewDataGuard::deactivate();
+        }
     }
 }

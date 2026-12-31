@@ -12,21 +12,27 @@ final readonly class ClassicPreviewRenderer
 {
     public function render(string $entrypoint, ComponentLibraryPreviewContext $context): string
     {
+        $previewData = new PreviewDataGuard();
+        PreviewDataGuard::activate($previewData);
         ob_start();
+
         try {
-            (static function (string $__file, ComponentLibraryPreviewContext $context): void {
+            (static function (string $__file, ComponentLibraryPreviewContext $context, PreviewDataGuard $previewData): void {
                 $block = $context->block;
                 $packageRoot = $context->packageRoot;
                 $libraryRoot = $context->libraryRoot;
-                $previewData = new PreviewDataGuard();
                 require $__file;
-            })($entrypoint, $context);
+            })($entrypoint, $context, $previewData);
 
-            return (string) ob_get_contents();
+            $content = (string) ob_get_contents();
+            $notice = $previewData->notice();
+
+            return $notice !== '' ? $notice : $content;
         } catch (Throwable $exception) {
             throw new RuntimeException('Classic Preview rendering failed.', 0, $exception);
         } finally {
             ob_end_clean();
+            PreviewDataGuard::deactivate();
         }
     }
 }

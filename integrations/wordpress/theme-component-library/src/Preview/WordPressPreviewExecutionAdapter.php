@@ -45,7 +45,7 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
                 foreach ($names as $name) {
                     $nested = $candidate . DIRECTORY_SEPARATOR . $name;
                     if (is_file($nested)) {
-                        $candidates[] = $nested;
+                        return $nested;
                     }
                 }
                 continue;
