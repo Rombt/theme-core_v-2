@@ -86,6 +86,8 @@ use Rombt\ThemeCore\Runtime\Stages\BuildThemeComponentsStage;
 use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\LoadProvisioningConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
+use Rombt\ThemeCore\Runtime\Stages\ValidateContentPlatformMappingsStage;
+use Rombt\ThemeCore\Platform\WordPress\WordPressPlatformProvider;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
 use Rombt\ThemeCore\ThemeComponents\Preparation\ThemeComponentResourcePreparer;
@@ -344,6 +346,10 @@ final class FullLifecycleTest extends TestCase
                         ),
                     ),
                     new ThemeComponentResourcePreparer(),
+                ),
+
+                new ValidateContentPlatformMappingsStage(
+                    new WordPressPlatformProvider(),
                 ),
 
                 new ResolveContentPagesStage(),

@@ -64,6 +64,26 @@ content.platform_mappings. templateIdentifiers maps object_id to the
 platform template identifier. It is separate from content.pages and
 does not change ContentCompositionMappingResult or universal contracts.
 
+Pipeline ordering is mandatory when Page Composition Assignments are
+configured:
+
+1. BuildThemeComponentsStage.
+2. ValidateContentPlatformMappingsStage.
+3. ResolveContentPagesStage.
+4. BuildThemeIRStage.
+
+The platform mapping stage must run after Compositions are available
+and before BuildThemeIRStage. ResolveContentPagesStage does not create
+ContentPlatformMappingsThemeConcept; the two stages produce independent
+Theme IR concepts. A Pipeline or E2E harness that configures Page
+Composition Assignments must include both stages. Otherwise
+BuildThemeIRStage rejects the incomplete session rather than silently
+building Theme IR without platform template identifiers.
+
+For the WordPress Classic integration, instantiate the stage with
+WordPressPlatformProvider. Other target platforms require their own
+ContentDataPlatformProviderInterface implementation.
+
 Scope is WordPress Classic only. Block architecture, other CMS
 providers, WordPress database operations, post creation, resource
 import and Provisioning Execution are outside this stage.

@@ -939,12 +939,29 @@ for Content Data stages:
 
 1. LoadContentConfigurationPackageStage before Theme Components.
 2. BuildThemeComponentsStage.
-3. ResolveContentPagesStage after Theme Components are available.
-4. BuildThemeIRStage after Content Pages resolution.
+3. ValidateContentPlatformMappingsStage after Theme Components are
+   available and before Content Pages resolution. It validates the
+   Content Model and Platform Extensions, resolves each assigned
+   Composition's platform template identifier, and stores the
+   ContentPlatformMappingsThemeConcept in Build Session.
+4. ResolveContentPagesStage after Theme Components are available. It
+   resolves Content-to-Composition Mappings and stores the
+   ContentPagesThemeConcept in Build Session.
+5. BuildThemeIRStage after both platform mappings and Content Pages
+   have been resolved. It adds both concepts to Theme IR.
+
+For a Theme Package with Page Composition Assignments, both resolution
+stages are mandatory. The E2E harness must instantiate the platform
+stage with the target platform's ContentDataPlatformProviderInterface
+implementation (WordPressPlatformProvider for the supported WordPress
+Classic scope). Omitting the stage leaves
+CONTENT_PLATFORM_MAPPINGS_THEME_CONCEPT unset and correctly causes
+BuildThemeIRStage to fail.
 
 This ensures the test harness exercises the same Content Data hand-off
-between package loading, component construction, page resolution and
-Theme IR construction instead of merely loading the Theme Package.
+between package loading, component construction, platform mapping,
+page resolution and Theme IR construction instead of merely loading
+the Theme Package.
 
 The marker interface must not be used as a substitute for DomainRegistry
 registration, and configuration-only domains must not be given artificial
