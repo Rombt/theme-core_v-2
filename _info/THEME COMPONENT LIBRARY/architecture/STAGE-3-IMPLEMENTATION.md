@@ -1,7 +1,7 @@
 # Theme Component Library — реализация этапа 3
 
 - **Статус:** Регистрация библиотек, разделение ресурсов и общий механизм path-containment тестов реализованы. Исправлена Windows-обработка file symlink и очистка временных ссылок; повторный локальный запуск PHPUnit после исправления ожидается.
-- **Дата:** 2026-12-30
+- **Дата:** 2026-12-31
 - **Ветка:** `architecture/theme-component-library`
 - **Этап:** Объявление, обнаружение и регистрация библиотек в Theme Core v2.
 
@@ -112,7 +112,7 @@ Application Context не изменялся: он финализируется �
 
 
 
-Для path-containment тестов используется общий `Tests\Support\Filesystem\FilesystemLink` (`tests/Support/Filesystem/FilesystemLink.php`). Он обслуживает Unit- и Integration-тесты. Helper сначала пытается создать native symlink. Для Windows directory links предусмотрен fallback на Directory Junction (`mklink /J`), для файловых ссылок — Windows `mklink` без `/J`. Успешный exit code `mklink` вместе с существованием ссылки считается подтверждением создания: проверка точного равенства `realpath()` не используется для Windows fallback, поскольку её результат различается между версиями PHP/Windows. Ссылки регистрируются для очистки сразу после обнаружения, в том числе если последующая проверка не прошла. Directory links удаляются через `rmdir()`, file links — через `unlink()`; Media Resource test дополнительно удаляет возможную незарегистрированную ссылку перед удалением временных каталогов.
+Для path-containment тестов используется общий `Tests\Support\Filesystem\FilesystemLink` (`tests/Support/Filesystem/FilesystemLink.php`). Он обслуживает Unit- и Integration-тесты. Helper сначала пытается создать native symlink. Для Windows directory links предусмотрен fallback на Directory Junction (`mklink /J`), для файловых ссылок — Windows `mklink` без `/J`. Успешное создание native symlink либо успешный exit code `mklink` вместе с существованием ссылки считается подтверждением создания. Helper не использует `realpath()` для проверки созданной ссылки: containment и запрет выхода за корень проверяются непосредственно в тестируемых resolver/validator классах, а платформенно-зависимая проверка `realpath()` не должна приводить к ложным skips. Ссылки регистрируются для очистки сразу после обнаружения, в том числе если последующая проверка не прошла. Directory links удаляются через `rmdir()`, file links — через `unlink()`; Media Resource test дополнительно удаляет возможную незарегистрированную ссылку перед удалением временных каталогов.
 
 В `FullLifecycleTest` добавлена проверка успешного BuildResult. Изолированная fixture дополнена пустыми конфигурациями доменов, которые обязательны для зарегистрированных Theme IR resolvers (Design Systems, Assets, Integrations и Functions). Это устраняет ложноположительный E2E-тест, который ранее принимал объект BuildResult даже при статусе `failed` и выводил `Theme component "design-systems" not found`.
 

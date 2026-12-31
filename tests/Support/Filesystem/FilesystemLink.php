@@ -73,15 +73,23 @@ final class FilesystemLink
         if (@symlink($target, $link)) {
             if ($this->pathExists($link)) {
                 $this->links[] = $link;
-            }
-
-            if ($this->isValidLink($target, $link, $directory)) {
                 return true;
             }
 
             $this->lastFailure = sprintf(
-                'Native symbolic link was created but could not be verified. target="%s", link="%s".',
-                $target,
+                'Native symbolic link creation reported success but the link was not found: "%s".',
+                $link,
+            );
+
+            return false;
+        }
+
+        if ($this->pathExists($link)) {
+            // The OS may have created the link even when PHP reported failure.
+            // Track it before returning so tearDown can always clean it up.
+            $this->links[] = $link;
+            $this->lastFailure = sprintf(
+                'Native symbolic link creation failed although a filesystem entry appeared at "%s".',
                 $link,
             );
 
@@ -106,16 +114,15 @@ final class FilesystemLink
             $linkExists = $directory ? is_dir($link) : is_file($link);
 
             if ($linkExists) {
-                // Register immediately. A later assertion or validation failure
-                // must never leave a successfully-created link behind.
+                // Register immediately, including when later validation fails.
                 $this->links[] = $link;
             }
 
             if ($process->isSuccessful() && $linkExists) {
-                // mklink's successful exit status confirms that the exact
-                // target/link pair passed to the command was created. Do not
-                // require realpath() equality here: PHP/Windows versions differ
-                // in how realpath() canonicalizes file symlinks and junctions.
+                // The successful mklink exit code confirms creation of the
+                // exact target/link pair supplied above. Avoid realpath()
+                // equality checks here: PHP/Windows versions differ in how
+                // realpath() canonicalizes file symlinks and directory junctions.
                 return true;
             }
 
@@ -150,41 +157,5 @@ final class FilesystemLink
         clearstatcache(true, $path);
 
         return is_link($path) || is_file($path) || is_dir($path);
-    }
-
-    private function isValidLink(string $target, string $link, bool $directory): bool
-    {
-        clearstatcache(true, $target);
-        clearstatcache(true, $link);
-
-        $linkExists = $directory ? is_dir($link) : is_file($link);
-        $resolvedLink = realpath($link);
-        $resolvedTarget = realpath($target);
-
-        return $linkExists
-            && $resolvedLink !== false
-            && $resolvedTarget !== false
-            && $this->pathsEqual($resolvedLink, $resolvedTarget);
-    }
-
-    private function pathsEqual(string $left, string $right): bool
-    {
-        $normalize = static function (string $path): string {
-            $path = str_replace('/', DIRECTORY_SEPARATOR, $path);
-
-            if (DIRECTORY_SEPARATOR === '\\') {
-                if (str_starts_with($path, '\\\\?\\UNC\\')) {
-                    $path = '\\\\' . substr($path, 8);
-                } elseif (str_starts_with($path, '\\\\?\\')) {
-                    $path = substr($path, 4);
-                }
-
-                return strtolower(rtrim($path, '\\'));
-            }
-
-            return rtrim($path, DIRECTORY_SEPARATOR);
-        };
-
-        return $normalize($left) === $normalize($right);
     }
 }
