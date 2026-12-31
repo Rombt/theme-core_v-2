@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Support\\Filesystem;
+namespace Tests\Support\Filesystem;
 
-use Symfony\\Component\\Process\\Process;
+use Symfony\Component\Process\Process;
 
 /**
  * Creates and safely removes filesystem links used by path-containment tests.
@@ -88,13 +88,13 @@ final class FilesystemLink
             return false;
         }
 
-        if (DIRECTORY_SEPARATOR !== '\\\\' || !class_exists(Process::class)) {
+        if (DIRECTORY_SEPARATOR !== '\\' || !class_exists(Process::class)) {
             $this->lastFailure = 'Native symbolic link creation failed; no platform fallback is available.';
             return false;
         }
 
-        $linkPath = str_replace('/', '\\\\', $link);
-        $targetPath = str_replace('/', '\\\\', $target);
+        $linkPath = str_replace('/', '\\', $link);
+        $targetPath = str_replace('/', '\\', $target);
         $switch = $directory ? ' /J' : '';
         $command = sprintf('cmd.exe /d /c mklink%s "%s" "%s"', $switch, $linkPath, $targetPath);
 
@@ -134,7 +134,7 @@ final class FilesystemLink
                     trim($process->getOutput()) ?: '(empty)',
                 );
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->lastFailure = sprintf(
                 'Unable to execute Windows mklink: %s: %s',
                 $exception::class,
@@ -172,14 +172,14 @@ final class FilesystemLink
         $normalize = static function (string $path): string {
             $path = str_replace('/', DIRECTORY_SEPARATOR, $path);
 
-            if (DIRECTORY_SEPARATOR === '\\\\') {
+            if (DIRECTORY_SEPARATOR === '\\') {
                 if (str_starts_with($path, '\\\\?\\UNC\\')) {
                     $path = '\\\\' . substr($path, 8);
                 } elseif (str_starts_with($path, '\\\\?\\')) {
                     $path = substr($path, 4);
                 }
 
-                return strtolower(rtrim($path, '\\\\'));
+                return strtolower(rtrim($path, '\\'));
             }
 
             return rtrim($path, DIRECTORY_SEPARATOR);
