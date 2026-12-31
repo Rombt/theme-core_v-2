@@ -42,7 +42,7 @@ The action and filter names and their semantics remain unchanged. The Bridge doe
 - Libraries are identified by the composite package-id/library-id.
 - Browsing is enabled only for libraries with status ready.
 - All declared categories remain visible, including empty categories.
-- Blocks default to ready; filters support experimental, in_progress, deprecated, and all non-deprecated statuses.
+- The block status filter defaults to ready for Ready libraries and to all non-deprecated blocks for libraries in other statuses. The filter supports ready, experimental, in_progress, deprecated, and all non-deprecated statuses.
 - Search matches block names and descriptions.
 - Variant status is displayed as metadata only; Variant status filtering remains deferred.
 

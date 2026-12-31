@@ -174,6 +174,54 @@ final class CatalogPluginTest extends \WP_UnitTestCase
         $this->assertStringNotContainsString('Ready header', $output);
     }
 
+    public function test_library_status_tabs_group_libraries_and_allow_browsing_non_ready_contents(): void
+    {
+        $userId = self::factory()->user->create([
+            'role' => 'administrator',
+            'user_login' => 'tcl-tabs-' . substr(str_replace('-', '', wp_generate_uuid4()), 0, 12),
+        ]);
+        wp_set_current_user($userId);
+
+        $ready = ComponentLibraryDescriptor::fromArray([
+            'contract_version' => '2.0',
+            'id' => 'published',
+            'name' => 'Published library',
+            'status' => 'ready',
+        ]);
+        $development = ComponentLibraryDescriptor::fromArray([
+            'contract_version' => '2.0',
+            'id' => 'development',
+            'name' => 'Development library',
+            'description' => 'Work in progress',
+            'status' => 'in_progress',
+            'categories' => [['id' => 'headers', 'name' => 'Headers']],
+            'blocks' => [[
+                'id' => 'header-draft',
+                'name' => 'Draft header',
+                'status' => 'in_progress',
+                'category_id' => 'headers',
+            ]],
+        ]);
+        $catalog = new ComponentLibraryRegistry([
+            new ComponentLibraryRegistration(new PackageId('fixture'), $ready),
+            new ComponentLibraryRegistration(new PackageId('fixture'), $development),
+        ]);
+        add_filter(CoreCatalogProvider::CATALOG_FILTER, static fn () => $catalog);
+
+        $_GET = ['library_status' => 'in_progress', 'library' => 'fixture/development'];
+        ob_start();
+        (new CatalogPage(new CoreCatalogProvider(), new CatalogPresenter()))->render();
+        $output = (string) ob_get_clean();
+
+        $this->assertStringContainsString('In progress <span class="count">(1)</span>', $output);
+        $this->assertStringContainsString('Ready <span class="count">(1)</span>', $output);
+        $this->assertStringContainsString('Development library', $output);
+        $this->assertStringContainsString('Headers', $output);
+        $this->assertStringContainsString('Draft header', $output);
+        $this->assertStringContainsString('available for development and preview only', $output);
+        $this->assertStringNotContainsString('Published library</a>', $output);
+    }
+
     public function test_admin_menu_is_registered_with_read_capability(): void
     {
         do_action('admin_menu');

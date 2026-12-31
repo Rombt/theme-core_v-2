@@ -9,7 +9,7 @@ use Rombt\ThemeComponentLibrary\Catalog\CatalogPresenter;
 
 final readonly class CatalogPage
 {
-    private const STATUSES = ['ready', 'experimental', 'in_progress', 'deprecated'];
+    private const STATUSES = ['experimental', 'in_progress', 'ready', 'deprecated'];
 
     public function __construct(
         private CoreCatalogProvider $provider,
@@ -52,22 +52,50 @@ final readonly class CatalogPage
             return;
         }
 
+        $libraryStatus = $this->selectedLibraryStatus();
+        $statusLibraries = array_values(array_filter(
+            $libraries,
+            static fn (array $library): bool => $library['status'] === $libraryStatus,
+        ));
         $selectedKey = $this->queryString('library');
         $selected = null;
-        foreach ($libraries as $library) {
+        foreach ($statusLibraries as $library) {
             if ($library['key'] === $selectedKey) {
                 $selected = $library;
                 break;
             }
         }
 
+        echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Library statuses', 'theme-component-library') . '">';
+        foreach (self::STATUSES as $value) {
+            $url = add_query_arg(
+                ['page' => AdminMenu::PAGE_SLUG, 'library_status' => $value],
+                admin_url('admin.php'),
+            );
+            $class = $value === $libraryStatus ? 'nav-tab nav-tab-active' : 'nav-tab';
+            $count = count(array_filter(
+                $libraries,
+                static fn (array $library): bool => $library['status'] === $value,
+            ));
+            echo '<a class="' . esc_attr($class) . '" href="' . esc_url($url) . '">';
+            echo esc_html($this->statusLabel($value)) . ' <span class="count">(' . esc_html((string) $count) . ')</span>';
+            echo '</a>';
+        }
+        echo '</nav>';
+
+        if ($statusLibraries === []) {
+            echo '<p>' . esc_html__('No libraries have this status.', 'theme-component-library') . '</p>';
+            echo '</div>';
+            return;
+        }
+
         echo '<div class="tcl-layout" style="display:grid;grid-template-columns:minmax(220px, 1fr) minmax(0, 3fr);gap:24px;max-width:1200px">';
         echo '<nav aria-label="' . esc_attr__('Component libraries', 'theme-component-library') . '">';
         echo '<h2>' . esc_html__('Libraries', 'theme-component-library') . '</h2><ul>';
 
-        foreach ($libraries as $library) {
+        foreach ($statusLibraries as $library) {
             $url = add_query_arg(
-                ['page' => AdminMenu::PAGE_SLUG, 'library' => $library['key']],
+                ['page' => AdminMenu::PAGE_SLUG, 'library_status' => $libraryStatus, 'library' => $library['key']],
                 admin_url('admin.php'),
             );
             echo '<li><a href="' . esc_url($url) . '">' . esc_html($library['name']) . '</a> ';
@@ -93,19 +121,18 @@ final readonly class CatalogPage
 
         if ($selected['status'] !== 'ready') {
             $this->notice(
-                __('This library is not ready. Its blocks are shown for reference but are not available for use.', 'theme-component-library'),
+                __('This library is not published. Its contents are available for development and preview only; its blocks are not available for use.', 'theme-component-library'),
                 'warning',
             );
-            echo '</main></div></div>';
-            return;
         }
 
         $categoryId = $this->queryString('category');
         $search = $this->queryString('s');
-        $status = $this->selectedStatus();
+        $status = $this->selectedStatus($libraryStatus);
 
         echo '<form method="get" action="' . esc_url(admin_url('admin.php')) . '">';
         echo '<input type="hidden" name="page" value="' . esc_attr(AdminMenu::PAGE_SLUG) . '">';
+        echo '<input type="hidden" name="library_status" value="' . esc_attr($libraryStatus) . '">';
         echo '<input type="hidden" name="library" value="' . esc_attr($selected['key']) . '">';
         echo '<label for="tcl-search">' . esc_html__('Search blocks', 'theme-component-library') . '</label> ';
         echo '<input id="tcl-search" type="search" name="s" value="' . esc_attr($search) . '"> ';
@@ -121,7 +148,7 @@ final readonly class CatalogPage
         foreach ($selected['categories'] as $category) {
             $count = $this->countCategoryBlocks($selected['blocks'], $category['id'], $status, $search);
             $url = add_query_arg(
-                ['page' => AdminMenu::PAGE_SLUG, 'library' => $selected['key'], 'category' => $category['id']],
+                ['page' => AdminMenu::PAGE_SLUG, 'library_status' => $libraryStatus, 'library' => $selected['key'], 'category' => $category['id']],
                 admin_url('admin.php'),
             );
             echo '<li>';
@@ -191,10 +218,18 @@ final readonly class CatalogPage
         return sanitize_text_field(wp_unslash($value));
     }
 
-    private function selectedStatus(): string
+    private function selectedLibraryStatus(): string
+    {
+        $status = $this->queryString('library_status');
+        return in_array($status, self::STATUSES, true) ? $status : 'ready';
+    }
+
+    private function selectedStatus(string $libraryStatus): string
     {
         $status = $this->queryString('status');
-        return in_array($status, [...self::STATUSES, 'all'], true) ? $status : 'ready';
+        $default = $libraryStatus === 'ready' ? 'ready' : 'all';
+
+        return in_array($status, [...self::STATUSES, 'all'], true) ? $status : $default;
     }
 
     private function matchesStatus(string $blockStatus, string $filter): bool
