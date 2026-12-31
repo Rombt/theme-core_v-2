@@ -197,6 +197,95 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
     /**
      * @return array{?TemplateTree, array<string, string>, string, array<string, string>}
      */
+    public function readThemeResource(
+        ComponentLibraryPreviewRequest $request,
+        string $componentResourceId,
+        string $resourcePath,
+    ): ComponentLibraryPreviewResourceResult {
+        $library = $this->catalog->find($request->packageId, $request->libraryId);
+        if ($library === null) {
+            throw new ComponentLibraryPreviewException('The requested Component Library is not registered.');
+        }
+
+        $block = null;
+        foreach ($library->descriptor->blocks as $candidate) {
+            if ($candidate->id->value === $request->blockId) {
+                $block = $candidate;
+                break;
+            }
+        }
+        if (!$block instanceof BlockDescriptor) {
+            throw new ComponentLibraryPreviewException('The requested Block is not registered in this Component Library.');
+        }
+
+        try {
+            $package = $this->packages->get(new PackageId($request->packageId));
+            [, $themeResourcePaths] = $this->resolveThemeStructureForResource($package, $block);
+            $resourceRoot = $themeResourcePaths[$componentResourceId] ?? null;
+            if (!is_string($resourceRoot)) {
+                throw new ComponentLibraryPreviewException('The requested Theme Resource is not part of this Block Preview.');
+            }
+
+            $relative = ResourceReference::fromString($resourcePath);
+            $base = realpath(dirname($resourceRoot));
+            $path = $base === false
+                ? false
+                : realpath($base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative->value));
+
+            if (
+                $base === false
+                || $path === false
+                || !is_file($path)
+                || !$this->isWithin($path, $base)
+            ) {
+                throw new ComponentLibraryPreviewException('The requested Theme Resource file is unavailable.');
+            }
+
+            $content = file_get_contents($path);
+            if (!is_string($content)) {
+                throw new ComponentLibraryPreviewException('The requested Theme Resource file could not be read.');
+            }
+
+            return new ComponentLibraryPreviewResourceResult($content, $this->mimeType($path));
+        } catch (ComponentLibraryPreviewException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            throw new ComponentLibraryPreviewException('The requested Theme Resource is invalid.', 0, $exception);
+        }
+    }
+
+    /**
+     * @return array{?TemplateTree, array<string, string>}
+     */
+    private function resolveThemeStructureForResource(
+        \Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package,
+        BlockDescriptor $block,
+    ): array {
+        [$tree, $paths] = $this->resolveTemplateStructure($package, $block);
+
+        return [$tree, $paths];
+    }
+
+    private function mimeType(string $path): string
+    {
+        return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'css' => 'text/css; charset=UTF-8',
+            'js' => 'application/javascript; charset=UTF-8',
+            'svg' => 'image/svg+xml',
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'woff' => 'font/woff',
+            'woff2' => 'font/woff2',
+            'ttf' => 'font/ttf',
+            'otf' => 'font/otf',
+            default => function_exists('mime_content_type')
+                ? (mime_content_type($path) ?: 'application/octet-stream')
+                : 'application/octet-stream',
+        };
+    }
+
     private function resolveTemplateStructure(
         \Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package,
         BlockDescriptor $block,

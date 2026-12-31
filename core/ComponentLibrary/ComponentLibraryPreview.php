@@ -12,4 +12,10 @@ interface ComponentLibraryPreview
         ComponentLibraryPreviewRequest $request,
         string $resourceReference,
     ): ComponentLibraryPreviewResourceResult;
+
+    public function readThemeResource(
+        ComponentLibraryPreviewRequest $request,
+        string $componentResourceId,
+        string $resourcePath,
+    ): ComponentLibraryPreviewResourceResult;
 }
