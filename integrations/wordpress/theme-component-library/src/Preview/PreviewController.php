@@ -161,9 +161,14 @@ final readonly class PreviewController
             return null;
         }
 
+        $path = parse_url($relativePath, PHP_URL_PATH);
+        if (!is_string($path) || $path === '') {
+            return null;
+        }
+
         $base = dirname($baseReference);
         $segments = $base === '.' ? [] : explode('/', $base);
-        foreach (explode('/', rawurldecode($relativePath)) as $segment) {
+        foreach (explode('/', rawurldecode($path)) as $segment) {
             if ($segment === '' || $segment === '.') {
                 continue;
             }

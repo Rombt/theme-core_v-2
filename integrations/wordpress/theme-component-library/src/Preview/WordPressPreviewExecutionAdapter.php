@@ -294,7 +294,7 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             . '</head><body style="margin:0">'
             . $content
             . $footerAssets
-            . '<script>(function(){const send=function(){parent.postMessage({type:"tcl-preview-height",height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},"*");};new ResizeObserver(send).observe(document.documentElement);window.addEventListener("load",send);send();})();</script>'
+            . '<script>(function(){const send=function(){parent.postMessage({type:"tcl-preview-height",height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},window.location.origin);};new ResizeObserver(send).observe(document.documentElement);window.addEventListener("load",send);send();})();</script>'
             . '</body></html>';
     }
 }
