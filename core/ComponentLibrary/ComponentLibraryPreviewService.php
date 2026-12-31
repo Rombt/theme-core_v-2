@@ -80,7 +80,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
             }
 
             $resourcePaths = $this->resources->resolve($libraryRoot, $blockRoot, $block->resources);
-            [$templateTree, $themeResourcePaths, $architecture] = $this->resolveTemplateStructure($package, $block);
+            [$templateTree, $themeResourcePaths, $architecture, $themeFunctionPaths] = $this->resolveTemplateStructure($package, $block);
             $rootResourceId = $templateTree?->roots()[0]->resource()?->value();
             $implementationPath = $rootResourceId !== null ? ($themeResourcePaths[$rootResourceId] ?? null) : null;
             $adapter = $this->services->get(ComponentLibraryPreviewExecutionAdapter::class);
@@ -99,6 +99,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 $templateTree,
                 $themeResourcePaths,
                 $architecture,
+                $themeFunctionPaths,
             ));
 
             return new ComponentLibraryPreviewResult($html);
@@ -194,14 +195,14 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
     }
 
     /**
-     * @return array{?TemplateTree, array<string, string>, string}
+     * @return array{?TemplateTree, array<string, string>, string, array<string, string>}
      */
     private function resolveTemplateStructure(
         \Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package,
         BlockDescriptor $block,
     ): array {
         if ($block->node === null && $block->composition === null) {
-            return [null, [], 'classic'];
+            return [null, [], 'classic', []];
         }
 
         $loaded = (new ThemeConfigurationPackageLoaderFactory())->create()->load($package);
@@ -282,7 +283,8 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         }
 
         $paths = [];
-        $collect = function (TemplateNode $node) use (&$collect, &$paths, $resolvedRoot, $architecture): void {
+        $functionPaths = [];
+        $collect = function (TemplateNode $node) use (&$collect, &$paths, &$functionPaths, $resolvedRoot, $architecture): void {
             if ($node->resource() !== null && !$node->resourceSkipped()) {
                 $resourceId = $node->resource()->value();
                 $candidate = (new ComponentResourcePathResolver())->representation(
@@ -304,6 +306,32 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 $paths[$resourceId] = $resolved;
             }
 
+            if (
+                $node->function() !== null
+                && $node->function()->enabled()
+                && $node->nodeId() !== null
+                && $node->function()->resource()->value() !== ''
+            ) {
+                $functionId = $node->function()->resource()->value();
+                $functionCandidate = (new ComponentResourcePathResolver())->functionImplementation(
+                    $resolvedRoot,
+                    $functionId,
+                    $architecture,
+                );
+                $functionPath = realpath($functionCandidate);
+                if (
+                    $functionPath === false
+                    || !is_file($functionPath)
+                    || !$this->isWithin($functionPath, $resolvedRoot)
+                ) {
+                    throw new ComponentLibraryPreviewException(sprintf(
+                        'Theme Function Resource "%s" is missing or outside the configured Resource package.',
+                        $functionId,
+                    ));
+                }
+                $functionPaths[$node->nodeId()] = $functionPath;
+            }
+
             foreach ($node->children() as $child) {
                 $collect($child);
             }
@@ -313,7 +341,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
             $collect($root);
         }
 
-        return [$tree, $paths, $architecture];
+        return [$tree, $paths, $architecture, $functionPaths];
     }
 
     private function isWithin(string $path, string $root): bool

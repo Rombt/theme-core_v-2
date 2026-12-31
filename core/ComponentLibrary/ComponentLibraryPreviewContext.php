@@ -20,6 +20,7 @@ final readonly class ComponentLibraryPreviewContext
         public ?\Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTree $templateTree = null,
         public array $themeResourcePaths = [],
         public string $architecture = 'classic',
+        public array $themeFunctionPaths = [],
     ) {
     }
 }
