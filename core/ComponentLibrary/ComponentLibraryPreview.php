@@ -7,4 +7,9 @@ namespace Rombt\ThemeCore\ComponentLibrary;
 interface ComponentLibraryPreview
 {
     public function render(ComponentLibraryPreviewRequest $request): ComponentLibraryPreviewResult;
+
+    public function readResource(
+        ComponentLibraryPreviewRequest $request,
+        string $resourceReference,
+    ): ComponentLibraryPreviewResourceResult;
 }

@@ -90,6 +90,64 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         }
     }
 
+    public function readResource(
+        ComponentLibraryPreviewRequest $request,
+        string $resourceReference,
+    ): ComponentLibraryPreviewResourceResult {
+        $library = $this->catalog->find($request->packageId, $request->libraryId);
+        if ($library === null || $library->libraryRoot === null) {
+            throw new ComponentLibraryPreviewException('The requested Component Library is not registered.');
+        }
+
+        $block = null;
+        foreach ($library->descriptor->blocks as $candidate) {
+            if ($candidate->id->value === $request->blockId) {
+                $block = $candidate;
+                break;
+            }
+        }
+        if (!$block instanceof BlockDescriptor) {
+            throw new ComponentLibraryPreviewException('The requested Block is not registered in this Component Library.');
+        }
+
+        try {
+            $reference = ResourceReference::fromString($resourceReference);
+            $root = realpath($library->libraryRoot);
+            $blockRoot = $root === false ? false : realpath(
+                $root . DIRECTORY_SEPARATOR . $block->categoryId->value . DIRECTORY_SEPARATOR . $block->id->value,
+            );
+            if ($root === false || $blockRoot === false) {
+                throw new ComponentLibraryPreviewException('The selected Block directory is unavailable.');
+            }
+
+            $allowed = array_map(static fn (ResourceReference $item): string => $item->value, $block->resources);
+            if (!in_array($reference->value, $allowed, true)) {
+                throw new ComponentLibraryPreviewException('The requested resource is not declared for this Block.');
+            }
+
+            $paths = $this->resources->resolve($root, $blockRoot, [$reference]);
+            $path = $paths[0] ?? '';
+            if ($path === '' || !is_file($path) || !is_readable($path)) {
+                throw new ComponentLibraryPreviewException('The requested Preview resource is unavailable.');
+            }
+
+            $content = file_get_contents($path);
+            if (!is_string($content)) {
+                throw new ComponentLibraryPreviewException('The requested Preview resource could not be read.');
+            }
+
+            $mimeType = function_exists('mime_content_type')
+                ? (mime_content_type($path) ?: 'application/octet-stream')
+                : 'application/octet-stream';
+
+            return new ComponentLibraryPreviewResourceResult($content, $mimeType);
+        } catch (ComponentLibraryPreviewException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            throw new ComponentLibraryPreviewException('The requested Preview resource is invalid.', 0, $exception);
+        }
+    }
+
     private function resolveImplementationPath(\Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package, BlockDescriptor $block): ?string
     {
         if ($block->node === null && $block->composition === null) {
