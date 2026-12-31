@@ -104,7 +104,9 @@ final class Plugin
         }
 
         try {
-            (new RuntimeHost($themeCoreRoot))->boot();
+            (new PreviewReadOnlyGuard())->run(
+                static fn () => (new RuntimeHost($themeCoreRoot))->boot(),
+            );
         } catch (\Throwable $exception) {
             error_log('Theme Component Library Runtime Host failed: ' . $exception->getMessage());
             if ($showNotice) {
