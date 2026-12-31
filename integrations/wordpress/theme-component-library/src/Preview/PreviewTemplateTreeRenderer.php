@@ -42,10 +42,11 @@ final readonly class PreviewTemplateTreeRenderer
         }
 
         $rendering = $node->rendering();
+        $this->loadFunction($node, $context);
+        if ($rendering !== null && $this->isWordPressRendering($rendering)) {
+            return $this->renderWordPressRendering($node, $rendering, $context);
+        }
         if ($node->resource() === null) {
-            if ($rendering !== null && $this->isWordPressRendering($rendering)) {
-                return $this->renderWordPressRendering($node, $rendering);
-            }
 
             $content = '';
             foreach ($node->children() as $child) {
@@ -170,12 +171,29 @@ final readonly class PreviewTemplateTreeRenderer
             Rendering::Footer,
             Rendering::Sidebar,
             Rendering::SearchForm,
+            Rendering::TemplatePart,
             Rendering::Comments,
         ], true);
     }
 
-    private function renderWordPressRendering(TemplateNode $node, Rendering $rendering): string
-    {
+    private function renderWordPressRendering(
+        TemplateNode $node,
+        Rendering $rendering,
+        ComponentLibraryPreviewContext $context,
+    ): string {
+        if ($context->architecture === 'block') {
+            $slug = $node->destination() ?? $node->resource()?->value();
+            $markup = match ($rendering) {
+                Rendering::Header, Rendering::Footer, Rendering::Sidebar, Rendering::TemplatePart =>
+                    $slug !== null ? '<!-- wp:template-part {"slug":"' . esc_attr($this->normalizeTemplateSlug($slug)) . '"} /-->' : '',
+                Rendering::SearchForm => '<!-- wp:search /-->',
+                Rendering::Comments => '<!-- wp:comments /-->',
+                default => '',
+            };
+
+            return $markup !== '' && function_exists('do_blocks') ? do_blocks($markup) : $markup;
+        }
+
         ob_start();
         try {
             switch ($rendering) {
@@ -199,6 +217,12 @@ final readonly class PreviewTemplateTreeRenderer
                         get_search_form();
                     }
                     break;
+                case Rendering::TemplatePart:
+                    $slug = $node->destination() ?? $node->resource()?->value();
+                    if ($slug !== null && function_exists('get_template_part')) {
+                        get_template_part($this->normalizeTemplateSlug($slug));
+                    }
+                    break;
                 case Rendering::Comments:
                     if (function_exists('comments_template')) {
                         comments_template();
@@ -210,5 +234,26 @@ final readonly class PreviewTemplateTreeRenderer
         } finally {
             ob_end_clean();
         }
+    }
+
+    private function normalizeTemplateSlug(string $slug): string
+    {
+        $slug = preg_replace('/\\.php$/i', '', trim($slug)) ?? trim($slug);
+
+        return str_replace('_', '-', $slug);
+    }
+
+    private function loadFunction(TemplateNode $node, ComponentLibraryPreviewContext $context): void
+    {
+        if ($node->function() === null || !$node->function()->enabled() || $node->nodeId() === null) {
+            return;
+        }
+
+        $path = $context->themeFunctionPaths[$node->nodeId()] ?? null;
+        if (!is_string($path) || !is_file($path)) {
+            throw new RuntimeException(sprintf('Enabled function resource for Node "%s" is unavailable.', $node->nodeId()));
+        }
+
+        require_once $path;
     }
 }
