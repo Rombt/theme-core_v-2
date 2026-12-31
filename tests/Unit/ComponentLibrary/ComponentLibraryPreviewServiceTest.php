@@ -111,7 +111,7 @@ final class ComponentLibraryPreviewServiceTest extends TestCase
 
         $this->service->readResource(
             new ComponentLibraryPreviewRequest('fixture', 'headers', 'main'),
-            'headers/main/preview.php',
+            'headers/main/not-declared.css',
         );
     }
 
