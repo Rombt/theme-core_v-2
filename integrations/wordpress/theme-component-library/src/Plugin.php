@@ -16,6 +16,7 @@ use Rombt\ThemeCoreRuntimeHost\RuntimeHost;
 final class Plugin
 {
     private bool $registered = false;
+    private static bool $runtimeBootAttempted = false;
 
     public function register(): void
     {
@@ -69,6 +70,11 @@ final class Plugin
 
     private static function bootRuntime(bool $showNotice): void
     {
+        if (self::$runtimeBootAttempted) {
+            return;
+        }
+        self::$runtimeBootAttempted = true;
+
         $configPath = dirname(__DIR__) . '/config.php';
         if (!is_file($configPath)) {
             if ($showNotice) {
