@@ -35,12 +35,6 @@ final readonly class ComponentLibraryPreviewResourceResolver
                     $resource->value,
                 ));
             }
-            if (!$this->isWithin($path, $block) && !$this->isWithin($block, $path)) {
-                throw new RuntimeException(sprintf(
-                    'Preview resource "%s" is not associated with the selected Block.',
-                    $resource->value,
-                ));
-            }
             $resolved[] = $path;
         }
 
