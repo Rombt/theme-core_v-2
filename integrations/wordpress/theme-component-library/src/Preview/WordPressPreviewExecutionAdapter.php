@@ -19,29 +19,31 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
     public function render(ComponentLibraryPreviewContext $context): string
     {
-        $this->enqueueResources($context);
-        $this->enqueueThemeResources($context);
+        return (new PreviewReadOnlyGuard())->run(function () use ($context): string {
+            $this->enqueueResources($context);
+            $this->enqueueThemeResources($context);
 
-        if ($context->templateTree !== null) {
-            $content = $this->treeRenderer->render($context->templateTree, $context);
-            $entrypoint = $context->implementationPath ?? $context->blockRoot;
-        } else {
-            $entrypoint = $this->entrypoint($context);
-            if ($entrypoint === null) {
-                throw new RuntimeException('No supported PHP or Block Markup entrypoint exists for this Block.');
+            if ($context->templateTree !== null) {
+                $content = $this->treeRenderer->render($context->templateTree, $context);
+                $entrypoint = $context->implementationPath ?? $context->blockRoot;
+            } else {
+                $entrypoint = $this->entrypoint($context);
+                if ($entrypoint === null) {
+                    throw new RuntimeException('No supported PHP or Block Markup entrypoint exists for this Block.');
+                }
+
+                $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
+                $content = match ($extension) {
+                    'php' => $this->classic->render($entrypoint, $context),
+                    'html', 'htm' => $this->block->render($entrypoint),
+                    default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
+                };
             }
 
-            $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
-            $content = match ($extension) {
-                'php' => $this->classic->render($entrypoint, $context),
-                'html', 'htm' => $this->block->render($entrypoint),
-                default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
-            };
-        }
+            $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
 
-        $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
-
-        return $this->document($content);
+            return $this->document($content);
+        });
     }
 
     private function entrypoint(ComponentLibraryPreviewContext $context): ?string
