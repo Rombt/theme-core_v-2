@@ -27,8 +27,8 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
                 wp_enqueue_stored_styles();
             }
 
-            $this->enqueueResources($context);
             $this->enqueueThemeResources($context);
+            $this->enqueueResources($context);
 
             if ($context->templateTree !== null) {
                 $content = $this->treeRenderer->render($context->templateTree, $context);
