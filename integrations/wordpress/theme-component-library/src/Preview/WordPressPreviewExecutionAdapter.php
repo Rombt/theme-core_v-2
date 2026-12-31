@@ -49,7 +49,9 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             ? [$context->implementationPath, ...$context->resourcePaths]
             : $context->resourcePaths;
 
-        $names = ['preview.php', 'index.php', 'block.php', 'markup.html', 'index.html', 'block.html'];
+        $names = $context->architecture === 'classic'
+            ? ['preview.php', 'classic.php', 'index.php', 'block.php', 'markup.html', 'index.html', 'block.html']
+            : ['preview.html', 'block.html', 'markup.html', 'index.html', 'preview.php', 'index.php'];
         foreach ($candidates as $candidate) {
             if (is_dir($candidate)) {
                 foreach ($names as $name) {
@@ -264,6 +266,13 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
     private function document(string $content): string
     {
+        if (function_exists('wp_enqueue_global_styles')) {
+            wp_enqueue_global_styles();
+        }
+        if (function_exists('wp_enqueue_stored_styles')) {
+            wp_enqueue_stored_styles();
+        }
+
         ob_start();
         if (function_exists('wp_print_styles')) {
             wp_print_styles();

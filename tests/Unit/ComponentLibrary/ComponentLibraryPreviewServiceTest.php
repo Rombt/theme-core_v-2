@@ -58,7 +58,7 @@ final class ComponentLibraryPreviewServiceTest extends TestCase
         $package = $this->createStub(ThemePackageInterface::class);
         $package->method('id')->willReturn(new PackageId('fixture'));
         $package->method('path')->willReturn($this->root);
-        $package->method('configuration')->willReturn([]);
+        $package->method('configuration')->willReturn(['build' => ['architectures' => ['classic']]]);
         $packageRegistration = new ThemePackageRegistration($package);
 
         $packages = $this->createStub(PackageRegistryInterface::class);

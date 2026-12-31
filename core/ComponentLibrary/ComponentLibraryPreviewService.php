@@ -202,7 +202,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         BlockDescriptor $block,
     ): array {
         if ($block->node === null && $block->composition === null) {
-            return [null, [], 'classic', []];
+            return [null, [], RenderingArchitecture::fromPackage($package)->value, []];
         }
 
         $loaded = (new ThemeConfigurationPackageLoaderFactory())->create()->load($package);
