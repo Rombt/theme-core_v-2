@@ -185,8 +185,6 @@ final readonly class PreviewController
                 try {
                     if ($componentResourceId === null) {
                         $preview->readResource($request, $reference);
-                    } else {
-                        $preview->readThemeResource($request, $componentResourceId, $reference);
                     }
                 } catch (\Throwable) {
                     return $matches[0];
