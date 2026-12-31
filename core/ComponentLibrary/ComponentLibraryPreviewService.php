@@ -310,9 +310,9 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 $node->function() !== null
                 && $node->function()->enabled()
                 && $node->nodeId() !== null
-                && $node->function()->resource()->value() !== ''
+                && $node->resource() !== null
             ) {
-                $functionId = $node->function()->resource()->value();
+                $functionId = $node->resource();
                 $functionCandidate = (new ComponentResourcePathResolver())->functionImplementation(
                     $resolvedRoot,
                     $functionId,
