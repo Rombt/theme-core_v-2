@@ -45,7 +45,7 @@ final readonly class PreviewController
                 '/theme-resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)',
                 [
                     'methods' => 'GET',
-                    'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
+                    'permission_callback' => [$this, 'authorize'],
                     'callback' => [$this, 'themeResource'],
                     'args' => [
                         'component_resource' => ['required' => true, 'type' => 'string'],
