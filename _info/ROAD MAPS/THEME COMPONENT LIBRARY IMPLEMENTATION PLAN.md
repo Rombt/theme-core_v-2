@@ -328,9 +328,9 @@ Temforge получает список библиотек явно из `profile
 
 ### Этап 5. WordPress-плагин Theme Component Library: базовая инфраструктура и каталог
 
-**Статус на 2026-12-31: В РАБОТЕ.** Создан самостоятельный плагин в `integrations/wordpress/theme-component-library/`: bootstrap, namespace/autoloading, потребитель публичного Core Catalog API, read-only административный каталог, навигация, поиск и фильтрация статусов. Добавлены WordPress integration tests и инструкция установки. Подробности: [Stage 5 — WordPress Plugin](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-5-WORDPRESS-PLUGIN.md).
+**Статус на 2026-12-31: В РАБОТЕ.** Реализован единый устанавливаемый плагин в `integrations/wordpress/theme-component-library/`. Внутри него сохранены три самостоятельные ответственности: Runtime Host (создание Core Runtime), Bridge (передача Catalog через WordPress API) и Catalog/Admin (read-only интерфейс). Установка и активация выполняются как для одного продукта; отдельных plugin entry points для Runtime Host и Bridge больше нет. Подробности: [Stage 5 — WordPress Plugin](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-5-WORDPRESS-PLUGIN.md).
 
-**Интеграция разделена на три независимые части:** consumer plugin получает Catalog через filter `theme_core/component_library_catalog`; producer-side Bridge принимает уже созданный Composition Runtime через action `theme_core/composition_runtime_ready`; отдельный WordPress Runtime Host создаёт runtime через общий `CompositionRuntimeFactory`, регистрирует Catalog и dispatch-ит action. Build entry point `core/Bootstrap/application.php` использует тот же factory, но продолжает выполнять build workflow только в CLI/build сценарии. Runtime Host работает только на странице Component Library в WordPress Admin для пользователей с capability `read`, использует `THEME_CORE_ROOT` из `wp-config.php` и не запускает build pipeline. Bridge не зависит от `adapter/templix-development-content-sync.php`. Live integration на Lusoria WordPress site ещё требует проверки.
+**Runtime lifecycle:** единый плагин использует общий `CompositionRuntimeFactory`, регистрирует Catalog через `ComponentLibraryCatalogRuntimeRegistrar` и dispatch-ит `theme_core/composition_runtime_ready`. Внутренний Bridge публикует Catalog через `theme_core/component_library_catalog`. Build entry point `core/Bootstrap/application.php` не подключается из WordPress request и build pipeline не запускается. Runtime создаётся только на странице Component Library в WordPress Admin для пользователя с capability `read`; `THEME_CORE_ROOT` задаётся в `wp-config.php`. Bridge не зависит от `adapter/templix-development-content-sync.php`.
 
 **Реализовано:**
 
@@ -355,24 +355,24 @@ Temforge получает список библиотек явно из `profile
 - [x] Добавлены тесты преобразования каталога, package identity и группировки вариантов.
 - [x] Добавлен WordPress integration test escaping недоверенных descriptor values.
 - [x] Зафиксировано, что nonce не применяется к read-only GET-навигации и фильтрам: в плагине нет state-changing действий или endpoints. Любые будущие операции записи обязаны иметь отдельную capability, nonce, validation и escaping.
-- [x] Выполнен WordPress Plugin suite: 8 tests, 20 assertions, PASS (результат локального запуска пользователя 2026-12-31).
-- [x] Реализован отдельный WordPress Bridge listener: принимает `CompositionRuntimeInterface` через `theme_core/composition_runtime_ready`, получает Catalog из service composer и публикует через `theme_core/component_library_catalog` без повторного Core bootstrap.
-- [x] Реализован отдельный Runtime Host plugin, общий `CompositionRuntimeFactory`, package loader factory и Catalog runtime registrar; host dispatch-ит `theme_core/composition_runtime_ready` после регистрации Catalog.
-- [x] Выполнен Component Library Bridge suite: 5 tests, 11 assertions, PASS (результат локального запуска пользователя 2026-12-31).
-- [ ] Выполнить Runtime Host suite и подтвердить live runtime hand-off в WordPress.
+- [x] До объединения выполнен исходный Catalog suite: 8 tests, 20 assertions, PASS (результат локального запуска пользователя 2026-12-31).
+- [x] Реализован внутренний Bridge компонент единого плагина: принимает `CompositionRuntimeInterface` через `theme_core/composition_runtime_ready`, получает Catalog из service composer и публикует через `theme_core/component_library_catalog` без повторного Core bootstrap.
+- [x] Реализован внутренний Runtime Host компонент единого плагина, общий `CompositionRuntimeFactory`, package loader factory и Catalog runtime registrar; host dispatch-ит `theme_core/composition_runtime_ready` после регистрации Catalog.
+- [x] До объединения выполнен исходный Bridge suite: 5 tests, 11 assertions, PASS (результат локального запуска пользователя 2026-12-31).
+- [ ] Выполнить единый WordPress suite после консолидации тестов и подтвердить live runtime hand-off в WordPress.
 - [ ] Подтвердить работу UI на нескольких реально зарегистрированных библиотеках и пакетах.
 - [ ] Подтвердить отсутствие влияния на frontend при деактивации/отсутствии плагина на реальном WordPress site.
 
 **Результат / критерии выхода:**
 
 - [x] Исходный проект плагина существует и имеет самостоятельный bootstrap.
-- [ ] Плагин устанавливается и активируется отдельно; фактическая установка/активация ещё не проверена.
-- [ ] Каталог подтверждённо работает с живым API Theme Core v2 в WordPress; host, bridge и consumer реализованы, но live-проверка на Lusoria WordPress site ещё не выполнена.
+- [ ] Единый плагин устанавливается и активируется в WordPress; фактическая установка/активация ещё не проверена.
+- [ ] Каталог подтверждённо работает с живым API Theme Core v2 в WordPress; все внутренние компоненты реализованы, но live-проверка на Lusoria WordPress site ещё не выполнена.
 - [x] При отсутствии Core API/provider функциональность каталога безопасно отключается без выполнения действий на frontend.
 - [x] Доступ к каталогу защищён WordPress capability; входные параметры sanitise-ятся, вывод escaping-ится.
 - [x] Каталог read-only; nonce не требуется до появления state-changing операций.
-- [x] WordPress Plugin suite: 8 tests / 20 assertions — PASS; Component Library Bridge suite: 5 tests / 11 assertions — PASS.
-- [ ] Runtime Host suite выполнен и результат задокументирован.
+- [x] Исходные дообъединительные Catalog и Bridge suites проходили отдельно; consolidated suite после переноса требует повторного запуска.
+- [ ] Единый WordPress suite выполнен и результат задокументирован.
 
 **Этап 5 не завершён.** До закрытия оставшихся пунктов нельзя переходить к его приёмке.
 

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-<phpunit bootstrap="tests/bootstrap.php" colors="true">
+<phpunit bootstrap="tests/bootstrap.php" colors="true" cacheDirectory="../../../.phpunit.cache/theme-component-library">
     <testsuites>
-        <testsuite name="Theme Component Library WordPress Plugin">
+        <testsuite name="Theme Component Library WordPress Integration">
             <directory suffix="Test.php">tests</directory>
         </testsuite>
     </testsuites>

@@ -1,74 +1,54 @@
-# WordPress host bridge — Component Library Catalog API
+# WordPress Component Library integration contract
 
 ## Назначение
 
-Этот документ фиксирует контракт между владельцем уже инициализированного Theme Core v2 runtime, отдельным WordPress Bridge и необязательным плагином Theme Component Library.
+Документ описывает внутренний контракт трёх компонентов, поставляемых одним WordPress-плагином integrations/wordpress/theme-component-library/:
 
-Плагин каталога является потребителем API. Bridge — отдельная WordPress-интеграция producer-side. Он не загружает `package.php`, не читает descriptors, не ищет package paths и не создаёт второй Core runtime. Bridge не связан с `integrations/wordpress/adapter/templix-development-content-sync.php`.
+- Runtime Host создаёт и владеет Composition Runtime на нужном WordPress admin request.
+- Bridge получает уже созданный Runtime и публикует Catalog.
+- Catalog/Admin потребляет публичный Core API и отображает read-only интерфейс.
+
+Разделение ответственности сохраняется внутри единого продукта. Отдельные WordPress plugin entry points и отдельная установка Runtime Host/Bridge не используются.
 
 ## Runtime hand-off: WordPress action
 
-- **Action:** `theme_core/composition_runtime_ready`
-- **Argument:** экземпляр `Rombt\\ThemeCore\\Composition\\Contracts\\CompositionRuntimeInterface`.
-- **Когда dispatch:** после сборки Composition Runtime и регистрации `ComponentLibraryCatalog` в его service composer.
-- **Владелец dispatch:** WordPress host integration, которая создаёт/владеет runtime. Bridge не создаёт runtime и не вызывает Core bootstrap.
+- Action: theme_core/composition_runtime_ready
+- Argument: экземпляр Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface.
+- Dispatch выполняется после сборки Composition Runtime и регистрации ComponentLibraryCatalog в service composer.
+- Владелец dispatch: внутренний Runtime Host компонент единого плагина.
 
-Пример со стороны host runtime owner:
-
-```php
-do_action(
-    'theme_core/composition_runtime_ready',
-    $compositionRuntime,
-);
-```
-
-Bridge подписывается на action, проверяет тип runtime, извлекает Catalog через:
-
-```php
-$compositionRuntime->services()->get(
-    \\Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog::class,
-);
-```
-
-Если Core interface, runtime или service недоступны либо service имеет неверный тип, Bridge безопасно не публикует Catalog.
+Внутренний Bridge подписывается на action, проверяет тип Runtime и извлекает Catalog через service composer. Bridge не создаёт Runtime и не вызывает Core bootstrap.
 
 ## WordPress filter contract
 
-- **Filter:** `theme_core/component_library_catalog`
-- **Input:** `null` (или значение, переданное предыдущими callbacks).
-- **Output:** экземпляр `Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog`; если Catalog недоступен, вернуть входное значение без изменений.
-- **Catalog contract:** read-only `all()`, `find($packageId, $libraryId)`, `diagnostics()`.
-- **Identity:** Package ID + Library ID; одинаковый Library ID в разных пакетах не является конфликтом.
+- Filter: theme_core/component_library_catalog
+- Input: null или значение от предыдущих callbacks.
+- Output: экземпляр Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog; если Catalog недоступен, входное значение не подменяется.
+- Catalog contract: read-only all(), find($packageId, $libraryId), diagnostics().
+- Identity: Package ID + Library ID; одинаковый Library ID в разных пакетах не является конфликтом.
 - Bridge не перезаписывает уже переданный валидный Catalog.
 
-## Lifecycle и WordPress runtime host
+## Runtime lifecycle
 
-`core/Bootstrap/application.php` остаётся build-oriented entry point и не подключается из WordPress request. Создание Application, Kernel и Composition Runtime вынесено в общий `CompositionRuntimeFactory`, который используется и build entry point, и отдельным WordPress Runtime Host.
+core/Bootstrap/application.php остаётся build-oriented entry point и не подключается из WordPress request. Создание Application, Kernel и Composition Runtime выполняется общим CompositionRuntimeFactory, который используется как build entry point, так и внутренним Runtime Host.
 
-Runtime Host расположен в `integrations/wordpress/component-library-runtime-host/`. Он:
+Runtime Host:
+1. загружает Composer autoloader из THEME_CORE_ROOT;
+2. создаёт Composition Runtime через CompositionRuntimeFactory, не выполняя build pipeline;
+3. загружает конфигурационные пакеты через ThemeConfigurationPackageLoaderFactory;
+4. регистрирует ComponentLibraryCatalog через ComponentLibraryCatalogRuntimeRegistrar;
+5. dispatch-ит theme_core/composition_runtime_ready с тем же Runtime.
 
-1. загружает Composer autoloader из Theme Core root;
-2. создаёт Composition Runtime через `CompositionRuntimeFactory`, не выполняя build pipeline;
-3. загружает конфигурационные пакеты через общий `ThemeConfigurationPackageLoaderFactory`;
-4. регистрирует `ComponentLibraryCatalog` через `ComponentLibraryCatalogRuntimeRegistrar`;
-5. dispatch-ит `theme_core/composition_runtime_ready` с тем же runtime.
-
-Host запускается только на странице Component Library для аутентифицированных WordPress Admin users с capability `read`. Для определения Core root требуется константа `THEME_CORE_ROOT` в `wp-config.php`. Bridge остаётся отдельным publisher и не запускает Core bootstrap.
-
-Код host integration реализован. Live-проверка установки и работы трёх плагинов в WordPress-среде Lusoria ещё не выполнена.
-
-## Проверка совместимости
-
-Плагин Theme Component Library проверяет:
-1. загружен ли Core interface через Composer autoloader;
-2. возвращает ли filter объект, реализующий этот interface.
-
-Невалидный ответ рассматривается как недоступный API. Плагин показывает non-fatal Admin notice и не пытается исправлять конфигурацию или загружать пакеты.
+Запуск ограничен страницей Component Library в WordPress Admin для пользователя с capability read. На других Admin страницах и frontend Runtime не создаётся. THEME_CORE_ROOT задаётся в wp-config.php.
 
 ## Разделение интеграций
 
-`component-library-bridge` и `adapter/templix-development-content-sync.php` — независимые WordPress integrations с разными задачами. Bridge не использует REST API, синхронизацию страниц/медиа или внутренние классы Templix Adapter. Изменения в одной интеграции не должны требовать загрузки другой.
+Bridge не использует REST API, синхронизацию страниц/медиа или внутренние классы Templix Adapter. Он не читает package.php, descriptors или package paths. Плагин Catalog также не загружает конфигурационные пакеты самостоятельно: он получает типизированный Catalog через публичный API.
+
+## Совместимость и отказоустойчивость
+
+При недоступном Core interface, невалидном Runtime, отсутствующем service или невалидном Catalog данные не публикуются. Административный интерфейс показывает non-fatal notice; обычная работа сайта и frontend остаются незатронутыми.
 
 ## Текущий статус
 
-Реализованы общий Composition Runtime factory, общий package loader factory, Catalog runtime registrar, отдельный WordPress Runtime Host, Bridge listener и consumer plugin. Host dispatch-ит runtime-ready action после регистрации Catalog. Отдельные Plugin и Bridge suites прошли; Runtime Host suite и live-проверка на WordPress-сайте Lusoria остаются открытыми.
+Runtime Host, Bridge и Catalog/Admin поставляются одним плагином с раздельными внутренними компонентами. Публичные action/filter contracts сохранены. Live установка и E2E-проверка на WordPress-среде Lusoria остаются условиями приёмки Stage 5.

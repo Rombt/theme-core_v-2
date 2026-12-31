@@ -13,7 +13,7 @@ require_once $composerAutoloader;
 
 $wordpressTestsDirectory = getenv('WP_TESTS_DIR');
 if (!is_string($wordpressTestsDirectory) || !is_file($wordpressTestsDirectory . '/includes/bootstrap.php')) {
-    throw new RuntimeException('Set WP_TESTS_DIR to the WordPress core tests directory before running plugin integration tests.');
+    throw new RuntimeException('Set WP_TESTS_DIR to the WordPress core test suite directory before running Component Library tests.');
 }
 
 require_once $wordpressTestsDirectory . '/includes/bootstrap.php';

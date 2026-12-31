@@ -1,49 +1,61 @@
 # Theme Component Library — WordPress plugin
 
-Standalone, optional WordPress administration plugin for browsing Component Libraries registered by Theme Core v2.
+A single optional WordPress plugin that packages three internally separated components:
+
+- **Runtime Host** initializes Theme Core v2 for the Component Library admin request.
+- **Bridge** publishes the already initialized ComponentLibraryCatalog through the WordPress filter contract.
+- **Catalog/Admin** provides the read-only administration interface.
+
+## Configuration
+
+Define the absolute path to the Theme Core v2 repository in wp-config.php:
+
+~~~php
+define('THEME_CORE_ROOT', 'F:/web/theme-core_v2');
+~~~
+
+The directory must contain vendor/autoload.php and config/theme-core.config.php. Theme Core configuration remains the source of package paths and package selection.
 
 ## Installation
 
-1. Copy this directory to `wp-content/plugins/theme-component-library/`.
-2. Activate **Theme Component Library** in WordPress.
-3. Open **Component Library** in the WordPress administration menu.
+1. Copy this directory to wp-content/plugins/theme-component-library/.
+2. Activate Theme Component Library in WordPress.
+3. Open Component Library in the WordPress administration menu.
 
-The plugin does not modify site content, theme files, configuration packages, or build output. It registers an administration page only and uses the WordPress `read` capability. It does not expose REST routes or write operations.
+No companion Runtime Host or Bridge plugins are required. Their responsibilities are implemented as internal components of this plugin and retain separate classes and contracts.
 
-## Theme Core v2 API integration
+## Runtime lifecycle and API
 
-The plugin consumes the public `Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog` interface. The Core autoloader must already be available in the WordPress process.
+On the Component Library admin request, for an authenticated user with the read capability, the Runtime Host loads the Core Composer autoloader, creates the Composition Runtime through the shared CompositionRuntimeFactory, registers ComponentLibraryCatalog through ComponentLibraryCatalogRuntimeRegistrar, and dispatches theme_core/composition_runtime_ready.
 
-The separate Theme Core Component Library Runtime Host plugin owns initialization of the WordPress-request Composition Runtime and publishes it through the Component Library Bridge. Configure `THEME_CORE_ROOT` in `wp-config.php` and activate Runtime Host, Bridge, and this consumer plugin together. The host dispatches the runtime-ready action; the Bridge exposes the read-only catalog through this WordPress filter:
+The internal Bridge receives the existing runtime and publishes the Catalog through theme_core/component_library_catalog. The Catalog consumer reads only the public Core API. The plugin does not include core/Bootstrap/application.php, execute the build pipeline, or inspect package files itself.
 
-```php
-add_filter(
-    'theme_core/component_library_catalog',
-    static fn ($catalog) => $catalog ?? $initializedCatalog,
-);
-```
-
-The filter must return an instance of `ComponentLibraryCatalog` or leave the value unchanged. The plugin never loads package files, resolves package paths, or bootstraps Theme Core itself. If the interface or a compatible catalog provider is unavailable, the administration page displays a non-fatal notice and the site continues to operate normally.
-
-**Integration boundary:** this plugin never creates a Core runtime or infers package locations. Runtime Host uses the shared Core runtime factory without executing the theme build; Bridge only extracts and publishes the Catalog. The host plugin is required for live package data.
+The action and filter names and their semantics remain unchanged. The Bridge does not depend on the Templix Development Content Sync adapter.
 
 ## Catalog behavior
 
-- Libraries are identified by the composite `package-id/library-id`.
-- All registered libraries and their explicit statuses are listed.
-- Browsing a library is enabled only when its status is `ready`.
-- All declared categories remain visible, including categories with no matching blocks.
-- Blocks default to `ready`; the status selector supports `experimental`, `in_progress`, `deprecated`, and all non-deprecated statuses.
-- Variant names and descriptions are displayed. A supplied variant status is shown as metadata only; it is not used for filtering or readiness decisions.
+- Libraries are identified by the composite package-id/library-id.
+- Browsing is enabled only for libraries with status ready.
+- All declared categories remain visible, including empty categories.
+- Blocks default to ready; filters support experimental, in_progress, deprecated, and all non-deprecated statuses.
 - Search matches block names and descriptions.
+- Variant status is displayed as metadata only; Variant status filtering remains deferred.
 
-The catalog is read-only. Filtering and navigation use GET requests; no nonce is required because no state-changing operation or endpoint exists. Any future state-changing action must add a dedicated capability check, nonce verification, input validation, and output escaping.
+## Safety and failure behavior
+
+- Runtime initialization occurs only on the Component Library admin request, not on other admin pages or frontend requests.
+- The plugin uses the WordPress read capability and performs no content or option writes.
+- No REST routes or state-changing actions are registered.
+- Missing configuration, Core API, or Catalog results in a non-fatal admin notice; detailed runtime failures are written to the PHP error log.
+- Deactivating or omitting this plugin does not affect normal theme rendering.
 
 ## Tests
 
-Run from the Theme Core v2 repository root after setting `WP_TESTS_DIR`:
+Run the consolidated WordPress integration suite from the Theme Core v2 repository root:
 
-```powershell
+~~~powershell
 $env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
 vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml.dist --display-errors --display-warnings
-```
+~~~
+
+The suite includes the Catalog, Bridge, and Runtime Publisher tests. Live WordPress installation and end-to-end verification against a real configuration package remain separate acceptance checks.

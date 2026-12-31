@@ -7,14 +7,14 @@
 
 ## Component libraries
 
-- [ADR-002: Архитектура Theme Component Library](decisions/ADR-002-theme-component-library.md) — принятое решение о самостоятельном WordPress-плагине, контракте библиотек, распределении ответственности Theme Core v2 / Temforge / конфигурационных пакетов, каталоге, Preview и статусах готовности.
-- [Contract Specification 2.0](CONTRACT-SPECIFICATION.md) — реализованная базовая схема descriptor, сущности, статусы, ID, versioning и правила первичной валидации.\n- [Component Library Decisions](decisions/COMPONENT-LIBRARY-DECISIONS.md) — журнал согласованных решений по объявлению библиотек, descriptors, ID, конфликтам, версиям, API, валидации, Preview, безопасности, статусам, Temforge, физической структуре исходников Library → Category → Block и разделению библиотечных ресурсов и ресурсов обычной сборки темы.
-- [Stage 0 — Technical Design](STAGE-0-TECHNICAL-DESIGN.md) — инвентаризация текущих механизмов Core, WordPress Adapter, Temforge и Lusoria; карта потоков данных и тестовая стратегия. Исторические Draft-рекомендации дополнены ссылкой на утверждённые решения.
-- [Stage 5 — WordPress Plugin](STAGE-5-WORDPRESS-PLUGIN.md) — реализация самостоятельного WordPress-плагина, административного каталога, тестового набора и открытые условия приёмки.
-- [WordPress Core Catalog Bridge](WORDPRESS-API-BRIDGE.md) — отдельная producer-side интеграция, runtime-ready action, передача уже инициализированного Core Catalog через WordPress filter и границы host lifecycle.
-- WordPress Runtime Host — `integrations/wordpress/component-library-runtime-host/`; общий Composition Runtime factory, регистрация Catalog и dispatch runtime-ready action в WordPress Admin lifecycle.
+- [ADR-002: Архитектура Theme Component Library](decisions/ADR-002-theme-component-library.md) — принятое решение о контракте библиотек, распределении ответственности Theme Core v2 / Temforge / конфигурационных пакетов, каталоге, Preview и статусах готовности. WordPress-реализация поставляется одним необязательным плагином.
+- [Contract Specification 2.0](CONTRACT-SPECIFICATION.md) — схема descriptor, сущности, статусы, ID, versioning и правила первичной валидации.
+- [Component Library Decisions](decisions/COMPONENT-LIBRARY-DECISIONS.md) — журнал согласованных решений.
+- [Stage 0 — Technical Design](STAGE-0-TECHNICAL-DESIGN.md) — инвентаризация механизмов Core, WordPress Adapter, Temforge и Lusoria; карта потоков данных и тестовая стратегия.
+- [Stage 5 — WordPress Plugin](STAGE-5-WORDPRESS-PLUGIN.md) — единый устанавливаемый WordPress-плагин с внутренними Runtime Host, Bridge и Catalog/Admin компонентами.
+- [WordPress Component Library integration contract](WORDPRESS-API-BRIDGE.md) — runtime-ready action, передача Catalog через WordPress filter и границы host lifecycle.
 
-Эти документы дополняют существующие архитектурные материалы Theme Core v2 о Design System Layer, Node / Composition / Rendering и интеграции theme.json в Classic / Elementor / Hybrid Theme. Они не заменяют эти модели и не означают, что механизм произвольной адресации BEM-классов стандартным WordPress theme.json уже реализован.
+Эти документы дополняют существующие архитектурные материалы Theme Core v2 о Design System Layer, Node / Composition / Rendering и интеграции theme.json в Classic / Elementor / Hybrid Theme.
 
 ## Спецификация контракта
 
