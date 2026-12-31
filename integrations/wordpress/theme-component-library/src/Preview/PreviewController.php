@@ -28,6 +28,16 @@ final readonly class PreviewController
                 'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
                 'callback' => [$this, 'render'],
             ]);
+            register_rest_route(
+                self::REST_NAMESPACE,
+                '/resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)',
+                [
+                    'methods' => 'GET',
+                    'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
+                    'callback' => [$this, 'resource'],
+                    'args' => ['resource' => ['required' => true, 'type' => 'string']],
+                ],
+            );
         });
     }
 
@@ -61,20 +71,53 @@ final readonly class PreviewController
         }
     }
 
+    public function resource(WP_REST_Request $request): WP_REST_Response
+    {
+        $preview = $this->provider->preview();
+        if ($preview === null) {
+            return new WP_REST_Response(['message' => 'Preview API unavailable.'], 503);
+        }
+
+        try {
+            $resource = $preview->readResource(
+                new ComponentLibraryPreviewRequest(
+                    (string) $request->get_param('package_id'),
+                    (string) $request->get_param('library_id'),
+                    (string) $request->get_param('block_id'),
+                ),
+                (string) $request->get_param('resource'),
+            );
+
+            return new WP_REST_Response($resource->content, 200, [
+                'Content-Type' => $resource->mimeType,
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+                'X-TCL-Raw-Resource' => '1',
+            ]);
+        } catch (\\Throwable $exception) {
+            error_log('Theme Component Library Preview resource failed: ' . $exception->getMessage());
+            return new WP_REST_Response(['message' => 'Preview resource unavailable.'], 404);
+        }
+    }
+
     public function serveHtml(bool $served, mixed $result, mixed $request, mixed $server): bool
     {
         if (!$result instanceof WP_REST_Response) {
             return $served;
         }
 
-        $contentType = $result->get_headers()['content-type'] ?? '';
-        if (!is_string($contentType) || !str_starts_with(strtolower($contentType), 'text/html')) {
+        $headers = $result->get_headers();
+        $contentType = $headers['content-type'] ?? '';
+        $isRawResource = ($headers['x-tcl-raw-resource'] ?? '') === '1';
+        if (!$isRawResource && (!is_string($contentType) || !str_starts_with(strtolower($contentType), 'text/html'))) {
             return $served;
         }
 
         status_header($result->get_status());
-        foreach ($result->get_headers() as $name => $value) {
-            header($name . ': ' . $value);
+        foreach ($headers as $name => $value) {
+            if ($name !== 'x-tcl-raw-resource') {
+                header($name . ': ' . $value);
+            }
         }
         echo (string) $result->get_data();
 

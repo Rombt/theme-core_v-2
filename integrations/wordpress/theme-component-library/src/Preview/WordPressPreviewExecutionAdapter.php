@@ -24,6 +24,7 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
         }
 
         $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
+        $this->enqueueResources($context);
         $content = match ($extension) {
             'php' => $this->classic->render($entrypoint, $context),
             'html', 'htm' => $this->block->render($entrypoint),
@@ -71,12 +72,70 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
         return null;
     }
 
+    private function enqueueResources(ComponentLibraryPreviewContext $context): void
+    {
+        if (!function_exists('wp_enqueue_style') || !function_exists('wp_enqueue_script')) {
+            return;
+        }
+
+        foreach ($context->block->resources as $index => $reference) {
+            $path = $context->resourcePaths[$index] ?? null;
+            if (!is_string($path) || !is_file($path)) {
+                continue;
+            }
+
+            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            if (!in_array($extension, ['css', 'js'], true)) {
+                continue;
+            }
+
+            $url = add_query_arg(
+                [
+                    'resource' => $reference->value,
+                    '_wpnonce' => wp_create_nonce('wp_rest'),
+                ],
+                rest_url(
+                    PreviewController::REST_NAMESPACE
+                    . '/resource/' . rawurlencode($context->library->packageId->value())
+                    . '/' . rawurlencode($context->library->descriptor->id->value)
+                    . '/' . rawurlencode($context->block->id->value)
+                ),
+            );
+            $handle = 'tcl-preview-' . substr(hash('sha256', $context->library->identity() . '/' . $context->block->id->value . '/' . $index), 0, 16);
+
+            if ($extension === 'css') {
+                wp_register_style($handle, $url, [], null);
+                wp_enqueue_style($handle);
+            } else {
+                wp_register_script($handle, $url, [], null, true);
+                wp_enqueue_script($handle);
+            }
+        }
+    }
+
     private function document(string $content): string
     {
+        ob_start();
+        if (function_exists('wp_print_styles')) {
+            wp_print_styles();
+        }
+        if (function_exists('wp_print_head_scripts')) {
+            wp_print_head_scripts();
+        }
+        $headAssets = (string) ob_get_clean();
+
+        ob_start();
+        if (function_exists('wp_print_footer_scripts')) {
+            wp_print_footer_scripts();
+        }
+        $footerAssets = (string) ob_get_clean();
+
         return '<!doctype html><html><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            . $headAssets
             . '</head><body style="margin:0">'
             . $content
+            . $footerAssets
             . '<script>(function(){const send=function(){parent.postMessage({type:"tcl-preview-height",height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},"*");};new ResizeObserver(send).observe(document.documentElement);window.addEventListener("load",send);send();})();</script>'
             . '</body></html>';
     }
