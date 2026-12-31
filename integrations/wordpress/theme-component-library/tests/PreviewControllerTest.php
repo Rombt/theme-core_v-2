@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\\ThemeComponentLibrary;
+namespace Tests\ThemeComponentLibrary;
 
-use Rombt\\ThemeComponentLibrary\\Api\\CorePreviewProvider;
-use Rombt\\ThemeComponentLibrary\\Preview\\PreviewController;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreview;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewRequest;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewResourceResult;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewResult;
+use Rombt\ThemeComponentLibrary\Api\CorePreviewProvider;
+use Rombt\ThemeComponentLibrary\Preview\PreviewController;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewRequest;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewResourceResult;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewResult;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
