@@ -45,8 +45,13 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             if (is_dir($candidate)) {
                 foreach ($names as $name) {
                     $nested = $candidate . DIRECTORY_SEPARATOR . $name;
-                    if (is_file($nested)) {
-                        return $nested;
+                    $resolvedNested = realpath($nested);
+                    if (
+                        $resolvedNested !== false
+                        && is_file($resolvedNested)
+                        && $this->isWithin($resolvedNested, $context->libraryRoot)
+                    ) {
+                        return $resolvedNested;
                     }
                 }
                 continue;
@@ -64,12 +69,29 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
         foreach ($names as $name) {
             $candidate = $context->blockRoot . DIRECTORY_SEPARATOR . $name;
-            if (is_file($candidate)) {
-                return $candidate;
+            $resolvedCandidate = realpath($candidate);
+            if (
+                $resolvedCandidate !== false
+                && is_file($resolvedCandidate)
+                && $this->isWithin($resolvedCandidate, $context->libraryRoot)
+            ) {
+                return $resolvedCandidate;
             }
         }
 
         return null;
+    }
+
+    private function isWithin(string $path, string $root): bool
+    {
+        $path = rtrim($path, '/\\\\');
+        $root = rtrim($root, '/\\\\');
+        if (DIRECTORY_SEPARATOR === '\\\\') {
+            $path = strtolower($path);
+            $root = strtolower($root);
+        }
+
+        return $path === $root || str_starts_with($path, $root . DIRECTORY_SEPARATOR);
     }
 
     private function enqueueResources(ComponentLibraryPreviewContext $context): void
