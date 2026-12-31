@@ -12,7 +12,6 @@ use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNode;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateTree;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\ValueObjects\TemplateNodeType;
-use Rombt\ThemeCore\ComponentLibrary\BlockDescriptor;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDescriptor;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewContext;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryRegistration;
