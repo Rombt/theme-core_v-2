@@ -120,8 +120,21 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 throw new ComponentLibraryPreviewException('The selected Block directory is unavailable.');
             }
 
-            $allowed = array_map(static fn (ResourceReference $item): string => $item->value, $block->resources);
-            if (!in_array($reference->value, $allowed, true)) {
+            $allowed = false;
+            foreach ($block->resources as $declared) {
+                if ($reference->value === $declared->value) {
+                    $allowed = true;
+                    break;
+                }
+                if (str_starts_with($reference->value, $declared->value . '/')) {
+                    $declaredPath = realpath($root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $declared->value));
+                    if ($declaredPath !== false && is_dir($declaredPath)) {
+                        $allowed = true;
+                        break;
+                    }
+                }
+            }
+            if (!$allowed) {
                 throw new ComponentLibraryPreviewException('The requested resource is not declared for this Block.');
             }
 
