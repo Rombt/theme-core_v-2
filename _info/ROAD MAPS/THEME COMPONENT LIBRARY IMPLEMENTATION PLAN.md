@@ -412,8 +412,8 @@ Temforge получает список библиотек явно из `profile
 - [x] Добавлены отдельные lazy iframe и базовая автоматическая высота.
 - [x] Добавлен явный PreviewDataGuard для обязательных Site Data; искусственные данные не генерируются.
 - [x] Реализовать разрешение Node/Composition через Theme IR TemplateTree, дочерние Nodes/Compositions, Slots и Node Function Resources; требуется проверка на реальных пакетах.
-- [x] Реализовать отдельный resource REST endpoint и enqueue объявленных CSS/JS внутри iframe.
-- [ ] Завершить выдачу вложенных изображений, SVG и шрифтов и переписывание относительных URL в CSS.
+- [x] Реализовать Component Library и Theme Resource REST endpoints, enqueue CSS/JS, выдачу изображений/SVG/шрифтов и переписывание относительных CSS/HTML asset URLs.
+- [ ] Завершить поддержку `srcset`, inline CSS URLs и глобальных ресурсов, не привязанных к Theme IR Component Resource.
 - [ ] Завершить security hardening CSP/sandbox и проверку postMessage.
 - [ ] Добавить полный набор Core/Plugin/security/E2E тестов и пройти локальную проверку.
 - [ ] Подтвердить работу на реальном WordPress Runtime и реальном конфигурационном пакете.
