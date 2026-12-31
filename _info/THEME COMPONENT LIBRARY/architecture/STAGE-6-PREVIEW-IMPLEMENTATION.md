@@ -35,7 +35,7 @@
 - `Preview/BlockPreviewRenderer` — обрабатывает Block Markup штатным `do_blocks()`.
 - `Preview/PreviewController` — регистрирует HTML Preview и raw resource REST endpoints, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
 - `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
-- `ComponentLibraryPreview::readResource()` — отдаёт только объявленные и проверенные файлы Component Library; CSS/JS загружаются внутри iframe через этот endpoint.
+- `ComponentLibraryPreview::readResource()` — отдаёт только объявленные и проверенные файлы Component Library; CSS/JS загружаются внутри iframe через этот endpoint, вложенные URL в CSS переписываются на контролируемый ресурсный endpoint.
 
 Bridge публикует Preview Service и регистрирует WordPress execution adapter в существующем Runtime. Runtime Host запускается как для Admin Catalog request, так и для отдельного REST Preview request.
 
@@ -77,7 +77,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 Пока не завершено:
 
 - полноценное построение самостоятельного Block Preview через Theme IR с сохранением Slots, дочерних Nodes и вложенных Compositions;
-- контролируемая доставка вложенных изображений, SVG и шрифтов, а также переписывание относительных URL внутри CSS;
+- переписывание относительных URL в HTML-разметке и поддержка ресурсов темы, которые находятся вне Component Library;
 - окончательная проверка CSP/sandbox и origin/source handshake для `postMessage()`;
 - проверка, что production-состояние не изменяется всеми поддерживаемыми Block implementations;
 - полные unit, integration, security и E2E тесты;
@@ -88,8 +88,10 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 ## 5. Тесты, добавленные в репозиторий
 
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
+- `tests/Unit/ComponentLibrary/ComponentLibraryPreviewServiceTest.php`: Preview service, read-only выдача вложенных ресурсов и отказ для недопустимых путей.
 - `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
 - `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data и обработка Block Markup.
+- `integrations/wordpress/theme-component-library/tests/PreviewControllerTest.php`: регистрация REST routes и выдача resource response.
 
 Тесты добавлены, но не запускались в этой среде. Их результаты должен предоставить локальный запуск пользователя.
 
@@ -106,7 +108,7 @@ WordPress Plugin suite:
 
 ```powershell
 $env:WP_TESTS_DIR = 'F:\web\wordpress-develop\tests\phpunit'
-vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml.dist
+vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml.dist.dist
 ```
 
 Если PHPUnit конфигурация плагина в текущем checkout называется иначе, следует использовать фактический путь из дерева репозитория.
