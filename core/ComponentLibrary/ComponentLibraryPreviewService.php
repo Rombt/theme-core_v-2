@@ -136,9 +136,22 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 throw new ComponentLibraryPreviewException('The requested Preview resource could not be read.');
             }
 
-            $mimeType = function_exists('mime_content_type')
-                ? (mime_content_type($path) ?: 'application/octet-stream')
-                : 'application/octet-stream';
+            $mimeType = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                'css' => 'text/css; charset=UTF-8',
+                'js' => 'application/javascript; charset=UTF-8',
+                'svg' => 'image/svg+xml',
+                'png' => 'image/png',
+                'jpg', 'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'webp' => 'image/webp',
+                'woff' => 'font/woff',
+                'woff2' => 'font/woff2',
+                'ttf' => 'font/ttf',
+                'otf' => 'font/otf',
+                default => function_exists('mime_content_type')
+                    ? (mime_content_type($path) ?: 'application/octet-stream')
+                    : 'application/octet-stream',
+            };
 
             return new ComponentLibraryPreviewResourceResult($content, $mimeType);
         } catch (ComponentLibraryPreviewException $exception) {

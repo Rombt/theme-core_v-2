@@ -22,6 +22,7 @@ final readonly class PreviewController
 
     public function register(): void
     {
+        add_filter('rest_pre_serve_request', [$this, 'serveHtml'], 10, 4);
         add_action('rest_api_init', function (): void {
             register_rest_route(self::REST_NAMESPACE, self::REST_ROUTE, [
                 'methods' => 'GET',
@@ -126,8 +127,6 @@ final readonly class PreviewController
 
     private function htmlResponse(string $html, int $status = 200): WP_REST_Response
     {
-        add_filter('rest_pre_serve_request', [$this, 'serveHtml'], 10, 4);
-
         return new WP_REST_Response($html, $status, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-store, private',
