@@ -87,6 +87,56 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertStringContainsString('<p>Block preview</p>', $html);
     }
 
+
+    public function test_theme_ir_tree_renderer_substitutes_composition_slots(): void
+    {
+        $parentPath = $this->root . '/category/block/parent.php';
+        $childPath = $this->root . '/category/block/child.php';
+        file_put_contents($parentPath, '<?php echo "<section>@slot_1</section>";');
+        file_put_contents($childPath, '<?php echo "<span>Child node</span>";');
+
+        $child = new TemplateNode(
+            id: 'child-instance',
+            nodeId: 'child-node',
+            compositionId: null,
+            type: new TemplateNodeType('content'),
+            resource: new TemplateResource('child'),
+            function: null,
+            rendering: Rendering::Inline,
+            slot: 1,
+            instancePath: ['parent', 'child-instance'],
+        );
+        $parent = new TemplateNode(
+            id: 'parent',
+            nodeId: null,
+            compositionId: 'parent-composition',
+            type: new TemplateNodeType('section'),
+            resource: new TemplateResource('parent'),
+            function: null,
+            rendering: Rendering::Inline,
+            slot: null,
+            children: [$child],
+            instancePath: ['parent'],
+        );
+
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->context->packageRoot,
+            $this->context->libraryRoot,
+            $this->context->blockRoot,
+            $parentPath,
+            [],
+            new TemplateTree([$parent]),
+            ['parent' => $parentPath, 'child' => $childPath],
+            'classic',
+        );
+
+        $html = (new PreviewTemplateTreeRenderer())->render(new TemplateTree([$parent]), $context);
+
+        self::assertSame('<section><span>Child node</span></section>', $html);
+    }
+
     private function removeDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
