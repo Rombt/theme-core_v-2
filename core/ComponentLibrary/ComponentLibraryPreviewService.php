@@ -9,8 +9,6 @@ use Rombt\ThemeCore\ThemeConfiguration\PackageId;
 use Rombt\ThemeCore\ThemeConfiguration\DomainId;
 use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackageLoaderFactory;
 use Rombt\ThemeCore\ThemeConfiguration\ResourcePackagePathResolver;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
 use Rombt\ThemeCore\Resources\ComponentResourcePathResolver;
 use Rombt\ThemeCore\Platform\RenderingArchitecture;
 use Rombt\ThemeCore\ThemeComponents\Domains\Nodes\NodesComponent;
@@ -169,22 +167,7 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
                 throw new ComponentLibraryPreviewException('The requested Preview resource could not be read.');
             }
 
-            $mimeType = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
-                'css' => 'text/css; charset=UTF-8',
-                'js' => 'application/javascript; charset=UTF-8',
-                'svg' => 'image/svg+xml',
-                'png' => 'image/png',
-                'jpg', 'jpeg' => 'image/jpeg',
-                'gif' => 'image/gif',
-                'webp' => 'image/webp',
-                'woff' => 'font/woff',
-                'woff2' => 'font/woff2',
-                'ttf' => 'font/ttf',
-                'otf' => 'font/otf',
-                default => function_exists('mime_content_type')
-                    ? (mime_content_type($path) ?: 'application/octet-stream')
-                    : 'application/octet-stream',
-            };
+            $mimeType = $this->mimeType($path);
 
             return new ComponentLibraryPreviewResourceResult($content, $mimeType);
         } catch (ComponentLibraryPreviewException $exception) {
@@ -194,9 +177,6 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         }
     }
 
-    /**
-     * @return array{?TemplateTree, array<string, string>, string, array<string, string>}
-     */
     public function readThemeResource(
         ComponentLibraryPreviewRequest $request,
         string $componentResourceId,
