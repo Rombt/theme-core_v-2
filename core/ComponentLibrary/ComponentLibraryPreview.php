@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\ComponentLibrary;
+namespace Rombt\ThemeCore\ComponentLibrary;
 
 interface ComponentLibraryPreview
 {

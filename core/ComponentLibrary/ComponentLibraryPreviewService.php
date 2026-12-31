@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\ComponentLibrary;
+namespace Rombt\ThemeCore\ComponentLibrary;
 
-use Rombt\\ThemeCore\\Composition\\Contracts\\ServiceComposerInterface;
-use Rombt\\ThemeCore\\ThemeConfiguration\\PackageId;
-use Rombt\\ThemeCore\\ThemeConfiguration\\Contracts\\PackageRegistryInterface;
+use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
+use Rombt\ThemeCore\ThemeConfiguration\PackageId;
+use Rombt\ThemeCore\ThemeConfiguration\Contracts\PackageRegistryInterface;
 use Throwable;
 
 final readonly class ComponentLibraryPreviewService implements ComponentLibraryPreview
@@ -83,9 +83,9 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
 
     private function isWithin(string $path, string $root): bool
     {
-        $path = rtrim($path, '/\\');
-        $root = rtrim($root, '/\\');
-        if (DIRECTORY_SEPARATOR === '\\\\') {
+        $path = rtrim($path, '/\');
+        $root = rtrim($root, '/\');
+        if (DIRECTORY_SEPARATOR === '\\') {
             $path = strtolower($path);
             $root = strtolower($root);
         }

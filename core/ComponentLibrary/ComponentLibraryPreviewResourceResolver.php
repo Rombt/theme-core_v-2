@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeCore\\ComponentLibrary;
+namespace Rombt\ThemeCore\ComponentLibrary;
 
 use RuntimeException;
 
@@ -43,9 +43,9 @@ final readonly class ComponentLibraryPreviewResourceResolver
 
     private function isWithin(string $path, string $root): bool
     {
-        $path = rtrim($path, '/\\');
-        $root = rtrim($root, '/\\');
-        if (DIRECTORY_SEPARATOR === '\\\\') {
+        $path = rtrim($path, '/\');
+        $root = rtrim($root, '/\');
+        if (DIRECTORY_SEPARATOR === '\\') {
             $path = strtolower($path);
             $root = strtolower($root);
         }

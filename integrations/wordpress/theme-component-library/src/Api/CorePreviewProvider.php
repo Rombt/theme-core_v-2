@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeComponentLibrary\\Api;
+namespace Rombt\ThemeComponentLibrary\Api;
 
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreview;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview;
 
 final class CorePreviewProvider
 {
