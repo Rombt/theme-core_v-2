@@ -95,7 +95,7 @@ final readonly class PreviewController
                 'X-Content-Type-Options' => 'nosniff',
                 'X-TCL-Raw-Resource' => '1',
             ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('Theme Component Library Preview resource failed: ' . $exception->getMessage());
             return new WP_REST_Response(['message' => 'Preview resource unavailable.'], 404);
         }
