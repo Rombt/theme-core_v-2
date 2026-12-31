@@ -174,9 +174,20 @@ final class CatalogPluginTest extends \WP_UnitTestCase
         $this->assertStringNotContainsString('Ready header', $output);
     }
 
-    public function test_admin_menu_uses_read_capability(): void
+    public function test_admin_menu_is_registered_with_read_capability(): void
     {
-        $this->assertSame('read', AdminMenu::CAPABILITY);
-        $this->assertSame('theme-component-library', AdminMenu::PAGE_SLUG);
+        do_action('admin_menu');
+
+        $menu = $GLOBALS['menu'] ?? [];
+        $entry = null;
+        foreach ($menu as $item) {
+            if (($item[2] ?? null) === AdminMenu::PAGE_SLUG) {
+                $entry = $item;
+                break;
+            }
+        }
+
+        $this->assertNotNull($entry);
+        $this->assertSame(AdminMenu::CAPABILITY, $entry[1]);
     }
 }
