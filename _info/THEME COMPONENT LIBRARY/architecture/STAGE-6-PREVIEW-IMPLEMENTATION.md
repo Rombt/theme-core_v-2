@@ -1,0 +1,113 @@
+# Stage 6 — Preview: техническая реализация
+
+**Статус:** реализация в процессе; локальные тесты ещё не выполнены.  
+**Ветка:** `architecture/theme-component-library`  
+**Дата начала реализации:** 2026-12-31
+
+Этот документ фиксирует фактически добавленные компоненты и оставшиеся задачи. Нормативные ограничения определяются документом [Stage 6 — Preview MVP Decisions](STAGE-6-PREVIEW-MVP-DECISIONS.md).
+
+## 1. Реализованные Core компоненты
+
+В `core/ComponentLibrary/` добавлены:
+
+- `ComponentLibraryPreview` — публичный интерфейс Preview.
+- `ComponentLibraryPreviewRequest` — составная идентичность запроса: package, library, block.
+- `ComponentLibraryPreviewResult` — HTML результат.
+- `ComponentLibraryPreviewService` — проверяет регистрацию библиотеки и Block, получает package root, разрешает реализацию и вызывает execution adapter.
+- `ComponentLibraryPreviewContext` — внутренний контекст для execution adapter.
+- `ComponentLibraryPreviewExecutionAdapter` — граница между Core и платформенным исполнением.
+- `ComponentLibraryPreviewResourceResolver` — разрешает Resource references только внутри Component Library, проверяет realpath и symlink containment.
+- `ComponentLibraryPreviewException` — безопасная ошибка Preview.
+
+`ComponentLibraryCatalogRuntimeRegistrar` регистрирует Preview Service в существующем Service Composer. `CompositionRuntimeInterface` не меняется.
+
+`ComponentLibraryRegistration` теперь сохраняет resolved library root, полученный Core во время загрузки descriptor. Путь не входит в публичную идентичность и не принимается из HTTP.
+
+Для Block с Node или Composition Core пытается разрешить соответствующий Resource из конфигурационного пакета через существующие package/domain/resource path resolvers. Для самостоятельного Block используются Resource references descriptor.
+
+## 2. Реализованные WordPress компоненты
+
+В `integrations/wordpress/theme-component-library/src/` добавлены:
+
+- `Api/CorePreviewProvider` — получает публичный Preview Service через Bridge filter.
+- `Preview/WordPressPreviewExecutionAdapter` — выбирает разрешённую точку исполнения и оборачивает результат в HTML document.
+- `Preview/ClassicPreviewRenderer` — исполняет PHP Resource в WordPress Runtime с output buffering.
+- `Preview/BlockPreviewRenderer` — обрабатывает Block Markup штатным `do_blocks()`.
+- `Preview/PreviewController` — регистрирует REST endpoint, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
+- `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
+
+Bridge публикует Preview Service и регистрирует WordPress execution adapter в существующем Runtime. Runtime Host запускается как для Admin Catalog request, так и для отдельного REST Preview request.
+
+Catalog UI выводит отдельный lazy iframe под каждым Block. В iframe используется ограниченная высота и базовый `postMessage()` механизм для изменения высоты.
+
+## 3. Site Data
+
+Preview не создаёт Demo Data и не использует DemoContentLoader.
+
+Classic Resource получает локальный объект `$previewData`. Для проверки обязательных данных реализация вызывает:
+
+```php
+$currentPost = $previewData->requireValue(get_post(), 'Current post');
+```
+
+Для динамических Blocks доступен активный guard:
+
+```php
+PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
+```
+
+Если guard зарегистрировал отсутствующие обязательные данные, Preview показывает сообщение и список требований вместо отрендеренного fallback-контента.
+
+Это явный контракт реализации Block: Core не может достоверно определить, является ли произвольный текст в HTML настоящим Site Data или fallback. Поэтому Block должен сигнализировать об обязательных данных, отсутствие которых делает его Preview некорректным.
+
+## 4. Безопасность и ограничения текущей реализации
+
+Уже реализовано:
+
+- HTTP передаёт только логические IDs;
+- Core разрешает package/library/block по Catalog;
+- library resources проходят containment и symlink checks;
+- Node/Composition Resource разрешается Core, а не HTTP;
+- REST route требует WordPress capability;
+- REST Preview response не кэшируется;
+- технические исключения логируются, а пользователю показывается общее сообщение;
+- Preview каждого Block загружается в отдельном same-origin iframe.
+
+Пока не завершено:
+
+- полноценное построение самостоятельного Block Preview через Theme IR с сохранением Slots, дочерних Nodes и вложенных Compositions;
+- контролируемая доставка CSS, JavaScript, изображений, SVG и шрифтов; enqueue через WordPress и URL generation;
+- окончательная проверка CSP/sandbox и origin/source handshake для `postMessage()`;
+- проверка, что production-состояние не изменяется всеми поддерживаемыми Block implementations;
+- полные unit, integration, security и E2E тесты;
+- проверка реального пакета и WordPress site.
+
+Текущая реализация не должна считаться завершённым Preview MVP до закрытия этих пунктов.
+
+## 5. Тесты, добавленные в репозиторий
+
+- `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
+- `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
+- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data и обработка Block Markup.
+
+Тесты добавлены, но не запускались в этой среде. Их результаты должен предоставить локальный запуск пользователя.
+
+## 6. Локальная проверка
+
+Из корня Theme Core v2:
+
+```powershell
+composer test:isolated
+composer test:integration
+```
+
+WordPress Plugin suite:
+
+```powershell
+$env:WP_TESTS_DIR = 'F:\web\wordpress-develop\tests\phpunit'
+vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml
+```
+
+Если PHPUnit конфигурация плагина в текущем checkout называется иначе, следует использовать фактический путь из дерева репозитория.
+
+После локального запуска нужно передать полный вывод всех трёх наборов. Результаты будут использоваться для исправлений; тесты не объявляются пройденными заранее.
