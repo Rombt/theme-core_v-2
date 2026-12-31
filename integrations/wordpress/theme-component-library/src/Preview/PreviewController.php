@@ -80,16 +80,19 @@ final readonly class PreviewController
         }
 
         try {
-            $resource = $preview->readResource(
-                new ComponentLibraryPreviewRequest(
-                    (string) $request->get_param('package_id'),
-                    (string) $request->get_param('library_id'),
-                    (string) $request->get_param('block_id'),
-                ),
-                (string) $request->get_param('resource'),
+            $previewRequest = new ComponentLibraryPreviewRequest(
+                (string) $request->get_param('package_id'),
+                (string) $request->get_param('library_id'),
+                (string) $request->get_param('block_id'),
             );
+            $resourceReference = (string) $request->get_param('resource');
+            $resource = $preview->readResource($previewRequest, $resourceReference);
+            $resourceContent = $resource->content;
+            if (str_starts_with(strtolower($resource->mimeType), 'text/css')) {
+                $resourceContent = $this->rewriteCssUrls($resourceContent, $preview, $previewRequest, $resourceReference);
+            }
 
-            return new WP_REST_Response($resource->content, 200, [
+            return new WP_REST_Response($resourceContent, 200, [
                 'Content-Type' => $resource->mimeType,
                 'Cache-Control' => 'no-store, private',
                 'X-Content-Type-Options' => 'nosniff',
@@ -98,6 +101,90 @@ final readonly class PreviewController
         } catch (\Throwable $exception) {
             error_log('Theme Component Library Preview resource failed: ' . $exception->getMessage());
             return new WP_REST_Response(['message' => 'Preview resource unavailable.'], 404);
+        }
+    }
+
+    private function rewriteCssUrls(
+        string $css,
+        \Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview $preview,
+        ComponentLibraryPreviewRequest $request,
+        string $baseReference,
+    ): string {
+        $rewritten = preg_replace_callback(
+            '~url\(\s*(["\']?)(.*?)\1\s*\)~i',
+            function (array $matches) use ($preview, $request, $baseReference): string {
+                $value = trim($matches[2]);
+                if (
+                    $value === ''
+                    || str_starts_with($value, '#')
+                    || str_starts_with($value, '/')
+                    || preg_match('~^(?:data:|https?:|//)~i', $value) === 1
+                ) {
+                    return $matches[0];
+                }
+
+                $reference = $this->resolveRelativeResource($baseReference, $value);
+                if ($reference === null) {
+                    return $matches[0];
+                }
+
+                try {
+                    $preview->readResource($request, $reference);
+                } catch (\Throwable) {
+                    return $matches[0];
+                }
+
+                $url = add_query_arg(
+                    [
+                        'resource' => $reference,
+                        '_wpnonce' => wp_create_nonce('wp_rest'),
+                    ],
+                    rest_url(
+                        self::REST_NAMESPACE
+                        . '/resource/' . rawurlencode($request->packageId)
+                        . '/' . rawurlencode($request->libraryId)
+                        . '/' . rawurlencode($request->blockId)
+                    ),
+                );
+
+                return 'url("' . esc_url_raw($url) . '")';
+            },
+            $css,
+        );
+
+        return is_string($rewritten) ? $rewritten : $css;
+    }
+
+    private function resolveRelativeResource(string $baseReference, string $relativePath): ?string
+    {
+        if (str_contains($relativePath, '\\')) {
+            return null;
+        }
+
+        $base = dirname($baseReference);
+        $segments = $base === '.' ? [] : explode('/', $base);
+        foreach (explode('/', rawurldecode($relativePath)) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                if ($segments === []) {
+                    return null;
+                }
+                array_pop($segments);
+                continue;
+            }
+            $segments[] = $segment;
+        }
+
+        if ($segments === []) {
+            return null;
+        }
+
+        try {
+            return \Rombt\ThemeCore\ComponentLibrary\ResourceReference::fromString(implode('/', $segments))->value;
+        } catch (\Throwable) {
+            return null;
         }
     }
 
