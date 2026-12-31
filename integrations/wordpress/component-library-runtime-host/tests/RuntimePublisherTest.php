@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\ThemeCoreRuntimeHost;
+namespace Tests\\ThemeCoreRuntimeHost;
 
-use PHPUnit\Framework\TestCase;
-use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
-use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
-use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
-use Rombt\ThemeComponentLibraryBridge\Bridge;
-use Rombt\ThemeCoreRuntimeHost\RuntimePublisher;
+use PHPUnit\\Framework\\TestCase;
+use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog;
+use Rombt\\ThemeCore\\Composition\\Contracts\\CompositionRuntimeInterface;
+use Rombt\\ThemeCore\\Composition\\Contracts\\ServiceComposerInterface;
+use Rombt\\ThemeComponentLibraryBridge\\Bridge;
+use Rombt\\ThemeCoreRuntimeHost\\RuntimePublisher;
 
 final class RuntimePublisherTest extends TestCase
 {
@@ -22,8 +22,9 @@ final class RuntimePublisherTest extends TestCase
     public function testPublishedRuntimeIsConsumedByTheComponentLibraryBridge(): void
     {
         $catalog = $this->createStub(ComponentLibraryCatalog::class);
-        $services = $this->createStub(ServiceComposerInterface::class);
-        $services->method('get')
+        $services = $this->createMock(ServiceComposerInterface::class);
+        $services->expects(self::once())
+            ->method('get')
             ->with(ComponentLibraryCatalog::class)
             ->willReturn($catalog);
 
