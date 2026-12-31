@@ -35,6 +35,7 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         $this->filesystemLink->removeAll();
         $this->removeDirectory($this->root);
         $this->removeDirectory($this->root . '-outside-library-resource');
+        $this->removeDirectory($this->root . '-outside-block');
         $this->removeDirectory($this->root . '-outside-descriptor');
         $this->removeDirectory($this->root . '-outside-resource');
     }
@@ -106,6 +107,61 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
         self::assertNull($block->composition);
     }
 
+    public function testRegistersBlockWhenPhysicalCategoryAndBlockDirectoriesMatchDescriptor(): void
+    {
+        $loaded = $this->loadPackage('physical-structure-valid', [
+            $this->library('physical', $this->descriptorWithBlock('physical', [])),
+        ]);
+
+        self::assertCount(1, $loaded->componentLibraries()->all());
+        self::assertSame([], $loaded->componentLibraryDiagnostics());
+    }
+
+    public function testReportsMissingPhysicalCategoryDirectory(): void
+    {
+        $library = $this->library('missing-category', $this->descriptorWithBlock('missing-category', []));
+        $library['physical_directories'] = [];
+
+        $loaded = $this->loadPackage('physical-category-missing', [$library]);
+
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Category directory "content" does not exist',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
+    public function testReportsBlockOutsideItsDeclaredPhysicalCategoryDirectory(): void
+    {
+        $library = $this->library('misplaced-block', $this->descriptorWithBlock('misplaced-block', []));
+        $library['physical_directories'] = ['content', 'other/hero'];
+
+        $loaded = $this->loadPackage('physical-block-misplaced', [$library]);
+
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Block directory "content/hero" does not exist in its declared Category "content"',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
+    public function testRejectsBlockDirectorySymlinkThatResolvesOutsideItsCategory(): void
+    {
+        $outside = $this->root . '-outside-block';
+        mkdir($outside, 0777, true);
+        $library = $this->library('linked-block', $this->descriptorWithBlock('linked-block', []));
+        $library['physical_directories'] = ['content'];
+        $library['physical_symlinks'] = ['content/hero' => $outside];
+
+        $loaded = $this->loadPackage('physical-block-symlink', [$library]);
+
+        self::assertSame([], $loaded->componentLibraries()->all());
+        self::assertStringContainsString(
+            'Block directory "content/hero" resolves outside its declared Category "content"',
+            $loaded->componentLibraryDiagnostics()[0]->message,
+        );
+    }
+
     public function testReportsUnknownNodeReference(): void
     {
         $loaded = $this->loadPackage('unknown-node', [
@@ -147,8 +203,8 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
             'library-local-resource',
             [$this->library(
                 'local',
-                $this->descriptorWithBlock('local', ['node' => 'hero', 'resources' => ['blocks/hero']]),
-            ) + ['resource_files' => ['blocks/hero/view.php']]],
+                $this->descriptorWithBlock('local', ['node' => 'hero', 'resources' => ['content/hero']]),
+            ) + ['resource_files' => ['content/hero/view.php']]],
             withNode: true,
             nodeResource: null,
         );
@@ -160,13 +216,13 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
     public function testThemeResourcePackageDoesNotSatisfyBlockLibraryResource(): void
     {
         $packageRoot = $this->packageRoot('separated-resources');
-        mkdir($packageRoot . '/resources/components/blocks/hero', 0777, true);
+        mkdir($packageRoot . '/resources/components/content/hero/demo-resource', 0777, true);
         $loaded = $this->loadPackageAt(
             $packageRoot,
             'separated-resources',
             [$this->library(
                 'local',
-                $this->descriptorWithBlock('local', ['node' => 'hero', 'resources' => ['blocks/hero']]),
+                $this->descriptorWithBlock('local', ['node' => 'hero', 'resources' => ['content/hero/demo-resource']]),
             )],
             withNode: true,
             nodeResource: null,
@@ -174,7 +230,7 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
 
         self::assertSame([], $loaded->componentLibraries()->all());
         self::assertStringContainsString(
-            'Referenced Component Library Resource "blocks/hero" does not exist in this library',
+            'Referenced Component Library Resource "content/hero/demo-resource" does not exist in this library',
             $loaded->componentLibraryDiagnostics()[0]->message,
         );
     }
@@ -204,15 +260,15 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
             'library-resource-symlink',
             [$this->library(
                 'linked',
-                $this->descriptorWithBlock('linked', ['node' => 'hero', 'resources' => ['blocks/hero']]),
-            ) + ['resource_symlinks' => ['blocks/hero' => $outside]]],
+                $this->descriptorWithBlock('linked', ['node' => 'hero', 'resources' => ['content/hero/resources']]),
+            ) + ['resource_symlinks' => ['content/hero/resources' => $outside]]],
             withNode: true,
             nodeResource: null,
         );
 
         self::assertSame([], $loaded->componentLibraries()->all());
         self::assertStringContainsString(
-            'Component Library Resource "blocks/hero" resolves outside the library root',
+            'Component Library Resource "content/hero/resources" resolves outside the library root',
             $loaded->componentLibraryDiagnostics()[0]->message,
         );
     }
@@ -303,6 +359,37 @@ final class ComponentLibraryPackageLoadingTest extends TestCase
             }
 
             $libraryRoot = dirname($root . '/' . $path);
+            $descriptorData = $library['descriptor'] ?? null;
+            if (array_key_exists('physical_directories', $library)) {
+                foreach ($library['physical_directories'] as $relativeDirectory) {
+                    $physicalDirectory = $libraryRoot . '/' . $relativeDirectory;
+                    if (!is_dir($physicalDirectory)) {
+                        mkdir($physicalDirectory, 0777, true);
+                    }
+                }
+            } elseif (is_array($descriptorData)) {
+                foreach ($descriptorData['categories'] ?? [] as $category) {
+                    $categoryDirectory = $libraryRoot . '/' . $category['id'];
+                    if (!is_dir($categoryDirectory)) {
+                        mkdir($categoryDirectory, 0777, true);
+                    }
+                }
+                foreach ($descriptorData['blocks'] ?? [] as $block) {
+                    $blockDirectory = $libraryRoot . '/' . $block['category_id'] . '/' . $block['id'];
+                    if (!is_dir($blockDirectory)) {
+                        mkdir($blockDirectory, 0777, true);
+                    }
+                }
+            }
+            foreach ($library['physical_symlinks'] ?? [] as $relativeLink => $target) {
+                $linkPath = $libraryRoot . '/' . $relativeLink;
+                if (!is_dir(dirname($linkPath))) {
+                    mkdir(dirname($linkPath), 0777, true);
+                }
+                if (!$this->filesystemLink->createDirectorySymlink($target, $linkPath)) {
+                    self::markTestSkipped($this->filesystemLink->lastFailure() ?? 'Unable to create physical structure link.');
+                }
+            }
             foreach ($library['resource_files'] ?? [] as $resourceFile) {
                 $resourcePath = $libraryRoot . '/' . $resourceFile;
                 if (!is_dir(dirname($resourcePath))) {

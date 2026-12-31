@@ -79,6 +79,7 @@ final readonly class ComponentLibraryLoader
                         $descriptor->id->value,
                     ));
                 }
+                $this->validatePhysicalStructure($descriptor, dirname($descriptorPath));
                 $this->validateReferences($package, $domains, $descriptor, dirname($descriptorPath));
                 $registrations[] = new ComponentLibraryRegistration($package->id(), $descriptor);
             } catch (Throwable $exception) {
@@ -121,6 +122,69 @@ final readonly class ComponentLibraryLoader
             throw new RuntimeException('Descriptor path resolves outside the package root.');
         }
         return $candidate;
+    }
+
+    /**
+     * Enforce the physical Library → Category → Block hierarchy.
+     *
+     * Category directories are direct children of the library root. Each Block
+     * directory is a direct child of the directory identified by category_id.
+     */
+    private function validatePhysicalStructure(
+        ComponentLibraryDescriptor $descriptor,
+        string $libraryRoot,
+    ): void {
+        $resolvedLibraryRoot = realpath($libraryRoot);
+        if ($resolvedLibraryRoot === false || !is_dir($resolvedLibraryRoot)) {
+            throw new RuntimeException('Component Library root does not exist.');
+        }
+
+        $categoryRoots = [];
+        foreach ($descriptor->categories as $category) {
+            $categoryId = $category->id->value;
+            $categoryPath = $resolvedLibraryRoot . DIRECTORY_SEPARATOR . $categoryId;
+            $resolvedCategoryPath = realpath($categoryPath);
+
+            if ($resolvedCategoryPath === false || !is_dir($resolvedCategoryPath)) {
+                throw new RuntimeException(sprintf(
+                    'Category directory "%s" does not exist in this Component Library.',
+                    $categoryId,
+                ));
+            }
+            if (!$this->isWithin($resolvedCategoryPath, $resolvedLibraryRoot)) {
+                throw new RuntimeException(sprintf(
+                    'Category directory "%s" resolves outside the Component Library root.',
+                    $categoryId,
+                ));
+            }
+
+            $categoryRoots[$categoryId] = $resolvedCategoryPath;
+        }
+
+        foreach ($descriptor->blocks as $block) {
+            $categoryId = $block->categoryId->value;
+            $blockId = $block->id->value;
+            $categoryRoot = $categoryRoots[$categoryId];
+            $blockPath = $categoryRoot . DIRECTORY_SEPARATOR . $blockId;
+            $resolvedBlockPath = realpath($blockPath);
+
+            if ($resolvedBlockPath === false || !is_dir($resolvedBlockPath)) {
+                throw new RuntimeException(sprintf(
+                    'Block directory "%s/%s" does not exist in its declared Category "%s".',
+                    $categoryId,
+                    $blockId,
+                    $categoryId,
+                ));
+            }
+            if (!$this->isWithin($resolvedBlockPath, $categoryRoot)) {
+                throw new RuntimeException(sprintf(
+                    'Block directory "%s/%s" resolves outside its declared Category "%s".',
+                    $categoryId,
+                    $blockId,
+                    $categoryId,
+                ));
+            }
+        }
     }
 
     private function validateReferences(
