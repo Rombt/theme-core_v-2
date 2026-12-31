@@ -38,19 +38,14 @@ Invalid runtime objects, unavailable Core interfaces, missing services, and
 invalid service values are treated as an unavailable Catalog; they do not cause
 a fatal error.
 
-**Important:** the current repository's `core/Bootstrap/application.php` is a
-build-oriented entry point, not a WordPress host bootstrap. It does not dispatch
-the runtime-ready action. A WordPress host integration that creates the runtime
-must call the action above. Until that publisher is connected to the actual
-WordPress runtime owner, installing this bridge alone does not make the live
-Catalog available.
+**Important:** `core/Bootstrap/application.php` remains a build-oriented entry point and must not be included from a WordPress request. The separate Runtime Host plugin uses the shared Composition Runtime factory, registers the Catalog, and dispatches the action above without running the build pipeline. Configure `THEME_CORE_ROOT` in `wp-config.php`. Installing this Bridge alone does not initialize Theme Core.
 
 ## Installation
 
 Install this directory as a separate WordPress plugin and activate it alongside
-Theme Component Library. The host runtime integration must also dispatch the
-runtime-ready action. No dependency on the Templix Development Content Sync
-adapter is introduced.
+Theme Component Library and Theme Core Component Library Runtime Host. Configure
+`THEME_CORE_ROOT` in `wp-config.php`. No dependency on the Templix Development
+Content Sync adapter is introduced.
 
 ## Tests
 
