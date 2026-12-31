@@ -22,10 +22,15 @@ final readonly class PreviewReadOnlyGuard
     public function guardQuery(string $query): string
     {
         $statement = preg_replace('~^\s*(?:(?:/\*.*?\*/|--[^\r\n]*|#[^\r\n]*)\s*)+~s', '', $query) ?? $query;
-        if (preg_match(
-            '~^\s*(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|RENAME)\b~i',
+        $startsWithMutation = preg_match(
+            '~^\s*(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|RENAME|CALL|EXEC|EXECUTE|LOAD)\b~i',
             $statement,
-        ) === 1) {
+        ) === 1;
+        $writeCte = preg_match('~^\s*WITH\b~i', $statement) === 1
+            && preg_match('~\b(?:INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM|REPLACE\s+INTO)\b~i', $statement) === 1;
+        $fileWrite = preg_match('~\bINTO\s+(?:OUTFILE|DUMPFILE)\b~i', $statement) === 1;
+
+        if ($startsWithMutation || $writeCte || $fileWrite) {
             throw new RuntimeException('Preview execution attempted a database write. The operation was blocked.');
         }
 
