@@ -79,7 +79,8 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
 
             $resourcePaths = $this->resources->resolve($libraryRoot, $blockRoot, $block->resources);
             [$templateTree, $themeResourcePaths, $architecture, $themeFunctionPaths] = $this->resolveTemplateStructure($package, $block);
-            $rootResourceId = $templateTree?->roots()[0]->resource()?->value();
+            $roots = $templateTree?->roots() ?? [];
+            $rootResourceId = isset($roots[0]) ? $roots[0]->resource()?->value() : null;
             $implementationPath = $rootResourceId !== null ? ($themeResourcePaths[$rootResourceId] ?? null) : null;
             $adapter = $this->services->get(ComponentLibraryPreviewExecutionAdapter::class);
             if (!$adapter instanceof ComponentLibraryPreviewExecutionAdapter) {
