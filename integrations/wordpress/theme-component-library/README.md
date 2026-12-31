@@ -14,7 +14,7 @@ The plugin does not modify site content, theme files, configuration packages, or
 
 The plugin consumes the public `Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog` interface. The Core autoloader must already be available in the WordPress process.
 
-The host integration that owns the initialized Core runtime must expose its read-only catalog through this WordPress filter:
+The separate Theme Core Component Library Runtime Host plugin owns initialization of the WordPress-request Composition Runtime and publishes it through the Component Library Bridge. Configure `THEME_CORE_ROOT` in `wp-config.php` and activate Runtime Host, Bridge, and this consumer plugin together. The host dispatches the runtime-ready action; the Bridge exposes the read-only catalog through this WordPress filter:
 
 ```php
 add_filter(
@@ -25,7 +25,7 @@ add_filter(
 
 The filter must return an instance of `ComponentLibraryCatalog` or leave the value unchanged. The plugin never loads package files, resolves package paths, or bootstraps Theme Core itself. If the interface or a compatible catalog provider is unavailable, the administration page displays a non-fatal notice and the site continues to operate normally.
 
-**Integration boundary:** the current Theme Core v2 runtime exposes the catalog through its Composition service container. A WordPress host bridge must connect that runtime instance to the filter above. The plugin intentionally does not create a second Core runtime or infer package locations. This bridge is a separate host-integration responsibility and must be supplied before the catalog can display live package data in a deployed WordPress site.
+**Integration boundary:** this plugin never creates a Core runtime or infers package locations. Runtime Host uses the shared Core runtime factory without executing the theme build; Bridge only extracts and publishes the Catalog. The host plugin is required for live package data.
 
 ## Catalog behavior
 

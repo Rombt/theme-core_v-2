@@ -2,25 +2,13 @@
 
 declare(strict_types=1);
 
-use Rombt\ThemeCore\Application\Application;
 use Rombt\ThemeCore\Application\Contracts\ApplicationContextKeys;
+use Rombt\ThemeCore\Composition\Assembler\CompositionRuntimeFactory;
+use Rombt\ThemeCore\ThemeConfiguration\ThemeConfigurationPackageLoaderFactory;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalogFactory;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryDiagnosticsReporter;
 use Rombt\ThemeCore\Artifacts\ArtifactCollectionFactory;
-use Rombt\ThemeCore\Bootstrap\BootstrapperFactory;
-use Rombt\ThemeCore\Bootstrap\BootstrapRegistry;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\CompositionBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\CreateApplicationContextBuilderBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\CreateDiagnosticsBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\CreateLoggerBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\FinalizeApplicationContextBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\LoadConfigurationBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\SetInternalEncodingBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Bootstrappers\SetProjectRootBootstrapper;
-use Rombt\ThemeCore\Bootstrap\Kernel;
-use Rombt\ThemeCore\Bootstrap\KernelContext;
-use Rombt\ThemeCore\Composition\Assembler\RuntimeAssembler;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticContext;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticEntry;
 use Rombt\ThemeCore\Infrastructure\Diagnostics\DiagnosticLevel;
@@ -39,32 +27,8 @@ use Rombt\ThemeCore\Runtime\Session\BuildSessionFactory;
 use Rombt\ThemeCore\Runtime\Stages\WriteThemeArtifactsStage;
 use Rombt\ThemeCore\Runtime\Stages\FinalizeBuildStage;
 use Rombt\ThemeCore\ThemeConfiguration\RegistryPackageSelector;
-use Rombt\ThemeCore\ThemeConfiguration\PackageLoader;
 use Rombt\ThemeCore\ThemeConfiguration\PackageId;
 use Rombt\ThemeCore\ThemeConfiguration\BuildFormatThemeResolver;
-use Rombt\ThemeCore\ThemeConfiguration\DomainId;
-use Rombt\ThemeCore\ThemeConfiguration\DomainRegistration;
-use Rombt\ThemeCore\ThemeConfiguration\DomainRegistry;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Templates\TemplatesConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Templates\TemplatesValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Entities\EntitiesConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Entities\EntitiesValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Compositions\CompositionsValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Queries\QueriesConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Queries\QueriesValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Workflows\WorkflowsConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Workflows\WorkflowsValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\DesignSystems\DesignSystemsConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\DesignSystems\DesignSystemsValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\AssetsConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Assets\AssetsValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources\StaticResourcesConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\StaticResources\StaticResourcesValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Integrations\IntegrationsValidator;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Nodes\NodesValidator;
 use Rombt\ThemeCore\Artifacts\ArtifactGeneratorRegistryFactory;
 use Rombt\ThemeCore\Artifacts\ThemeArtifactGenerator;
 use Rombt\ThemeCore\Runtime\Stages\GenerateIrArtifactsStage;
@@ -78,7 +42,6 @@ use Rombt\ThemeCore\Runtime\Stages\LoadContentConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\LoadProvisioningConfigurationPackageStage;
 use Rombt\ThemeCore\Runtime\Stages\ResolveContentPagesStage;
 use Rombt\ThemeCore\Runtime\Stages\ValidateContentPlatformMappingsStage;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\ContentCompositionMappings\ContentCompositionDomainRegistryFactory;
 use Rombt\ThemeCore\ThemeConfiguration\SelectedPackageProvider;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilder;
 use Rombt\ThemeCore\ThemeComponents\ThemeComponentBuilderRegistry;
@@ -102,8 +65,6 @@ use Rombt\ThemeCore\ThemeComponents\Domains\Compositions\CompositionCollectionBu
 use Rombt\ThemeCore\Artifacts\Styles\StyleCssArtifactGenerator;
 use Rombt\ThemeCore\Artifacts\Styles\StyleCssContentRenderer;
 use Rombt\ThemeCore\Artifacts\Styles\StyleCssPathResolver;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Functions\FunctionsConfiguration;
-use Rombt\ThemeCore\ThemeConfiguration\Domains\Functions\FunctionsValidator;
 use Rombt\ThemeCore\ThemeComponents\Domains\Functions\FunctionsComponentBuilder;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionsThemeIrResolver;
 use Rombt\ThemeCore\ThemeIR\Domains\Functions\FunctionRequirementCollector;
@@ -122,30 +83,10 @@ require_once dirname(__DIR__) . '/../vendor/autoload.php';
 |--------------------------------------------------------------------------
 */
 
-$app = new Application();
-
-$bootstrapRegistry = new BootstrapRegistry();
-
-$bootstrapRegistry->register(CreateApplicationContextBuilderBootstrapper::class);
-$bootstrapRegistry->register(SetInternalEncodingBootstrapper::class);
-$bootstrapRegistry->register(LoadConfigurationBootstrapper::class);
-$bootstrapRegistry->register(CreateDiagnosticsBootstrapper::class);
-$bootstrapRegistry->register(CreateLoggerBootstrapper::class);
-$bootstrapRegistry->register(CompositionBootstrapper::class);
-$bootstrapRegistry->register(FinalizeApplicationContextBootstrapper::class);
-$bootstrapRegistry->register(SetProjectRootBootstrapper::class);
-
-$kernel = new Kernel(
-    $app,
-    $bootstrapRegistry,
-    new BootstrapperFactory(),
-    new KernelContext(),
-    dirname(__DIR__, 2),
-);
-
-$kernel->bootstrap();
-$definitions        = $kernel->context()->getServiceDefinitions();
-$compositionRuntime = ( new RuntimeAssembler($app) )->assemble($definitions);
+$runtimeContext = (new CompositionRuntimeFactory())->create(dirname(__DIR__, 2));
+$app = $runtimeContext->application;
+$kernel = $runtimeContext->kernel;
+$compositionRuntime = $runtimeContext->runtime;
 
 /*
 |--------------------------------------------------------------------------
@@ -162,67 +103,7 @@ $logger = $app->getContext()->get(ApplicationContextKeys::LOGGER);
 $diagnostics = $app->getContext()->get(ApplicationContextKeys::DIAGNOSTICS);
 
 
-$packageLoader = new PackageLoader(
-        (new ContentCompositionDomainRegistryFactory())->extend(new DomainRegistry(
-            array(
-                'templates' => new DomainRegistration(
-                    id: new DomainId('templates'),
-                    domainClass: TemplatesConfiguration::class,
-                    validator: new TemplatesValidator(),
-                ),
-                'entities' => new DomainRegistration(
-                    id: new DomainId('entities'),
-                    domainClass: EntitiesConfiguration::class,
-                    validator: new EntitiesValidator(),
-                ),
-                'compositions' => new DomainRegistration(
-                    id: new DomainId('compositions'),
-                    domainClass: CompositionsConfiguration::class,
-                    validator: new CompositionsValidator(),
-                ),
-                'queries' => new DomainRegistration(
-                    id: new DomainId('queries'),
-                    domainClass: QueriesConfiguration::class,
-                    validator: new QueriesValidator(),
-                ),
-                'workflows' => new DomainRegistration(
-                    id: new DomainId('workflows'),
-                    domainClass: WorkflowsConfiguration::class,
-                    validator: new WorkflowsValidator(),
-                ),
-                'design-systems' => new DomainRegistration(
-                    id: new DomainId('design-systems'),
-                    domainClass: DesignSystemsConfiguration::class,
-                    validator: new DesignSystemsValidator(),
-                ),
-                'assets' => new DomainRegistration(
-                    id: new DomainId('assets'),
-                    domainClass: AssetsConfiguration::class,
-                    validator: new AssetsValidator(),
-                ),
-                'static_resources' => new DomainRegistration(
-                    id: new DomainId('static_resources'),
-                    domainClass: StaticResourcesConfiguration::class,
-                    validator: new StaticResourcesValidator(),
-                ),
-                'integrations' => new DomainRegistration(
-                    id: new DomainId('integrations'),
-                    domainClass: IntegrationsConfiguration::class,
-                    validator: new IntegrationsValidator(),
-                ),
-                'nodes' => new DomainRegistration(
-                    id: new DomainId('nodes'),
-                    domainClass: NodesConfiguration::class,
-                    validator: new NodesValidator(),
-                ),
-                'functions' => new DomainRegistration(
-                    id: new DomainId('functions'),
-                    domainClass: FunctionsConfiguration::class,
-                    validator: new FunctionsValidator(),
-                ),
-            ),
-        )),
-    );
+$packageLoader = (new ThemeConfigurationPackageLoaderFactory())->create();
 
 $packageProvider = new SelectedPackageProvider(
     $configuration,

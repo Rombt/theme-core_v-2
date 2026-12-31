@@ -41,11 +41,21 @@ $compositionRuntime->services()->get(
 - **Identity:** Package ID + Library ID; одинаковый Library ID в разных пакетах не является конфликтом.
 - Bridge не перезаписывает уже переданный валидный Catalog.
 
-## Lifecycle и ограничение текущего host
+## Lifecycle и WordPress runtime host
 
-Текущий `core/Bootstrap/application.php` — build-oriented entry point: он создаёт Application, Kernel, Composition Runtime и выполняет build workflow. Это не WordPress host bootstrap, и его нельзя подключать в WordPress request ради каталога.
+`core/Bootstrap/application.php` остаётся build-oriented entry point и не подключается из WordPress request. Создание Application, Kernel и Composition Runtime вынесено в общий `CompositionRuntimeFactory`, который используется и build entry point, и отдельным WordPress Runtime Host.
 
-Поэтому Bridge реализует WordPress-side hand-off и filter publication, но сам по себе не может получить runtime, который создаётся в другом процессе/entry point. Владелец WordPress runtime должен dispatch-ить `theme_core/composition_runtime_ready` после создания runtime. В текущем репозитории такой WordPress runtime owner/publisher пока не найден и не подключён. До этого live API integration остаётся незавершённой.
+Runtime Host расположен в `integrations/wordpress/component-library-runtime-host/`. Он:
+
+1. загружает Composer autoloader из Theme Core root;
+2. создаёт Composition Runtime через `CompositionRuntimeFactory`, не выполняя build pipeline;
+3. загружает конфигурационные пакеты через общий `ThemeConfigurationPackageLoaderFactory`;
+4. регистрирует `ComponentLibraryCatalog` через `ComponentLibraryCatalogRuntimeRegistrar`;
+5. dispatch-ит `theme_core/composition_runtime_ready` с тем же runtime.
+
+Host запускается только для аутентифицированных WordPress Admin requests с capability `read`. Для определения Core root требуется константа `THEME_CORE_ROOT` в `wp-config.php`. Bridge остаётся отдельным publisher и не запускает Core bootstrap.
+
+Код host integration реализован. Live-проверка установки и работы трёх плагинов в WordPress-среде Lusoria ещё не выполнена.
 
 ## Проверка совместимости
 
@@ -61,4 +71,4 @@ $compositionRuntime->services()->get(
 
 ## Текущий статус
 
-Реализованы Bridge plugin, runtime-ready action listener, извлечение живого Catalog из переданного Composition Runtime, публикация через существующий filter и тесты контракта. Не реализован и не подключён host-side publisher, который передаёт runtime через action в реальном WordPress lifecycle. Поэтому автоматическая live-связь Core runtime с WordPress пока не подтверждена.
+Реализованы общий Composition Runtime factory, общий package loader factory, Catalog runtime registrar, отдельный WordPress Runtime Host, Bridge listener и consumer plugin. Host dispatch-ит runtime-ready action после регистрации Catalog. Отдельные Plugin и Bridge suites прошли; Runtime Host suite и live-проверка на WordPress-сайте Lusoria остаются открытыми.

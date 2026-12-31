@@ -330,7 +330,7 @@ Temforge получает список библиотек явно из `profile
 
 **Статус на 2026-12-31: В РАБОТЕ.** Создан самостоятельный плагин в `integrations/wordpress/theme-component-library/`: bootstrap, namespace/autoloading, потребитель публичного Core Catalog API, read-only административный каталог, навигация, поиск и фильтрация статусов. Добавлены WordPress integration tests и инструкция установки. Подробности: [Stage 5 — WordPress Plugin](../THEME%20COMPONENT%20LIBRARY/architecture/STAGE-5-WORDPRESS-PLUGIN.md).
 
-**Интеграция разделена на независимые части:** consumer plugin получает Catalog через фильтр `theme_core/component_library_catalog`; отдельный producer-side Bridge в `integrations/wordpress/component-library-bridge/` принимает уже созданный Composition Runtime через action `theme_core/composition_runtime_ready`, извлекает Catalog из service composer и публикует его через filter. Bridge не запускает Core bootstrap и не зависит от `adapter/templix-development-content-sync.php`. Однако текущий `core/Bootstrap/application.php` является build-oriented entry point, а host-side publisher в реальном WordPress runtime пока не найден и не подключён. Поэтому end-to-end live integration ещё не подтверждена.
+**Интеграция разделена на три независимые части:** consumer plugin получает Catalog через filter `theme_core/component_library_catalog`; producer-side Bridge принимает уже созданный Composition Runtime через action `theme_core/composition_runtime_ready`; отдельный WordPress Runtime Host создаёт runtime через общий `CompositionRuntimeFactory`, регистрирует Catalog и dispatch-ит action. Build entry point `core/Bootstrap/application.php` использует тот же factory, но продолжает выполнять build workflow только в CLI/build сценарии. Runtime Host работает только в WordPress Admin для пользователей с capability `read`, использует `THEME_CORE_ROOT` из `wp-config.php` и не запускает build pipeline. Bridge не зависит от `adapter/templix-development-content-sync.php`. Live integration на Lusoria WordPress site ещё требует проверки.
 
 **Реализовано:**
 
@@ -355,9 +355,11 @@ Temforge получает список библиотек явно из `profile
 - [x] Добавлены тесты преобразования каталога, package identity и группировки вариантов.
 - [x] Добавлен WordPress integration test escaping недоверенных descriptor values.
 - [x] Зафиксировано, что nonce не применяется к read-only GET-навигации и фильтрам: в плагине нет state-changing действий или endpoints. Любые будущие операции записи обязаны иметь отдельную capability, nonce, validation и escaping.
-- [ ] Выполнить новый WordPress Plugin suite в локальной disposable WordPress test database и зафиксировать фактические результаты.
+- [x] Выполнен WordPress Plugin suite: 8 tests, 20 assertions, PASS (результат локального запуска пользователя 2026-12-31).
 - [x] Реализован отдельный WordPress Bridge listener: принимает `CompositionRuntimeInterface` через `theme_core/composition_runtime_ready`, получает Catalog из service composer и публикует через `theme_core/component_library_catalog` без повторного Core bootstrap.
-- [ ] Найти/реализовать и подключить host-side publisher, который dispatch-ит `theme_core/composition_runtime_ready` после инициализации реального WordPress Composition Runtime; проверить end-to-end получение данных.
+- [x] Реализован отдельный Runtime Host plugin, общий `CompositionRuntimeFactory`, package loader factory и Catalog runtime registrar; host dispatch-ит `theme_core/composition_runtime_ready` после регистрации Catalog.
+- [x] Выполнен Component Library Bridge suite: 5 tests, 11 assertions, PASS (результат локального запуска пользователя 2026-12-31).
+- [ ] Выполнить Runtime Host suite и подтвердить live runtime hand-off в WordPress.
 - [ ] Подтвердить работу UI на нескольких реально зарегистрированных библиотеках и пакетах.
 - [ ] Подтвердить отсутствие влияния на frontend при деактивации/отсутствии плагина на реальном WordPress site.
 
@@ -365,11 +367,12 @@ Temforge получает список библиотек явно из `profile
 
 - [x] Исходный проект плагина существует и имеет самостоятельный bootstrap.
 - [ ] Плагин устанавливается и активируется отдельно; фактическая установка/активация ещё не проверена.
-- [ ] Каталог подтверждённо работает с живым API Theme Core v2 в WordPress; consumer и bridge listener реализованы, но host-side publisher ещё не подключён.
+- [ ] Каталог подтверждённо работает с живым API Theme Core v2 в WordPress; host, bridge и consumer реализованы, но live-проверка на Lusoria WordPress site ещё не выполнена.
 - [x] При отсутствии Core API/provider функциональность каталога безопасно отключается без выполнения действий на frontend.
 - [x] Доступ к каталогу защищён WordPress capability; входные параметры sanitise-ятся, вывод escaping-ится.
 - [x] Каталог read-only; nonce не требуется до появления state-changing операций.
-- [ ] WordPress Plugin и Component Library Bridge test suites выполнены в disposable WordPress test database, результаты задокументированы.
+- [x] WordPress Plugin suite: 8 tests / 20 assertions — PASS; Component Library Bridge suite: 5 tests / 11 assertions — PASS.
+- [ ] Runtime Host suite выполнен и результат задокументирован.
 
 **Этап 5 не завершён.** До закрытия оставшихся пунктов нельзя переходить к его приёмке.
 

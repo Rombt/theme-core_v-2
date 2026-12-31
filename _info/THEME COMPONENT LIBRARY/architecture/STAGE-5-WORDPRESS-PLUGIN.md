@@ -3,7 +3,9 @@
 - **Статус:** реализация базовой инфраструктуры и read-only каталога выполнена; этап не принят.
 - **Дата фиксации:** 2026-12-31
 - **Ветка:** `architecture/theme-component-library`
-- **Путь плагина:** `integrations/wordpress/theme-component-library/`
+- **Потребительский плагин:** `integrations/wordpress/theme-component-library/`
+- **Runtime host:** `integrations/wordpress/component-library-runtime-host/`
+- **Producer-side Bridge:** `integrations/wordpress/component-library-bridge/`
 
 ## 1. Реализованная структура
 
@@ -43,6 +45,23 @@ integrations/wordpress/component-library-bridge/
     └── BridgeTest.php
 ```
 
+Отдельный WordPress runtime host:
+
+```text
+integrations/wordpress/component-library-runtime-host/
+├── component-library-runtime-host.php
+├── README.md
+├── phpunit.xml.dist
+├── src/
+│   ├── RuntimeHost.php
+│   └── RuntimePublisher.php
+└── tests/
+    ├── bootstrap.php
+    └── RuntimePublisherTest.php
+```
+
+Runtime host работает только в аутентифицированных WordPress Admin requests для пользователей с capability `read`. Корень Theme Core задаётся константой `THEME_CORE_ROOT` в `wp-config.php`. Frontend requests не запускают Core runtime.
+
 ## 2. Публичный Core API
 
 Потребляемый тип — `Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog`. Он предоставляет read-only методы `all()`, `find()` и `diagnostics()`. Presenter преобразует типизированные Core registrations/descriptors в данные представления, не открывая package files и не разрешая filesystem paths.
@@ -60,7 +79,9 @@ Provider принимает только экземпляр `ComponentLibraryCat
 
 **Реализованная часть producer-side:** отдельный Bridge plugin подписывается на action `theme_core/composition_runtime_ready`, получает переданный `CompositionRuntimeInterface`, извлекает уже зарегистрированный `ComponentLibraryCatalog` из service composer и предоставляет его через filter `theme_core/component_library_catalog`. Bridge не запускает Core bootstrap и не связан с Templix Development Content Sync.
 
-**Открытая зависимость:** текущий `core/Bootstrap/application.php` — build-oriented entry point, а не WordPress runtime owner. В репозитории пока не найден и не подключён host-side publisher, который dispatch-ит `theme_core/composition_runtime_ready` с живым runtime. Поэтому bridge contract и listener реализованы, но end-to-end live integration ещё не подтверждена.
+**Runtime host реализован:** общий `CompositionRuntimeFactory` создаёт Application, Kernel и Composition Runtime без запуска build pipeline. `core/Bootstrap/application.php` использует тот же factory для своего build workflow. `ComponentLibraryCatalogRuntimeRegistrar` загружает зарегистрированные конфигурационные пакеты, формирует Catalog и регистрирует его в service composer. Отдельный `component-library-runtime-host` plugin выполняет этот lifecycle в WordPress Admin и dispatch-ит `theme_core/composition_runtime_ready`; Bridge получает тот же runtime и публикует Catalog через filter.
+
+**Ограничение проверки:** код host publisher и его контрактный тест добавлены, но установка трёх плагинов и live runtime на отдельном WordPress site пока не подтверждены. Поэтому end-to-end live integration остаётся открытой проверкой.
 
 Контракт и lifecycle описаны в [WORDPRESS-API-BRIDGE.md](WORDPRESS-API-BRIDGE.md).
 
@@ -94,13 +115,20 @@ vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml
 
 Покрываются provider отсутствующий/валидный, преобразование API данных, составная идентичность, группировка variants и escaping недоверенных descriptor values.
 
-На момент фиксации тесты добавлены, но локальный WordPress suite не запускался. Не заявляются успешная установка/активация, live Core bridge, ручной QA или регрессионный frontend test.
+Фактические локальные результаты, предоставленные пользователем 2026-12-31:
+
+- Theme Component Library Plugin: **8 tests, 20 assertions — PASS**.
+- Component Library Bridge: **5 tests, 11 assertions — PASS**.
+- Runtime Host suite добавлен; его локальный запуск ещё не подтверждён.
+
+Эти результаты подтверждают отдельные WordPress test suites, но не заменяют live-проверку трёх плагинов на Lusoria WordPress site.
 
 ## 6. Условия завершения
 
 Для приёмки Stage 5 остаётся:
-1. подключить host-side publisher к реальному WordPress runtime lifecycle, чтобы он dispatch-ил `theme_core/composition_runtime_ready` с уже созданным runtime;
-2. выполнить WordPress Plugin suite и Component Library Bridge suite в disposable test database и зафиксировать результаты;
-3. проверить каталог на нескольких живых библиотеках/пакетах;
-4. проверить установку/активацию/деактивацию обоих плагинов и отсутствие frontend side effects.
+1. выполнить Runtime Host suite и устранить возможные замечания;
+2. установить и активировать Runtime Host, Bridge и Theme Component Library в WordPress-среде Lusoria (`feature/component-library-test`), настроив `THEME_CORE_ROOT`;
+3. подтвердить, что живой Catalog содержит `lusoria/library_test_1` и все ожидаемые категории/блоки;
+4. проверить работу с несколькими пакетами/библиотеками;
+5. проверить деактивацию каждого плагина и отсутствие frontend side effects.
 

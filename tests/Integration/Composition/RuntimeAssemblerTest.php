@@ -18,6 +18,8 @@ use Rombt\ThemeCore\Bootstrap\Bootstrappers\SetInternalEncodingBootstrapper;
 use Rombt\ThemeCore\Bootstrap\Kernel;
 use Rombt\ThemeCore\Bootstrap\KernelContext;
 use Rombt\ThemeCore\Composition\Assembler\RuntimeAssembler;
+use Rombt\ThemeCore\Composition\Assembler\CompositionRuntimeFactory;
+use Rombt\ThemeCore\Composition\Assembler\CompositionRuntimeContext;
 use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
 use Rombt\ThemeCore\Composition\Runtime\CompositionRuntime;
 use Rombt\ThemeCore\ThemeConfiguration\ThemePackageRegistryProvider;
@@ -56,6 +58,19 @@ final class RuntimeAssemblerTest extends TestCase
         self::assertInstanceOf(
             ThemePackageRegistryProvider::class,
             $runtime->services()->get(ThemePackageRegistryProvider::class)
+        );
+    }
+
+    public function testReusableFactoryCreatesRuntimeWithoutRunningTheBuildPipeline(): void
+    {
+        $context = (new CompositionRuntimeFactory())->create(dirname(__DIR__, 3));
+
+        self::assertInstanceOf(CompositionRuntimeContext::class, $context);
+        self::assertInstanceOf(CompositionRuntime::class, $context->runtime);
+        self::assertInstanceOf(ServiceComposerInterface::class, $context->runtime->services());
+        self::assertInstanceOf(
+            ThemePackageRegistryProvider::class,
+            $context->runtime->services()->get(ThemePackageRegistryProvider::class),
         );
     }
 }
