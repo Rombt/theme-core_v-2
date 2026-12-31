@@ -7,21 +7,21 @@ return [
         'type' => 'template',
         'rendering' => 'template',
         'children' => [
-            ['id' => 'page-content', 'node' => 'page-content', 'slot' => 5],
+            ['id' => 'page-content', 'node' => 'page-content'],
         ],
     ],
     'page-index' => [
         'type' => 'template',
         'rendering' => 'template',
         'children' => [
-            ['id' => 'page-content', 'node' => 'page-content', 'slot' => 5],
+            ['id' => 'page-content', 'node' => 'page-content'],
         ],
     ],
     'page-about' => [
         'type' => 'template',
         'rendering' => 'template',
         'children' => [
-            ['id' => 'page-content', 'node' => 'page-content', 'slot' => 5],
+            ['id' => 'page-content', 'node' => 'page-content'],
         ],
     ],
 ];

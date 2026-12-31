@@ -15,6 +15,11 @@ interface TemplateNodeMaterializerInterface
         TemplateIdentity $templateIdentity,
     ): TemplateMaterializationResult;
 
+    public function materializeTemplatePart(
+        TemplateNode $node,
+        TemplateIdentity $templateIdentity,
+    ): TemplateMaterializationResult;
+
     public function materializeTemplateRoot(
         TemplateNode $node,
         TemplateIdentity $templateIdentity,

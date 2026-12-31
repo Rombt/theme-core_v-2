@@ -67,6 +67,28 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
         );
     }
 
+    public function materializeTemplatePart(
+        TemplateNode $node,
+        TemplateIdentity $templateIdentity,
+    ): TemplateMaterializationResult {
+        if ($node->resourceSkipped()) {
+            return new TemplateMaterializationResult('');
+        }
+
+        if ($node->resource() === null) {
+            return $this->materializationError(
+                $node,
+                $templateIdentity,
+                'Template-part artifact requires a Resource.',
+            );
+        }
+
+        return $this->materializeResourceContent(
+            $node,
+            $templateIdentity,
+        );
+    }
+
     public function materializeTemplateRoot(
         TemplateNode $node,
         TemplateIdentity $templateIdentity,
@@ -92,6 +114,42 @@ final readonly class ClassicTemplateNodeMaterializer implements TemplateNodeMate
             );
         }
 
+        $content = $this->readResource(
+            $node,
+            $templateIdentity,
+        );
+
+        if ($content === null) {
+            return new TemplateMaterializationResult('');
+        }
+
+        $content = TemplateSlotMaterializer::materialize(
+            $content,
+            $node->children(),
+            fn (TemplateNode $child): TemplateMaterializationResult => $this->materialize(
+                $child,
+                $templateIdentity,
+            ),
+            function (DiagnosticLevel $level, string $message, array $metadata): void {
+                $this->diagnose(
+                    $level,
+                    $message,
+                    $metadata,
+                );
+            },
+            $templateIdentity,
+            $node,
+            'classic',
+            $this->strict,
+        );
+
+        return new TemplateMaterializationResult($content);
+    }
+
+    private function materializeResourceContent(
+        TemplateNode $node,
+        TemplateIdentity $templateIdentity,
+    ): TemplateMaterializationResult {
         $content = $this->readResource(
             $node,
             $templateIdentity,
