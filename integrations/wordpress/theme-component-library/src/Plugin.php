@@ -43,7 +43,7 @@ final class Plugin
         (new PreviewController(new \Rombt\ThemeComponentLibrary\Api\CorePreviewProvider()))->register();
 
         add_action('admin_init', static function (): void {
-            if (!current_user_can('read')) {
+            if (!current_user_can(AdminMenu::CAPABILITY)) {
                 return;
             }
 
@@ -51,35 +51,61 @@ final class Plugin
                 ? sanitize_key(wp_unslash($_GET['page']))
                 : '';
 
-            if ($page !== AdminMenu::PAGE_SLUG) {
+            if ($page === AdminMenu::PAGE_SLUG) {
+                self::bootRuntime(true);
+            }
+        }, 5);
+
+        add_action('rest_api_init', static function (): void {
+            $route = isset($_GET['rest_route']) && is_string($_GET['rest_route'])
+                ? sanitize_text_field(wp_unslash($_GET['rest_route']))
+                : '';
+            $requestUri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
+                ? $_SERVER['REQUEST_URI']
+                : '';
+
+            if (
+                !str_contains($route, '/theme-component-library/v1/preview/')
+                && !str_contains($requestUri, '/theme-component-library/v1/preview/')
+            ) {
                 return;
             }
 
-            $configPath = dirname(__DIR__) . '/config.php';
-            if (!is_file($configPath)) {
+            self::bootRuntime(false);
+        }, 20);
+    }
+
+    private static function bootRuntime(bool $showNotice): void
+    {
+        $configPath = dirname(__DIR__) . '/config.php';
+        if (!is_file($configPath)) {
+            if ($showNotice) {
                 self::showConfigurationNotice();
-                return;
             }
+            return;
+        }
 
-            $config = require $configPath;
-            $themeCoreRoot = is_array($config) ? ($config['theme_core_root'] ?? null) : null;
-
-            if (!is_string($themeCoreRoot) || trim($themeCoreRoot) === '') {
+        $config = require $configPath;
+        $themeCoreRoot = is_array($config) ? ($config['theme_core_root'] ?? null) : null;
+        if (!is_string($themeCoreRoot) || trim($themeCoreRoot) === '') {
+            if ($showNotice) {
                 self::showConfigurationNotice();
-                return;
             }
+            return;
+        }
 
-            try {
-                (new RuntimeHost($themeCoreRoot))->boot();
-            } catch (\Throwable $exception) {
-                error_log('Theme Component Library Runtime Host failed: ' . $exception->getMessage());
+        try {
+            (new RuntimeHost($themeCoreRoot))->boot();
+        } catch (\\Throwable $exception) {
+            error_log('Theme Component Library Runtime Host failed: ' . $exception->getMessage());
+            if ($showNotice) {
                 add_action('admin_notices', static function (): void {
                     echo '<div class="notice notice-error"><p>';
                     echo esc_html('Theme Component Library could not initialize the catalog. Check the PHP error log.');
                     echo '</p></div>';
                 });
             }
-        }, 5);
+        }
     }
 
     private static function showConfigurationNotice(): void
