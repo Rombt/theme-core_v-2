@@ -7,6 +7,8 @@
 
 ## 1. Реализованная структура
 
+Каталог потребительского плагина:
+
 ```text
 integrations/wordpress/theme-component-library/
 ├── theme-component-library.php
@@ -28,6 +30,19 @@ integrations/wordpress/theme-component-library/
 
 Plugin bootstrap проверяет наличие `ABSPATH`, регистрирует загрузчик классов и подключает административное меню. Плагин не требует установки вместе с темой и не вмешивается в frontend lifecycle.
 
+Отдельный producer-side bridge:
+
+```text
+integrations/wordpress/component-library-bridge/
+├── component-library-bridge.php
+├── README.md
+├── phpunit.xml.dist
+├── src/Bridge.php
+└── tests/
+    ├── bootstrap.php
+    └── BridgeTest.php
+```
+
 ## 2. Публичный Core API
 
 Потребляемый тип — `Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog`. Он предоставляет read-only методы `all()`, `find()` и `diagnostics()`. Presenter преобразует типизированные Core registrations/descriptors в данные представления, не открывая package files и не разрешая filesystem paths.
@@ -43,9 +58,11 @@ add_filter(
 
 Provider принимает только экземпляр `ComponentLibraryCatalog`. Отсутствие интерфейса или корректного provider приводит к notice в Admin, а не к fatal error или изменению frontend.
 
-**Открытая зависимость:** текущий Core bootstrap формирует Composition runtime и регистрирует Catalog в Composition service container. Этот процесс не является WordPress runtime bootstrap и не должен повторно запускаться плагином. Отдельный WordPress host bridge, который получает уже инициализированный Catalog и предоставляет его через указанный filter, пока не реализован. Следовательно, настоящий live integration пока не подтверждён.
+**Реализованная часть producer-side:** отдельный Bridge plugin подписывается на action `theme_core/composition_runtime_ready`, получает переданный `CompositionRuntimeInterface`, извлекает уже зарегистрированный `ComponentLibraryCatalog` из service composer и предоставляет его через filter `theme_core/component_library_catalog`. Bridge не запускает Core bootstrap и не связан с Templix Development Content Sync.
 
-Контракт bridge и требования к его реализации описаны в [WORDPRESS-API-BRIDGE.md](WORDPRESS-API-BRIDGE.md).
+**Открытая зависимость:** текущий `core/Bootstrap/application.php` — build-oriented entry point, а не WordPress runtime owner. В репозитории пока не найден и не подключён host-side publisher, который dispatch-ит `theme_core/composition_runtime_ready` с живым runtime. Поэтому bridge contract и listener реализованы, но end-to-end live integration ещё не подтверждена.
+
+Контракт и lifecycle описаны в [WORDPRESS-API-BRIDGE.md](WORDPRESS-API-BRIDGE.md).
 
 ## 3. Поведение каталога
 
@@ -82,8 +99,8 @@ vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml
 ## 6. Условия завершения
 
 Для приёмки Stage 5 остаётся:
-1. реализовать WordPress host bridge, который предоставляет уже инициализированный Core Catalog через filter без повторного Core bootstrap;
-2. выполнить WordPress Plugin suite в disposable test database и зафиксировать результаты;
+1. подключить host-side publisher к реальному WordPress runtime lifecycle, чтобы он dispatch-ил `theme_core/composition_runtime_ready` с уже созданным runtime;
+2. выполнить WordPress Plugin suite и Component Library Bridge suite в disposable test database и зафиксировать результаты;
 3. проверить каталог на нескольких живых библиотеках/пакетах;
-4. проверить установку/активацию/деактивацию и отсутствие frontend side effects.
+4. проверить установку/активацию/деактивацию обоих плагинов и отсутствие frontend side effects.
 

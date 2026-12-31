@@ -2,36 +2,27 @@
 
 ## Назначение
 
-Этот документ фиксирует узкий integration contract между уже инициализированным Theme Core v2 runtime и необязательным WordPress-плагином Theme Component Library.
+Этот документ фиксирует контракт между владельцем уже инициализированного Theme Core v2 runtime, отдельным WordPress Bridge и необязательным плагином Theme Component Library.
 
-Плагин является потребителем API. Он не загружает `package.php`, не читает descriptors, не ищет package paths и не создаёт второй Core runtime.
+Плагин каталога является потребителем API. Bridge — отдельная WordPress-интеграция producer-side. Он не загружает `package.php`, не читает descriptors, не ищет package paths и не создаёт второй Core runtime. Bridge не связан с `integrations/wordpress/adapter/templix-development-content-sync.php`.
 
-## WordPress filter contract
+## Runtime hand-off: WordPress action
 
-- **Hook:** `theme_core/component_library_catalog`
-- **Input:** `null` (или ранее переданное значение filter chain).
-- **Output:** экземпляр `Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog`; если Catalog недоступен, вернуть входное значение без изменений.
-- **Catalog contract:** read-only `all()`, `find($packageId, $libraryId)`, `diagnostics()`.
-- **Identity:** Package ID + Library ID; одинаковый Library ID в разных пакетах не является конфликтом.
+- **Action:** `theme_core/composition_runtime_ready`
+- **Argument:** экземпляр `Rombt\\ThemeCore\\Composition\\Contracts\\CompositionRuntimeInterface`.
+- **Когда dispatch:** после сборки Composition Runtime и регистрации `ComponentLibraryCatalog` в его service composer.
+- **Владелец dispatch:** WordPress host integration, которая создаёт/владеет runtime. Bridge не создаёт runtime и не вызывает Core bootstrap.
 
-Пример регистрации на стороне WordPress host integration:
+Пример со стороны host runtime owner:
 
 ```php
-add_filter(
-    'theme_core/component_library_catalog',
-    static function ($catalog) use ($initializedCatalog) {
-        if ($catalog !== null) {
-            return $catalog;
-        }
-
-        return $initializedCatalog instanceof \\Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog
-            ? $initializedCatalog
-            : null;
-    },
+do_action(
+    'theme_core/composition_runtime_ready',
+    $compositionRuntime,
 );
 ```
 
-`$initializedCatalog` должен быть получен из уже работающего Core Composition service container:
+Bridge подписывается на action, проверяет тип runtime, извлекает Catalog через:
 
 ```php
 $compositionRuntime->services()->get(
@@ -39,16 +30,35 @@ $compositionRuntime->services()->get(
 );
 ```
 
-Это пример контракта, а не готовый bootstrap. Host integration обязана владеть lifecycle и передать готовый объект. Нельзя включать `core/Bootstrap/application.php` в WordPress request: текущий entry point выполняет Core build workflow и не является лёгким WordPress runtime provider.
+Если Core interface, runtime или service недоступны либо service имеет неверный тип, Bridge безопасно не публикует Catalog.
+
+## WordPress filter contract
+
+- **Filter:** `theme_core/component_library_catalog`
+- **Input:** `null` (или значение, переданное предыдущими callbacks).
+- **Output:** экземпляр `Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog`; если Catalog недоступен, вернуть входное значение без изменений.
+- **Catalog contract:** read-only `all()`, `find($packageId, $libraryId)`, `diagnostics()`.
+- **Identity:** Package ID + Library ID; одинаковый Library ID в разных пакетах не является конфликтом.
+- Bridge не перезаписывает уже переданный валидный Catalog.
+
+## Lifecycle и ограничение текущего host
+
+Текущий `core/Bootstrap/application.php` — build-oriented entry point: он создаёт Application, Kernel, Composition Runtime и выполняет build workflow. Это не WordPress host bootstrap, и его нельзя подключать в WordPress request ради каталога.
+
+Поэтому Bridge реализует WordPress-side hand-off и filter publication, но сам по себе не может получить runtime, который создаётся в другом процессе/entry point. Владелец WordPress runtime должен dispatch-ить `theme_core/composition_runtime_ready` после создания runtime. В текущем репозитории такой WordPress runtime owner/publisher пока не найден и не подключён. До этого live API integration остаётся незавершённой.
 
 ## Проверка совместимости
 
-Плагин проверяет:
+Плагин Theme Component Library проверяет:
 1. загружен ли Core interface через Composer autoloader;
 2. возвращает ли filter объект, реализующий этот interface.
 
 Невалидный ответ рассматривается как недоступный API. Плагин показывает non-fatal Admin notice и не пытается исправлять конфигурацию или загружать пакеты.
 
+## Разделение интеграций
+
+`component-library-bridge` и `adapter/templix-development-content-sync.php` — независимые WordPress integrations с разными задачами. Bridge не использует REST API, синхронизацию страниц/медиа или внутренние классы Templix Adapter. Изменения в одной интеграции не должны требовать загрузки другой.
+
 ## Текущий статус
 
-Consumer side и filter contract реализованы в Stage 5 plugin. Producer side — host bridge, который получает Catalog из уже созданного Composition runtime и регистрирует filter, — пока отсутствует. До его реализации live WordPress API integration не считается завершённой.
+Реализованы Bridge plugin, runtime-ready action listener, извлечение живого Catalog из переданного Composition Runtime, публикация через существующий filter и тесты контракта. Не реализован и не подключён host-side publisher, который передаёт runtime через action в реальном WordPress lifecycle. Поэтому автоматическая live-связь Core runtime с WordPress пока не подтверждена.
