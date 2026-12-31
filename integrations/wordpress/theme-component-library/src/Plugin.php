@@ -96,7 +96,7 @@ final class Plugin
 
         try {
             (new RuntimeHost($themeCoreRoot))->boot();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('Theme Component Library Runtime Host failed: ' . $exception->getMessage());
             if ($showNotice) {
                 add_action('admin_notices', static function (): void {
@@ -119,13 +119,13 @@ final class Plugin
 
     public function autoload(string $class): void
     {
-        $prefix = __NAMESPACE__ . '\\';
+        $prefix = __NAMESPACE__ . '\';
         if (!str_starts_with($class, $prefix)) {
             return;
         }
 
         $relative = substr($class, strlen($prefix));
-        $file = __DIR__ . '/' . str_replace('\\', '/', $relative) . '.php';
+        $file = __DIR__ . '/' . str_replace('\', '/', $relative) . '.php';
         if (is_file($file)) {
             require_once $file;
         }
