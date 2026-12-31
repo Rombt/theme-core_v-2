@@ -46,7 +46,7 @@ final class ComponentLibraryPreviewServiceTest extends TestCase
                 'name' => 'Main header',
                 'status' => 'ready',
                 'category_id' => 'headers',
-                'resources' => ['headers/main/preview.php', 'headers/main/style.css'],
+                'resources' => ['headers/main'],
             ]],
         ]);
         $this->library = new ComponentLibraryRegistration(
