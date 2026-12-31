@@ -411,7 +411,7 @@ Temforge получает список библиотек явно из `profile
 - [x] Добавлен read-only REST HTML endpoint с capability check.
 - [x] Добавлены отдельные lazy iframe и базовая автоматическая высота.
 - [x] Добавлен явный PreviewDataGuard для обязательных Site Data; искусственные данные не генерируются.
-- [ ] Завершить разрешение структурных зависимостей и Theme IR для Composition/Node, включая Slots и дочерние Nodes.
+- [x] Реализовать разрешение Node/Composition через Theme IR TemplateTree, дочерние Nodes/Compositions, Slots и Node Function Resources; требуется проверка на реальных пакетах.
 - [x] Реализовать отдельный resource REST endpoint и enqueue объявленных CSS/JS внутри iframe.
 - [ ] Завершить выдачу вложенных изображений, SVG и шрифтов и переписывание относительных URL в CSS.
 - [ ] Завершить security hardening CSP/sandbox и проверку postMessage.

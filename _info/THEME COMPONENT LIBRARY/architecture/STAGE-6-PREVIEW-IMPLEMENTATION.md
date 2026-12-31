@@ -13,7 +13,7 @@
 - `ComponentLibraryPreview` — публичный интерфейс Preview.
 - `ComponentLibraryPreviewRequest` — составная идентичность запроса: package, library, block.
 - `ComponentLibraryPreviewResult` — HTML результат.
-- `ComponentLibraryPreviewService` — проверяет регистрацию библиотеки и Block, получает package root, разрешает реализацию и вызывает execution adapter.
+- `ComponentLibraryPreviewService` — проверяет регистрацию библиотеки и Block, получает package root, строит Theme IR TemplateTree для Node/Composition, разрешает theme/function resources и вызывает execution adapter.
 - `ComponentLibraryPreviewContext` — внутренний контекст для execution adapter.
 - `ComponentLibraryPreviewExecutionAdapter` — граница между Core и платформенным исполнением.
 - `ComponentLibraryPreviewResourceResolver` — разрешает Resource references только внутри Component Library, проверяет realpath и symlink containment.
@@ -30,9 +30,10 @@
 В `integrations/wordpress/theme-component-library/src/` добавлены:
 
 - `Api/CorePreviewProvider` — получает публичный Preview Service через Bridge filter.
-- `Preview/WordPressPreviewExecutionAdapter` — выбирает разрешённую точку исполнения, регистрирует объявленные CSS/JS через WordPress enqueue и оборачивает результат в HTML document.
+- `Preview/WordPressPreviewExecutionAdapter` — исполняет самостоятельные Resource или Theme IR TemplateTree, регистрирует объявленные CSS/JS через WordPress enqueue, переписывает разрешённые HTML asset URLs и оборачивает результат в HTML document.
 - `Preview/ClassicPreviewRenderer` — исполняет PHP Resource в WordPress Runtime с output buffering.
-- `Preview/BlockPreviewRenderer` — обрабатывает Block Markup штатным `do_blocks()`.
+- `Preview/BlockPreviewRenderer` — обрабатывает самостоятельный Block Markup штатным `do_blocks()`.
+- `Preview/PreviewTemplateTreeRenderer` — рекурсивно исполняет TemplateTree, дочерние Nodes/Compositions, Slots, Node Function Resources и штатные WordPress rendering nodes.
 - `Preview/PreviewController` — регистрирует HTML Preview и raw resource REST endpoints, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
 - `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
 - `ComponentLibraryPreview::readResource()` — отдаёт только объявленные и проверенные файлы Component Library; CSS/JS загружаются внутри iframe через этот endpoint, вложенные URL в CSS переписываются на контролируемый ресурсный endpoint.
@@ -76,7 +77,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 
 Пока не завершено:
 
-- полноценное построение самостоятельного Block Preview через Theme IR с сохранением Slots, дочерних Nodes и вложенных Compositions;
+- расширенная проверка всех вариантов Theme IR/Rendering на реальных пакетах, включая сложные вложенные Compositions и Node Function Resources;
 - переписывание относительных URL в HTML-разметке и поддержка ресурсов темы, которые находятся вне Component Library;
 - окончательная проверка CSP/sandbox и origin/source handshake для `postMessage()`;
 - проверка, что production-состояние не изменяется всеми поддерживаемыми Block implementations;
