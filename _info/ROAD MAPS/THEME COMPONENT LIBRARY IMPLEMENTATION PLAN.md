@@ -286,6 +286,12 @@ composer test:integration
 
 **Цель:** включить каталоги библиотек в существующую среду разработки и Watch, не включая библиотечные файлы в обычную сборку темы.
 
+**Статус на 2026-12-31: реализация начата; код и контракт интеграции добавлены в Temforge.** В ветке [`architecture/theme-component-library`](https://github.com/Rombt/temforge/tree/architecture/theme-component-library) добавлена профильная настройка `componentLibraries`, рекурсивное наблюдение библиотечных каталогов существующим Watch и отдельный inventory registry в `.temforge/component-libraries/<projectId>/<profile>.json`. Изменения библиотек не запускают обычную сборку темы, не обновляют Output Registry и не вызывают BrowserSync reload или Templix build event. Технический контракт: [Component Library Watch integration contract](https://github.com/Rombt/temforge/blob/architecture/theme-component-library/_info/contracts/COMPONENT-LIBRARY-WATCH-CONTRACT.md).
+
+Temforge получает список библиотек явно из `profiles.<profile>.componentLibraries`; он не читает `package.php` и не выполняет автоматический glob discovery. Каждая запись содержит `packageId`, `libraryId` и project-relative `path`. Это сохраняет независимость Temforge от внутреннего формата конфигурационных пакетов и позволяет различать одинаковые Library ID из разных пакетов.
+
+**Проверка:** добавлены отдельные тесты конфигурации, инвентаризации и library-only Watch. Локальные команды `npm run check`, целевой тест и полный `npm test` ещё не выполнены в рабочем окружении; поэтому этап не отмечается завершённым. До закрытия этапа требуется выполнить все предусмотренные проверки и исправить обнаруженные дефекты.
+
 Работы:
 
 - определить, как Temforge получает список путей библиотек из конфигурации проекта;
