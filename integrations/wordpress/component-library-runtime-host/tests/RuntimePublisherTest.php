@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\\ThemeCoreRuntimeHost;
+namespace Tests\ThemeCoreRuntimeHost;
 
-use PHPUnit\\Framework\\TestCase;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryCatalog;
-use Rombt\\ThemeCore\\Composition\\Contracts\\CompositionRuntimeInterface;
-use Rombt\\ThemeCore\\Composition\\Contracts\\ServiceComposerInterface;
-use Rombt\\ThemeComponentLibraryBridge\\Bridge;
-use Rombt\\ThemeCoreRuntimeHost\\RuntimePublisher;
+use PHPUnit\Framework\TestCase;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
+use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
+use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
+use Rombt\ThemeComponentLibraryBridge\Bridge;
+use Rombt\ThemeCoreRuntimeHost\RuntimePublisher;
 
 final class RuntimePublisherTest extends TestCase
 {
