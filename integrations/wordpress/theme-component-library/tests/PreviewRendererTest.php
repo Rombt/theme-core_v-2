@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\\ThemeComponentLibrary;
+
+use Rombt\\ThemeComponentLibrary\\Preview\\BlockPreviewRenderer;
+use Rombt\\ThemeComponentLibrary\\Preview\\ClassicPreviewRenderer;
+use Rombt\\ThemeCore\\ComponentLibrary\\BlockDescriptor;
+use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryDescriptor;
+use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewContext;
+use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryRegistration;
+use Rombt\\ThemeCore\\ThemeConfiguration\\PackageId;
+
+final class PreviewRendererTest extends \\WP_UnitTestCase
+{
+    private string $root;
+    private ComponentLibraryPreviewContext $context;
+
+    protected function set_up(): void
+    {
+        parent::set_up();
+        $this->root = sys_get_temp_dir() . '/tcl-preview-' . bin2hex(random_bytes(8));
+        mkdir($this->root . '/category/block', 0777, true);
+
+        $descriptor = ComponentLibraryDescriptor::fromArray([
+            'contract_version' => '2.0',
+            'id' => 'test-library',
+            'name' => 'Test Library',
+            'status' => 'ready',
+            'categories' => [['id' => 'category', 'name' => 'Category']],
+            'blocks' => [[
+                'id' => 'block',
+                'name' => 'Block',
+                'status' => 'ready',
+                'category_id' => 'category',
+            ]],
+        ]);
+        $library = new ComponentLibraryRegistration(new PackageId('test-package'), $descriptor, $this->root);
+        $block = $descriptor->blocks[0];
+        $this->context = new ComponentLibraryPreviewContext(
+            $library,
+            $block,
+            $this->root,
+            $this->root,
+            $this->root . '/category/block',
+            null,
+            [],
+        );
+    }
+
+    protected function tear_down(): void
+    {
+        $this->removeDirectory($this->root);
+        parent::tear_down();
+    }
+
+    public function test_classic_renderer_executes_php_resource_in_wordpress_runtime(): void
+    {
+        $file = $this->root . '/category/block/preview.php';
+        file_put_contents($file, '<?php echo "<main>Classic preview</main>";');
+
+        $html = (new ClassicPreviewRenderer())->render($file, $this->context);
+
+        self::assertSame('<main>Classic preview</main>', $html);
+    }
+
+    public function test_classic_renderer_reports_missing_required_site_data_without_fallback_content(): void
+    {
+        $file = $this->root . '/category/block/preview.php';
+        file_put_contents($file, '<?php echo "<main>Fallback content</main>"; $previewData->requireValue(null, "Current post");');
+
+        $html = (new ClassicPreviewRenderer())->render($file, $this->context);
+
+        self::assertStringContainsString('Preview unavailable: required Site Data is missing.', $html);
+        self::assertStringContainsString('Current post', $html);
+        self::assertStringNotContainsString('Fallback content', $html);
+    }
+
+    public function test_block_renderer_uses_wordpress_do_blocks(): void
+    {
+        $file = $this->root . '/category/block/preview.html';
+        file_put_contents($file, '<!-- wp:paragraph --><p>Block preview</p><!-- /wp:paragraph -->');
+
+        $html = (new BlockPreviewRenderer())->render($file);
+
+        self::assertStringContainsString('<p>Block preview</p>', $html);
+    }
+
+    private function removeDirectory(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $items = scandir($directory);
+        if ($items === false) {
+            return;
+        }
+
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $path = $directory . DIRECTORY_SEPARATOR . $item;
+            if (is_dir($path) && !is_link($path)) {
+                $this->removeDirectory($path);
+            } else {
+                @unlink($path);
+            }
+        }
+
+        @rmdir($directory);
+    }
+}
