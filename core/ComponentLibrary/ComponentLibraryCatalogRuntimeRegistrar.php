@@ -40,6 +40,10 @@ final readonly class ComponentLibraryCatalogRuntimeRegistrar
         }
 
         $runtime->services()->registerInstance(ComponentLibraryCatalog::class, $catalog);
+        $runtime->services()->registerInstance(
+            ComponentLibraryPreview::class,
+            new ComponentLibraryPreviewService($catalog, $runtime->packageRegistry(), $runtime->services()),
+        );
 
         return $catalog;
     }
