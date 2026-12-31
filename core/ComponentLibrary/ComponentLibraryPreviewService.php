@@ -270,6 +270,9 @@ final readonly class ComponentLibraryPreviewService implements ComponentLibraryP
         \Rombt\ThemeCore\ThemeConfiguration\Contracts\ThemePackageInterface $package,
         BlockDescriptor $block,
     ): array {
+        if ($block->node !== null && $block->composition !== null) {
+            throw new ComponentLibraryPreviewException('A Block cannot reference both a Node and a Composition.');
+        }
         if ($block->node === null && $block->composition === null) {
             return [null, [], RenderingArchitecture::fromPackage($package)->value, []];
         }
