@@ -286,11 +286,15 @@ composer test:integration
 
 **Цель:** включить каталоги библиотек в существующую среду разработки и Watch, не включая библиотечные файлы в обычную сборку темы.
 
-**Статус на 2026-12-31: реализация начата; код и контракт интеграции добавлены в Temforge.** В ветке [`architecture/theme-component-library`](https://github.com/Rombt/temforge/tree/architecture/theme-component-library) добавлена профильная настройка `componentLibraries`, рекурсивное наблюдение библиотечных каталогов существующим Watch и отдельный inventory registry в `.temforge/component-libraries/<projectId>/<profile>.json`. Изменения библиотек не запускают обычную сборку темы, не обновляют Output Registry и не вызывают BrowserSync reload или Templix build event. Технический контракт: [Component Library Watch integration contract](https://github.com/Rombt/temforge/blob/architecture/theme-component-library/_info/contracts/COMPONENT-LIBRARY-WATCH-CONTRACT.md).
+**Статус на 2026-12-31: ВЫПОЛНЕН.** В ветке [`architecture/theme-component-library`](https://github.com/Rombt/temforge/tree/architecture/theme-component-library) добавлена профильная настройка `componentLibraries`, рекурсивное наблюдение библиотечных каталогов существующим Watch и отдельный inventory registry в `.temforge/component-libraries/<projectId>/<profile>.json`. Изменения библиотек не запускают обычную сборку темы, не обновляют Output Registry и не вызывают BrowserSync reload или Templix build event. Технический контракт: [Component Library Watch integration contract](https://github.com/Rombt/temforge/blob/architecture/theme-component-library/_info/contracts/COMPONENT-LIBRARY-WATCH-CONTRACT.md).
 
 Temforge получает список библиотек явно из `profiles.<profile>.componentLibraries`; он не читает `package.php` и не выполняет автоматический glob discovery. Каждая запись содержит `packageId`, `libraryId` и project-relative `path`. Это сохраняет независимость Temforge от внутреннего формата конфигурационных пакетов и позволяет различать одинаковые Library ID из разных пакетов.
 
-**Проверка:** добавлены отдельные тесты конфигурации, инвентаризации и library-only Watch. Локальные команды `npm run check`, целевой тест и полный `npm test` ещё не выполнены в рабочем окружении; поэтому этап не отмечается завершённым. До закрытия этапа требуется выполнить все предусмотренные проверки и исправить обнаруженные дефекты.
+**Результаты проверки на 2026-12-31:**
+
+- `npm test`: 374 теста пройдены, 0 ошибок, 0 пропусков. Два последовательных полных запуска — с трассировкой и без неё — завершились успешно. В том числе прошли ранее нестабильные Watch-тесты Sass entry roots, внешних Sass dependencies и цепочки Smart Grid → Sass → CSS.
+- `npm run check`: успешно завершилась проверка синтаксиса всех файлов, перечисленных в npm script; ошибок Node.js не выведено, управление вернулось в PowerShell.
+- Отдельный запуск `test/component-libraries.test.js` не выполнялся; его сценарии входят в полный `npm test`.
 
 Работы:
 
@@ -310,15 +314,17 @@ Temforge получает список библиотек явно из `profile
 - [x] Добавлены тесты нескольких библиотек и нескольких пакетов.
 - [x] Добавлен integration-сценарий Watch → inventory registry, подтверждающий отсутствие build и BrowserSync reload для library-only изменений.
 - [x] Добавлены тесты отсутствующего каталога, отсутствующего descriptor и некорректной конфигурации.
-- [ ] Выполнить регрессионную проверку стандартных Watch-групп и сборки проектов без библиотек.
+- [x] Выполнена регрессионная проверка стандартных Watch-групп и сборки проектов без библиотек в составе полного `npm test`; все 374 теста прошли.
+- [x] Выполнена проверка синтаксиса `npm run check`; ошибок нет.
 
-Отметки `[x]` в этом разделе подтверждают наличие реализации и тестовых сценариев в коде, но не успешность локального запуска: команды тестирования пока не выполнены.
+**Результат / критерии выхода:**
 
-**Результат / критерий выхода:**
+- [x] Temforge обнаруживает изменения библиотек в существующей среде разработки; библиотечные файлы не включаются в обычный build output темы.
+- [x] Обычные проекты без библиотек продолжают работать.
+- [x] Отдельной среды разработки для библиотеки не появилось.
+- [x] Полный тестовый набор и проверка синтаксиса завершились успешно.
 
-- Temforge обнаруживает изменения библиотек в существующей среде разработки; библиотечные файлы не включаются в обычный build output темы;
-- обычные проекты без библиотек продолжают работать;
-- отдельной среды разработки для библиотеки не появилось.
+**Этап 4 завершён.**
 
 ### Этап 5. WordPress-плагин Theme Component Library: базовая инфраструктура и каталог
 
