@@ -103,7 +103,7 @@ final class CatalogPluginTest extends \WP_UnitTestCase
     {
         $userId = self::factory()->user->create([
             'role' => 'administrator',
-            'user_login' => 'component-library-test-admin-' . wp_generate_uuid4(),
+            'user_login' => 'tcl-admin-' . substr(str_replace('-', '', wp_generate_uuid4()), 0, 12),
         ]);
         wp_set_current_user($userId);
 
@@ -145,7 +145,7 @@ final class CatalogPluginTest extends \WP_UnitTestCase
     {
         $userId = self::factory()->user->create([
             'role' => 'administrator',
-            'user_login' => 'component-library-filter-admin-' . wp_generate_uuid4(),
+            'user_login' => 'tcl-filter-' . substr(str_replace('-', '', wp_generate_uuid4()), 0, 12),
         ]);
         wp_set_current_user($userId);
 
