@@ -32,6 +32,47 @@ final class PreviewControllerTest extends WP_UnitTestCase
         self::assertArrayHasKey('/theme-component-library/v1/theme-resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)', $routes);
     }
 
+
+    public function testThemeResourceEndpointReturnsRawResource(): void
+    {
+        $preview = new class implements ComponentLibraryPreview {
+            public function render(ComponentLibraryPreviewRequest $request): ComponentLibraryPreviewResult
+            {
+                return new ComponentLibraryPreviewResult('');
+            }
+
+            public function readResource(
+                ComponentLibraryPreviewRequest $request,
+                string $resourceReference,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult('', 'application/octet-stream');
+            }
+
+            public function readThemeResource(
+                ComponentLibraryPreviewRequest $request,
+                string $componentResourceId,
+                string $resourcePath,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult('<svg/>', 'image/svg+xml');
+            }
+        };
+        add_filter(CorePreviewProvider::PREVIEW_FILTER, static fn () => $preview);
+
+        $request = new WP_REST_Request('GET');
+        $request->set_param('package_id', 'fixture');
+        $request->set_param('library_id', 'headers');
+        $request->set_param('block_id', 'main');
+        $request->set_param('component_resource', 'headers/main');
+        $request->set_param('resource', 'images/logo.svg');
+
+        $response = (new PreviewController(new CorePreviewProvider()))->themeResource($request);
+
+        self::assertSame(200, $response->get_status());
+        self::assertSame('<svg/>', $response->get_data());
+        self::assertSame('image/svg+xml', $response->get_headers()['content-type']);
+        self::assertSame('1', $response->get_headers()['x-tcl-raw-resource']);
+    }
+
     public function testResourceEndpointReturnsRawResourceWithMimeType(): void
     {
         $preview = new class implements ComponentLibraryPreview {
