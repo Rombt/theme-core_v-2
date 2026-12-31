@@ -36,3 +36,17 @@ theme_core/component_library_catalog.
 If THEME_CORE_ROOT is missing or runtime initialization fails, the plugin displays
 a non-fatal administration notice. Detailed failures are written to the PHP error log.
 The plugin does not modify WordPress content or theme files.
+
+
+## Tests
+
+Run the host publisher/Bridge contract suite from the Theme Core v2 repository root:
+
+```powershell
+$env:WP_TESTS_DIR = 'PATH/TO/wordpress-develop/tests/phpunit'
+vendor/bin/phpunit -c integrations/wordpress/component-library-runtime-host/phpunit.xml.dist
+```
+
+This suite verifies that the published Composition Runtime reaches the Bridge and that
+the Bridge exposes the Catalog through the public WordPress filter. It does not replace
+the live WordPress smoke test against a real configuration package.
