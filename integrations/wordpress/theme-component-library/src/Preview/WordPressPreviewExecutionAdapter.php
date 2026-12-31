@@ -20,6 +20,7 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
     public function render(ComponentLibraryPreviewContext $context): string
     {
         $this->enqueueResources($context);
+        $this->enqueueThemeResources($context);
 
         if ($context->templateTree !== null) {
             $content = $this->treeRenderer->render($context->templateTree, $context);
@@ -137,13 +138,35 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
                     '/\\',
                 );
                 $reference = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
-                if (!$this->isDeclaredResource($reference, $context)) {
-                    return $matches[0];
+                if ($this->isDeclaredResource($reference, $context)) {
+                    return $matches[1] . '=' . $matches[2]
+                        . esc_url($this->resourceUrl($reference, $context))
+                        . $matches[2];
                 }
 
-                return $matches[1] . '=' . $matches[2]
-                    . esc_url($this->resourceUrl($reference, $context))
-                    . $matches[2];
+                foreach ($context->themeResourcePaths as $componentResourceId => $resourcePath) {
+                    $resourceRoot = dirname($resourcePath);
+                    $themeCandidate = realpath($resourceRoot . DIRECTORY_SEPARATOR . rawurldecode($value));
+                    if (
+                        $themeCandidate === false
+                        || !is_file($themeCandidate)
+                        || !$this->isWithin($themeCandidate, $resourceRoot)
+                    ) {
+                        continue;
+                    }
+
+                    $themeRelative = ltrim(
+                        substr($themeCandidate, strlen(rtrim($resourceRoot, '/\\'))),
+                        '/\\',
+                    );
+                    $themeReference = str_replace(DIRECTORY_SEPARATOR, '/', $themeRelative);
+
+                    return $matches[1] . '=' . $matches[2]
+                        . esc_url($this->themeResourceUrl($themeReference, $componentResourceId, $context))
+                        . $matches[2];
+                }
+
+                return $matches[0];
             },
             $markup,
         );
@@ -185,6 +208,80 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             ),
         );
     }
+
+    private function enqueueThemeResources(ComponentLibraryPreviewContext $context): void
+    {
+        if (!function_exists('wp_enqueue_style') || !function_exists('wp_enqueue_script')) {
+            return;
+        }
+
+        foreach ($context->themeResourcePaths as $componentResourceId => $resourcePath) {
+            $root = dirname($resourcePath);
+            if (!is_dir($root)) {
+                continue;
+            }
+
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            );
+            foreach ($iterator as $file) {
+                if (!$file instanceof \SplFileInfo || $file->isLink() || !$file->isFile()) {
+                    continue;
+                }
+
+                $resolved = realpath($file->getPathname());
+                if ($resolved === false || !$this->isWithin($resolved, $root)) {
+                    continue;
+                }
+
+                $relative = ltrim(
+                    substr($resolved, strlen(rtrim($root, '/\\'))),
+                    '/\\',
+                );
+                $resourceReference = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
+                $extension = strtolower(pathinfo($resolved, PATHINFO_EXTENSION));
+                if (!in_array($extension, ['css', 'js'], true)) {
+                    continue;
+                }
+
+                $url = $this->themeResourceUrl($resourceReference, $componentResourceId, $context);
+                $handle = 'tcl-theme-preview-' . substr(
+                    hash('sha256', $context->library->identity() . '/' . $context->block->id->value . '/' . $componentResourceId . '/' . $resourceReference),
+                    0,
+                    16,
+                );
+
+                if ($extension === 'css') {
+                    wp_register_style($handle, $url, [], null);
+                    wp_enqueue_style($handle);
+                } else {
+                    wp_register_script($handle, $url, [], null, true);
+                    wp_enqueue_script($handle);
+                }
+            }
+        }
+    }
+
+    private function themeResourceUrl(
+        string $resourceReference,
+        string $componentResourceId,
+        ComponentLibraryPreviewContext $context,
+    ): string {
+        return add_query_arg(
+            [
+                'component_resource' => $componentResourceId,
+                'resource' => $resourceReference,
+                '_wpnonce' => wp_create_nonce('wp_rest'),
+            ],
+            rest_url(
+                PreviewController::REST_NAMESPACE
+                . '/theme-resource/' . rawurlencode($context->library->packageId->value())
+                . '/' . rawurlencode($context->library->descriptor->id->value)
+                . '/' . rawurlencode($context->block->id->value)
+            ),
+        );
+    }
+
 
     private function enqueueResources(ComponentLibraryPreviewContext $context): void
     {
