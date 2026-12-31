@@ -33,6 +33,49 @@ final class PreviewControllerTest extends WP_UnitTestCase
     }
 
 
+
+    public function testCssRelativeUrlsAreRewrittenToControlledResourceEndpoint(): void
+    {
+        $preview = new class implements ComponentLibraryPreview {
+            public function render(ComponentLibraryPreviewRequest $request): ComponentLibraryPreviewResult
+            {
+                return new ComponentLibraryPreviewResult('');
+            }
+
+            public function readResource(
+                ComponentLibraryPreviewRequest $request,
+                string $resourceReference,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult(
+                    "body { background-image: url('logo.svg'); }",
+                    'text/css; charset=UTF-8',
+                );
+            }
+
+            public function readThemeResource(
+                ComponentLibraryPreviewRequest $request,
+                string $componentResourceId,
+                string $resourcePath,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult('', 'application/octet-stream');
+            }
+        };
+        add_filter(CorePreviewProvider::PREVIEW_FILTER, static fn () => $preview);
+
+        $request = new WP_REST_Request('GET');
+        $request->set_param('package_id', 'fixture');
+        $request->set_param('library_id', 'headers');
+        $request->set_param('block_id', 'main');
+        $request->set_param('resource', 'headers/main/style.css');
+
+        $response = (new PreviewController(new CorePreviewProvider()))->resource($request);
+
+        self::assertSame(200, $response->get_status());
+        self::assertStringContainsString('/theme-component-library/v1/resource/', $response->get_data());
+        self::assertStringContainsString('logo.svg', $response->get_data());
+        self::assertStringContainsString('_wpnonce=', $response->get_data());
+    }
+
     public function testThemeResourceEndpointReturnsRawResource(): void
     {
         $preview = new class implements ComponentLibraryPreview {
