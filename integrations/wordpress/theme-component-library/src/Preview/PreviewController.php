@@ -39,6 +39,19 @@ final readonly class PreviewController
                     'args' => ['resource' => ['required' => true, 'type' => 'string']],
                 ],
             );
+            register_rest_route(
+                self::REST_NAMESPACE,
+                '/theme-resource/(?P<package_id>[a-zA-Z0-9._-]+)/(?P<library_id>[a-zA-Z0-9._-]+)/(?P<block_id>[a-zA-Z0-9._-]+)',
+                [
+                    'methods' => 'GET',
+                    'permission_callback' => static fn (): bool => current_user_can(AdminMenu::CAPABILITY),
+                    'callback' => [$this, 'themeResource'],
+                    'args' => [
+                        'component_resource' => ['required' => true, 'type' => 'string'],
+                        'resource' => ['required' => true, 'type' => 'string'],
+                    ],
+                ],
+            );
         });
     }
 
@@ -104,15 +117,56 @@ final readonly class PreviewController
         }
     }
 
+
+    public function themeResource(WP_REST_Request $request): WP_REST_Response
+    {
+        $preview = $this->provider->preview();
+        if ($preview === null) {
+            return new WP_REST_Response(['message' => 'Preview API unavailable.'], 503);
+        }
+
+        try {
+            $previewRequest = new ComponentLibraryPreviewRequest(
+                (string) $request->get_param('package_id'),
+                (string) $request->get_param('library_id'),
+                (string) $request->get_param('block_id'),
+            );
+            $componentResourceId = (string) $request->get_param('component_resource');
+            $resourceReference = (string) $request->get_param('resource');
+            $resource = $preview->readThemeResource($previewRequest, $componentResourceId, $resourceReference);
+            $resourceContent = $resource->content;
+            if (str_starts_with(strtolower($resource->mimeType), 'text/css')) {
+                $resourceContent = $this->rewriteCssUrls(
+                    $resourceContent,
+                    $preview,
+                    $previewRequest,
+                    $resourceReference,
+                    $componentResourceId,
+                );
+            }
+
+            return new WP_REST_Response($resourceContent, 200, [
+                'Content-Type' => $resource->mimeType,
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+                'X-TCL-Raw-Resource' => '1',
+            ]);
+        } catch (\Throwable $exception) {
+            error_log('Theme Component Library Theme Resource failed: ' . $exception->getMessage());
+            return new WP_REST_Response(['message' => 'Preview resource unavailable.'], 404);
+        }
+    }
+
     private function rewriteCssUrls(
         string $css,
         \Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview $preview,
         ComponentLibraryPreviewRequest $request,
         string $baseReference,
+        ?string $componentResourceId = null,
     ): string {
         $rewritten = preg_replace_callback(
             '~url\(\s*(["\']?)(.*?)\1\s*\)~i',
-            function (array $matches) use ($preview, $request, $baseReference): string {
+            function (array $matches) use ($preview, $request, $baseReference, $componentResourceId): string {
                 $value = trim($matches[2]);
                 if (
                     $value === ''
@@ -129,19 +183,28 @@ final readonly class PreviewController
                 }
 
                 try {
-                    $preview->readResource($request, $reference);
+                    if ($componentResourceId === null) {
+                        $preview->readResource($request, $reference);
+                    } else {
+                        $preview->readThemeResource($request, $componentResourceId, $reference);
+                    }
                 } catch (\Throwable) {
                     return $matches[0];
                 }
 
+                $query = [
+                    'resource' => $reference,
+                    '_wpnonce' => wp_create_nonce('wp_rest'),
+                ];
+                $route = $componentResourceId === null ? '/resource/' : '/theme-resource/';
+                if ($componentResourceId !== null) {
+                    $query['component_resource'] = $componentResourceId;
+                }
                 $url = add_query_arg(
-                    [
-                        'resource' => $reference,
-                        '_wpnonce' => wp_create_nonce('wp_rest'),
-                    ],
+                    $query,
                     rest_url(
                         self::REST_NAMESPACE
-                        . '/resource/' . rawurlencode($request->packageId)
+                        . $route . rawurlencode($request->packageId)
                         . '/' . rawurlencode($request->libraryId)
                         . '/' . rawurlencode($request->blockId)
                     ),
