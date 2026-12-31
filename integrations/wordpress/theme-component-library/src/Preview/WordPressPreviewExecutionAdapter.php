@@ -84,9 +84,9 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
     private function isWithin(string $path, string $root): bool
     {
-        $path = rtrim($path, '/\\\\');
-        $root = rtrim($root, '/\\\\');
-        if (DIRECTORY_SEPARATOR === '\\\\') {
+        $path = rtrim($path, '/\\');
+        $root = rtrim($root, '/\\');
+        if (DIRECTORY_SEPARATOR === '\\') {
             $path = strtolower($path);
             $root = strtolower($root);
         }
