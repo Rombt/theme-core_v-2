@@ -8,6 +8,8 @@ use Rombt\ThemeComponentLibrary\Admin\AdminMenu;
 use Rombt\ThemeComponentLibrary\Admin\CatalogPage;
 use Rombt\ThemeComponentLibrary\Api\CoreCatalogProvider;
 use Rombt\ThemeComponentLibrary\Catalog\CatalogPresenter;
+use Rombt\ThemeComponentLibrary\Preview\PreviewController;
+use Rombt\ThemeComponentLibrary\Preview\PreviewReadOnlyGuard;
 use Rombt\ThemeComponentLibraryBridge\Bridge;
 use Rombt\ThemeCoreRuntimeHost\RuntimeHost;
 
