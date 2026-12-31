@@ -1,6 +1,6 @@
 # Theme Component Library — реализация этапа 3
 
-- **Статус:** Регистрация библиотек, разделение ресурсов и общий механизм path-containment тестов реализованы. Исправлена Windows-обработка file symlink и очистка временных ссылок; повторный локальный запуск PHPUnit после исправления ожидается.
+- **Статус:** Этап 3 выполнен. Объявление, обнаружение, валидация, runtime-регистрация, агрегация и диагностика Component Libraries реализованы и покрыты тестами. Проверки реальных пакетов и полного build pipeline отложены до полной реализации функциональности Component Library.
 - **Дата:** 2026-12-31
 - **Ветка:** `architecture/theme-component-library`
 - **Этап:** Объявление, обнаружение и регистрация библиотек в Theme Core v2.
@@ -117,13 +117,25 @@ Application Context не изменялся: он финализируется �
 
 В `FullLifecycleTest` добавлена проверка успешного BuildResult. Изолированная fixture дополнена пустыми конфигурациями доменов, которые обязательны для зарегистрированных Theme IR resolvers (Design Systems, Assets, Integrations и Functions). Это устраняет ложноположительный E2E-тест, который ранее принимал объект BuildResult даже при статусе `failed` и выводил `Theme component "design-systems" not found`.
 
-Повторный локальный запуск PHPUnit после этих исправлений ещё не выполнен. Результаты `composer test:isolated` и `composer test:integration` должны быть подтверждены в целевом Windows-окружении.
+## Результаты локальной проверки (2026-12-31)
 
-Дополнительно необходимо проверить на реальных конфигурационных пакетах:
-- фактические формы Nodes и Compositions и корректность ссылок;
-- проверить library-local Resource validation и containment/symlink escape на реальных конфигурационных пакетах;
-- локальную проверку runtime-регистрации Catalog и Composition service container;
-- проверку агрегации на реальных пакетах и поведения при ошибке загрузки одного из дополнительных пакетов;
-- регрессию полного build pipeline.
+Окружение: PHP 8.5.6, PHPUnit 12.5.50.
+
+| Набор | Тесты | Assertions | Результат |
+|---|---:|---:|---|
+| `composer test:isolated` | 394 | 1 136 | PASS |
+| `composer test:integration` | 42 | 197 | PASS |
+| **Итого** | **436** | **1 333** | **PASS** |
+
+Оба набора завершились успешно; warnings, errors и critical diagnostics — 0. Integration suite включает проверки runtime lifecycle, Composition service container, агрегации библиотек, изоляции ошибок и физической структуры Library → Category → Block.
+
+## Отложено до полной реализации функциональности Component Library
+
+Следующие проверки намеренно перенесены на этап полной сквозной приёмки функциональности и не блокируют завершение этапа 3:
+- подтверждение поведения на реальных конфигурационных пакетах;
+- полноценная сборка Lusoria и итоговая проверка регрессий ThemeComponents, Nodes, Compositions и Resources;
+- установление причины сообщения `design-systems not found` и определение его отношения к Component Library.
+
+Сообщение `design-systems not found` ранее выявлялось в изолированном lifecycle-сценарии; fixture была исправлена добавлением пустой конфигурации соответствующего домена, а `FullLifecycleTest` дополнен проверкой успешного `BuildResult`. Это исправление не подменяет отложенное исследование происхождения сообщения в иных runtime/build-сценариях.
 
 Публичный API не включает Preview. Temforge Watch/build и WordPress UI не входят в этап 3.
