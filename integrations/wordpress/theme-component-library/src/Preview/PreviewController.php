@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Rombt\\ThemeComponentLibrary\\Preview;
+namespace Rombt\ThemeComponentLibrary\Preview;
 
-use Rombt\\ThemeComponentLibrary\\Admin\\AdminMenu;
-use Rombt\\ThemeComponentLibrary\\Api\\CorePreviewProvider;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewException;
-use Rombt\\ThemeCore\\ComponentLibrary\\ComponentLibraryPreviewRequest;
+use Rombt\ThemeComponentLibrary\Admin\AdminMenu;
+use Rombt\ThemeComponentLibrary\Api\CorePreviewProvider;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewException;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewRequest;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -53,7 +53,7 @@ final readonly class PreviewController
             return $this->htmlResponse($this->errorDocument(
                 __('This Block could not be previewed. Check the PHP error log for details.', 'theme-component-library'),
             ), 500);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('Theme Component Library Preview failed: ' . $exception->getMessage());
             return $this->htmlResponse($this->errorDocument(
                 __('This Block could not be previewed.', 'theme-component-library'),

@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Rombt\ThemeComponentLibraryBridge;
 
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreviewExecutionAdapter;
+use Rombt\ThemeComponentLibrary\Api\CorePreviewProvider;
+use Rombt\ThemeComponentLibrary\Preview\WordPressPreviewExecutionAdapter;
 use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
 use Throwable;
 
@@ -17,7 +21,8 @@ use Throwable;
 final class Bridge
 {
     public const RUNTIME_READY_ACTION = 'theme_core/composition_runtime_ready';
-    public const CATALOG_FILTER = 'theme_core/component_library_catalog';\n    public const PREVIEW_FILTER = CorePreviewProvider::PREVIEW_FILTER;
+    public const CATALOG_FILTER = 'theme_core/component_library_catalog';
+    public const PREVIEW_FILTER = CorePreviewProvider::PREVIEW_FILTER;
 
     public function registerRuntime(mixed $runtime): bool
     {

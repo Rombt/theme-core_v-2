@@ -190,7 +190,7 @@ final readonly class CatalogPage
             $previewUrl = add_query_arg(
                 ['_wpnonce' => wp_create_nonce('wp_rest')],
                 rest_url(
-                    \\Rombt\\ThemeComponentLibrary\\Preview\\PreviewController::REST_NAMESPACE
+                    \Rombt\ThemeComponentLibrary\Preview\PreviewController::REST_NAMESPACE
                     . '/preview/' . rawurlencode($selected['package_id'])
                     . '/' . rawurlencode($selected['id'])
                     . '/' . rawurlencode($block['id'])

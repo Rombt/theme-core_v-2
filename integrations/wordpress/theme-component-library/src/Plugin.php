@@ -39,7 +39,8 @@ final class Plugin
 
         $provider = new CoreCatalogProvider();
         $page = new CatalogPage($provider, new CatalogPresenter());
-        (new AdminMenu($page))->register();\n        (new PreviewController(new \\Rombt\\ThemeComponentLibrary\\Api\\CorePreviewProvider()))->register();
+        (new AdminMenu($page))->register();
+        (new PreviewController(new \Rombt\ThemeComponentLibrary\Api\CorePreviewProvider()))->register();
 
         add_action('admin_init', static function (): void {
             if (!current_user_can('read')) {
@@ -92,13 +93,13 @@ final class Plugin
 
     public function autoload(string $class): void
     {
-        $prefix = __NAMESPACE__ . '\\';
+        $prefix = __NAMESPACE__ . '\';
         if (!str_starts_with($class, $prefix)) {
             return;
         }
 
         $relative = substr($class, strlen($prefix));
-        $file = __DIR__ . '/' . str_replace('\\', '/', $relative) . '.php';
+        $file = __DIR__ . '/' . str_replace('\', '/', $relative) . '.php';
         if (is_file($file)) {
             require_once $file;
         }
