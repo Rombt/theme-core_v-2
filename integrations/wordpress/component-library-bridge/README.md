@@ -14,9 +14,12 @@ Component Library Catalog to the Theme Component Library plugin.
 
 ## Runtime hand-off contract
 
-The host must dispatch the following action after the Composition Runtime has been
-assembled and the `ComponentLibraryCatalog` instance has been registered in its
-service composer:
+The WordPress host publisher is provided by the separate plugin in
+`integrations/wordpress/component-library-runtime-host/`. Configure `THEME_CORE_ROOT`
+in `wp-config.php` and activate the Runtime Host alongside this Bridge and the
+Theme Component Library consumer. The host dispatches the following action after
+the Composition Runtime has been assembled and the `ComponentLibraryCatalog`
+instance has been registered in its service composer:
 
 ```php
 do_action(
