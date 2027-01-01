@@ -43,13 +43,15 @@ final readonly class ComponentLibraryPreviewResourceResolver
 
     private function isWithin(string $path, string $root): bool
     {
-        $path = rtrim($path, '/\\');
-        $root = rtrim($root, '/\\');
+        // realpath() returns native Windows separators, while callers may pass
+        // equivalent paths containing forward slashes. Compare canonical separators.
+        $path = rtrim(str_replace(DIRECTORY_SEPARATOR, '/', $path), '/');
+        $root = rtrim(str_replace(DIRECTORY_SEPARATOR, '/', $root), '/');
         if (DIRECTORY_SEPARATOR === '\\') {
             $path = strtolower($path);
             $root = strtolower($root);
         }
 
-        return $path === $root || str_starts_with($path, $root . DIRECTORY_SEPARATOR);
+        return $path === $root || str_starts_with($path, $root . '/');
     }
 }

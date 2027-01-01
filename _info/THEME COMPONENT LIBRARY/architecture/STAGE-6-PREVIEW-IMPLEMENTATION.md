@@ -17,6 +17,7 @@
 - `ComponentLibraryPreviewContext` — внутренний контекст для execution adapter.
 - `ComponentLibraryPreviewExecutionAdapter` — граница между Core и платформенным исполнением.
 - `ComponentLibraryPreviewResourceResolver` — разрешает Resource references только внутри Component Library, проверяет realpath и symlink containment.
+- Все Preview containment checks нормализуют разделители путей перед сравнением; на Windows также учитывается регистронезависимость файловой системы. Это предотвращает ложный отказ для эквивалентных путей с `/` и `\\`, не ослабляя проверку границы каталога.
 - `ComponentLibraryPreviewException` — безопасная ошибка Preview.
 
 `ComponentLibraryCatalogRuntimeRegistrar` регистрирует Preview Service в существующем Service Composer. `CompositionRuntimeInterface` не меняется.
@@ -98,7 +99,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewServiceTest.php`: Preview service, read-only выдача вложенных ресурсов и отказ для недопустимых путей.
 - `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
-- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, разрешение WordPress transient cache updates из render hooks и блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block.
+- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, разрешение WordPress transient cache updates из render hooks и блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block. Проверка обнаружения Block-ID-named entrypoint также покрывает смешанные Windows-разделители; отдельный регрессионный тест подтверждает отказ для Resource-каталога за пределами корня библиотеки.
 - `integrations/wordpress/theme-component-library/tests/PreviewControllerTest.php`: регистрация Preview, Component Library resource и Theme Resource routes, выдача resource response, безопасный HTML-ответ при ошибке рендеринга.
 - `integrations/wordpress/theme-component-library/tests/PreviewReadOnlyGuardTest.php`: разрешение SELECT, блокировка SQL mutations и снятие guard после исполнения.
 

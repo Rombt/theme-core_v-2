@@ -196,6 +196,30 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertStringContainsString('<header>Two-level preview</header>', $html);
     }
 
+    public function test_execution_adapter_rejects_block_id_named_entrypoint_outside_library_root(): void
+    {
+        $libraryRoot = $this->root . '/library';
+        $outsideResource = $this->root . '/library-escape/two-level';
+        mkdir($libraryRoot, 0777, true);
+        mkdir($outsideResource, 0777, true);
+        file_put_contents($outsideResource . '/two-level.php', '<header>Outside library</header>');
+
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->root,
+            $libraryRoot,
+            $this->context->blockRoot,
+            null,
+            [$outsideResource],
+        );
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('No supported PHP or Block Markup entrypoint exists for this Block.');
+
+        (new WordPressPreviewExecutionAdapter())->render($context);
+    }
+
     public function test_classic_renderer_reports_unassigned_slots_in_standalone_blocks(): void
     {
         $file = $this->root . '/category/block/classic.php';
