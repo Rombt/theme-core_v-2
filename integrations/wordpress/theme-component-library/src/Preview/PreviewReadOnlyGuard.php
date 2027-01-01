@@ -34,7 +34,7 @@ final readonly class PreviewReadOnlyGuard
             ($startsWithMutation || $writeCte || $fileWrite)
             && !$this->isAllowedGlobalStylesTransientWrite($statement)
         ) {
-            $this->logBlockedQueryCaller();
+            $this->logBlockedQueryCaller($statement);
 
             throw new RuntimeException('Preview execution attempted a database write. The operation was blocked.');
         }
@@ -81,8 +81,19 @@ final readonly class PreviewReadOnlyGuard
         return false;
     }
 
-    private function logBlockedQueryCaller(): void
+    private function logBlockedQueryCaller(string $statement): void
     {
+        // Keep transient payloads and other SQL values out of the diagnostic log.
+        $diagnosticQuery = preg_replace(
+            '~(\\boption_value\\s*=\\s*)(?:\\'(?:\\\\\\'|\\'\\'|[^\\'])*\\'|"(?:""|[^"])*")~is',
+            '$1[REDACTED]',
+            $statement,
+        ) ?? $statement;
+
+        error_log(
+            'Theme Component Library Preview blocked SQL statement: '
+            . substr($diagnosticQuery, 0, 2000),
+        );
         $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 12);
         $frames = [];
 
