@@ -128,9 +128,9 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         try {
             (new WordPressPreviewExecutionAdapter())->render($context);
             self::fail('Expected the Preview read-only guard to block the database write.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('Classic Preview rendering failed.', $exception->getMessage());
-            self::assertInstanceOf(\\RuntimeException::class, $exception->getPrevious());
+            self::assertInstanceOf(\RuntimeException::class, $exception->getPrevious());
             self::assertStringContainsString(
                 'Preview execution attempted a database write.',
                 $exception->getPrevious()->getMessage(),
