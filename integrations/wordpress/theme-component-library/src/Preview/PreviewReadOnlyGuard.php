@@ -85,7 +85,7 @@ final readonly class PreviewReadOnlyGuard
     {
         // Keep transient payloads and other SQL values out of the diagnostic log.
         $diagnosticQuery = preg_replace(
-            '~(\\boption_value\\s*=\\s*)(?:\\'(?:\\\\\\'|\\'\\'|[^\\'])*\\'|"(?:""|[^"])*")~is',
+            "~(\\boption_value\\s*=\\s*)[\\x27][^\\x27]*[\\x27]~is",
             '$1[REDACTED]',
             $statement,
         ) ?? $statement;
