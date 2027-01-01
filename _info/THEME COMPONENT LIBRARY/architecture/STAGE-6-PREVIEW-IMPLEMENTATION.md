@@ -73,6 +73,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - Node/Composition Resource разрешается Core, а не HTTP;
 - REST route требует WordPress capability;
 - `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения отдельных пользовательских Resources. Подготовка/печать WordPress assets, WordPress Rendering nodes (Header, Footer, Sidebar, Search Form, Template Part, Comments), переписывание URLs и формирование iframe document выполняются вне guard. Node Function Resources загружаются под guard, но последующее штатное WordPress Rendering выполняется без него;
+- Причина прежнего ложного срабатывания: WordPress Rendering запускает штатные hooks, которые могут вызвать `wp_enqueue_global_styles()` → `wp_add_global_styles_for_blocks()` → `set_transient('wp_styles_for_blocks', ...)`. При database-backed transients это приводит к `UPDATE` в options table. Поэтому WordPress Rendering nodes выполняются вне guard, а сами пользовательские Classic PHP/Block Markup Resources остаются под защитой;
 - REST Preview response не кэшируется;
 - технические исключения логируются, а пользователю показывается общее сообщение;
 - при ошибке Preview `PreviewController` записывает всю цепочку исключений, включая wrapped Core/renderer cause, файл и строку каждого уровня; внутренние детали остаются только в PHP error log;
