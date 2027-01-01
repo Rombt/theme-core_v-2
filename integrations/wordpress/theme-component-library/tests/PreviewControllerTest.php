@@ -71,7 +71,7 @@ final class PreviewControllerTest extends WP_UnitTestCase
         $response = (new PreviewController(new CorePreviewProvider()))->resource($request);
 
         self::assertSame(200, $response->get_status());
-        self::assertStringContainsString('/theme-component-library/v1/resource/', $response->get_data());
+        self::assertStringContainsString('/theme-component-library/v1/resource/', rawurldecode($response->get_data()));
         self::assertStringContainsString('logo.svg', $response->get_data());
         self::assertStringContainsString('_wpnonce=', $response->get_data());
     }
