@@ -94,12 +94,18 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 
 Текущая реализация не должна считаться завершённым Preview MVP до закрытия этих пунктов.
 
+### 4.1. Вывод WordPress Styles и Emoji Styles
+
+Перед выводом очереди через `wp_print_styles()` Preview вызывает `wp_enqueue_emoji_styles()`, если функция доступна (WordPress 6.4+). WordPress переносит Emoji CSS в enqueue pipeline и снимает legacy callback `print_emoji_styles`; Preview дополнительно удаляет этот callback с `wp_print_styles`, чтобы исключить его вызов при формировании iframe даже в контексте, где `is_admin()` выбрал административный hook. На версиях WordPress до 6.4, где современная функция отсутствует, Preview сохраняет прежнее поведение.
+
+Тест `test_execution_adapter_disables_read_only_guard_before_printing_wordpress_assets` больше не ожидает deprecation. На версиях с `wp_enqueue_emoji_styles()` он проверяет наличие inline Emoji stylesheet в HTML Preview и отсутствие legacy callback на `wp_print_styles`. Проверка также подтверждает, что SQL Read-Only Guard отключён при выводе WordPress Assets.
+
 ## 5. Тесты, добавленные в репозиторий
 
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewServiceTest.php`: Preview service, read-only выдача вложенных ресурсов и отказ для недопустимых путей.
 - `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
-- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, разрешение WordPress transient cache updates из render hooks и блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block. Проверка обнаружения Block-ID-named entrypoint также покрывает смешанные Windows-разделители; отдельный регрессионный тест подтверждает отказ для Resource-каталога за пределами корня библиотеки.
+- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, разрешение WordPress transient cache updates из render hooks и блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block. Проверка обнаружения Block-ID-named entrypoint также покрывает смешанные Windows-разделители; отдельный регрессионный тест подтверждает отказ для Resource-каталога за пределами корня библиотеки. Отдельный тест проверяет вывод Emoji Styles через современный enqueue API без вызова deprecated callback.
 - `integrations/wordpress/theme-component-library/tests/PreviewControllerTest.php`: регистрация Preview, Component Library resource и Theme Resource routes, выдача resource response, безопасный HTML-ответ при ошибке рендеринга.
 - `integrations/wordpress/theme-component-library/tests/PreviewReadOnlyGuardTest.php`: разрешение SELECT, блокировка SQL mutations и снятие guard после исполнения.
 
