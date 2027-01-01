@@ -88,12 +88,12 @@ final readonly class PreviewController
 
             return $this->htmlResponse($result->html);
         } catch (ComponentLibraryPreviewException $exception) {
-            error_log('Theme Component Library Preview request failed: ' . $exception->getMessage());
+            $this->logExceptionChain('Theme Component Library Preview request failed', $exception);
             return $this->htmlResponse($this->errorDocument(
                 __('This Block could not be previewed. Check the PHP error log for details.', 'theme-component-library'),
             ), 500);
         } catch (\Throwable $exception) {
-            error_log('Theme Component Library Preview failed: ' . $exception->getMessage());
+            $this->logExceptionChain('Theme Component Library Preview failed', $exception);
             return $this->htmlResponse($this->errorDocument(
                 __('This Block could not be previewed.', 'theme-component-library'),
             ), 500);
@@ -295,6 +295,26 @@ final readonly class PreviewController
         return true;
     }
 
+    /**
+     * Log the complete exception chain so wrapped Core/renderer failures retain
+     * their original message and source location in the PHP error log.
+     */
+    private function logExceptionChain(string $context, \\Throwable $exception): void
+    {
+        $depth = 0;
+        do {
+            error_log(sprintf(
+                '%s [cause %d]: %s in %s:%d',
+                $context,
+                $depth,
+                $exception->getMessage(),
+                $exception->getFile(),
+                $exception->getLine(),
+            ));
+            $exception = $exception->getPrevious();
+            $depth++;
+        } while ($exception !== null);
+    }
     private function htmlResponse(string $html, int $status = 200): WP_REST_Response
     {
         return new WP_REST_Response($html, $status, [

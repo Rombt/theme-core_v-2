@@ -34,6 +34,42 @@ final class PreviewControllerTest extends WP_UnitTestCase
 
 
 
+    public function testRenderFailureReturnsSafeHtmlResponse(): void
+    {
+        $preview = new class implements ComponentLibraryPreview {
+            public function render(ComponentLibraryPreviewRequest $request): ComponentLibraryPreviewResult
+            {
+                throw new \\RuntimeException('Internal renderer failure details.');
+            }
+
+            public function readResource(
+                ComponentLibraryPreviewRequest $request,
+                string $resourceReference,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult('', 'application/octet-stream');
+            }
+
+            public function readThemeResource(
+                ComponentLibraryPreviewRequest $request,
+                string $componentResourceId,
+                string $resourcePath,
+            ): ComponentLibraryPreviewResourceResult {
+                return new ComponentLibraryPreviewResourceResult('', 'application/octet-stream');
+            }
+        };
+        add_filter(CorePreviewProvider::PREVIEW_FILTER, static fn () => $preview);
+
+        $request = new WP_REST_Request('GET');
+        $request->set_param('package_id', 'fixture');
+        $request->set_param('library_id', 'headers');
+        $request->set_param('block_id', 'main');
+
+        $response = (new PreviewController(new CorePreviewProvider()))->render($request);
+
+        self::assertSame(500, $response->get_status());
+        self::assertStringContainsString('This Block could not be previewed.', $response->get_data());
+        self::assertStringNotContainsString('Internal renderer failure details.', $response->get_data());
+    }
     public function testCssRelativeUrlsAreRewrittenToControlledResourceEndpoint(): void
     {
         $preview = new class implements ComponentLibraryPreview {
