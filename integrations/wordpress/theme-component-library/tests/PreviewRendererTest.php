@@ -63,6 +63,8 @@ final class PreviewRendererTest extends \WP_UnitTestCase
 
     public function test_execution_adapter_disables_read_only_guard_before_printing_wordpress_assets(): void
     {
+        $this->setExpectedDeprecated('print_emoji_styles');
+
         $file = $this->root . '/category/block/preview.php';
         file_put_contents($file, '<?php echo "<main>Preview</main>";');
 
@@ -113,7 +115,6 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         $file = $this->root . '/category/block/preview.php';
         file_put_contents($file, '<?php global $wpdb; $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");');
 
-        $this->expectException(\RuntimeException::class);
         $context = new ComponentLibraryPreviewContext(
             $this->context->library,
             $this->context->block,
@@ -124,9 +125,17 @@ final class PreviewRendererTest extends \WP_UnitTestCase
             [],
         );
 
-        $this->expectExceptionMessage('Preview execution attempted a database write.');
-
-        (new WordPressPreviewExecutionAdapter())->render($context);
+        try {
+            (new WordPressPreviewExecutionAdapter())->render($context);
+            self::fail('Expected the Preview read-only guard to block the database write.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame('Classic Preview rendering failed.', $exception->getMessage());
+            self::assertInstanceOf(\\RuntimeException::class, $exception->getPrevious());
+            self::assertStringContainsString(
+                'Preview execution attempted a database write.',
+                $exception->getPrevious()->getMessage(),
+            );
+        }
     }
 
     public function test_classic_renderer_executes_php_resource_in_wordpress_runtime(): void
