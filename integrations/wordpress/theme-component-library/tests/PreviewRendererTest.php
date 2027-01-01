@@ -7,6 +7,7 @@ namespace Tests\ThemeComponentLibrary;
 use Rombt\ThemeComponentLibrary\Preview\BlockPreviewRenderer;
 use Rombt\ThemeComponentLibrary\Preview\ClassicPreviewRenderer;
 use Rombt\ThemeComponentLibrary\Preview\PreviewTemplateTreeRenderer;
+use Rombt\ThemeComponentLibrary\Preview\WordPressPreviewExecutionAdapter;
 use Rombt\ThemeCore\ThemeComponents\Domains\Rendering\Rendering;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\Resource as TemplateResource;
 use Rombt\ThemeCore\ThemeIR\Domains\Templates\TemplateNode;
@@ -58,6 +59,43 @@ final class PreviewRendererTest extends \WP_UnitTestCase
     {
         $this->removeDirectory($this->root);
         parent::tear_down();
+    }
+
+    public function test_execution_adapter_disables_read_only_guard_before_printing_wordpress_assets(): void
+    {
+        $file = $this->root . '/category/block/preview.php';
+        file_put_contents($file, '<?php echo "<main>Preview</main>";');
+
+        $guardActiveDuringAssetPrinting = null;
+        $observer = static function () use (&$guardActiveDuringAssetPrinting): void {
+            global $wp_filter;
+
+            $callbacks = $wp_filter['query']->callbacks ?? [];
+            foreach ($callbacks as $priority => $entries) {
+                foreach ($entries as $entry) {
+                    $callback = $entry['function'] ?? null;
+                    if (
+                        is_array($callback)
+                        && ($callback[0] ?? null) instanceof \\Rombt\\ThemeComponentLibrary\\Preview\\PreviewReadOnlyGuard
+                    ) {
+                        $guardActiveDuringAssetPrinting = true;
+                        return;
+                    }
+                }
+            }
+
+            $guardActiveDuringAssetPrinting = false;
+        };
+
+        add_action('wp_print_styles', $observer, PHP_INT_MAX);
+
+        try {
+            (new WordPressPreviewExecutionAdapter())->render($this->context);
+        } finally {
+            remove_action('wp_print_styles', $observer, PHP_INT_MAX);
+        }
+
+        self::assertFalse($guardActiveDuringAssetPrinting);
     }
 
     public function test_classic_renderer_executes_php_resource_in_wordpress_runtime(): void
