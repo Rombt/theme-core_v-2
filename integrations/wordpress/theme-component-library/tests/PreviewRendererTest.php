@@ -220,6 +220,57 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertSame('<section><span>Child node</span></section>', $html);
     }
 
+    public function test_template_tree_dynamic_block_resources_remain_read_only(): void
+    {
+        register_block_type('tcl/preview-write', [
+            'render_callback' => static function (): string {
+                global $wpdb;
+                $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");
+
+                return '<div>unreachable</div>';
+            },
+        ]);
+
+        $file = $this->root . '/category/block/tree-write.html';
+        file_put_contents($file, '<!-- wp:tcl/preview-write /-->');
+
+        $node = new TemplateNode(
+            id: 'tree-write',
+            nodeId: null,
+            compositionId: null,
+            type: new TemplateNodeType('content'),
+            resource: new TemplateResource('tree-write'),
+            function: null,
+            rendering: Rendering::Inline,
+            slot: null,
+            instancePath: ['tree-write'],
+        );
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->context->packageRoot,
+            $this->context->libraryRoot,
+            $this->context->blockRoot,
+            null,
+            [],
+            new TemplateTree([$node]),
+            ['tree-write' => $file],
+            'block',
+        );
+
+        try {
+            (new PreviewTemplateTreeRenderer())->render(new TemplateTree([$node]), $context);
+            self::fail('Expected the Preview read-only guard to block the dynamic Block database write.');
+        } catch (\\RuntimeException $exception) {
+            self::assertStringContainsString(
+                'Preview execution attempted a database write.',
+                $exception->getMessage(),
+            );
+        } finally {
+            unregister_block_type('tcl/preview-write');
+        }
+    }
+
     public function test_template_tree_wordpress_rendering_runs_outside_read_only_guard(): void
     {
         $guardActive = null;
