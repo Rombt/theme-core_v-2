@@ -232,7 +232,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
                     $callback = $entry['function'] ?? null;
                     if (
                         is_array($callback)
-                        && ($callback[0] ?? null) instanceof \\Rombt\\ThemeComponentLibrary\\Preview\\PreviewReadOnlyGuard
+                        && ($callback[0] ?? null) instanceof \Rombt\ThemeComponentLibrary\Preview\PreviewReadOnlyGuard
                     ) {
                         $guardActive = true;
                         return;
@@ -295,9 +295,9 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         try {
             (new PreviewTemplateTreeRenderer())->render(new TemplateTree([$node]), $context);
             self::fail('Expected the Preview read-only guard to block the database write.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('Classic Preview tree rendering failed.', $exception->getMessage());
-            self::assertInstanceOf(\\RuntimeException::class, $exception->getPrevious());
+            self::assertInstanceOf(\RuntimeException::class, $exception->getPrevious());
             self::assertStringContainsString(
                 'Preview execution attempted a database write.',
                 $exception->getPrevious()->getMessage(),
