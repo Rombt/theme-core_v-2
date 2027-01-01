@@ -63,8 +63,6 @@ final class PreviewRendererTest extends \WP_UnitTestCase
 
     public function test_execution_adapter_disables_read_only_guard_before_printing_wordpress_assets(): void
     {
-        $this->setExpectedDeprecated('print_emoji_styles');
-
         $file = $this->root . '/category/block/preview.php';
         file_put_contents($file, '<?php echo "<main>Preview</main>";');
 
@@ -102,12 +100,17 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         );
 
         try {
-            (new WordPressPreviewExecutionAdapter())->render($context);
+            $html = (new WordPressPreviewExecutionAdapter())->render($context);
         } finally {
             remove_action('wp_print_styles', $observer, PHP_INT_MAX);
         }
 
         self::assertFalse($guardActiveDuringAssetPrinting);
+
+        if (function_exists('wp_enqueue_emoji_styles')) {
+            self::assertStringContainsString('wp-emoji-styles-inline-css', $html);
+            self::assertFalse(has_action('wp_print_styles', 'print_emoji_styles'));
+        }
     }
 
     public function test_execution_adapter_blocks_database_writes_from_block_resources(): void
