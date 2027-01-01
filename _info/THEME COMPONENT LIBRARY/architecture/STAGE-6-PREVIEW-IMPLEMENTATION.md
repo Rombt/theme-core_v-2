@@ -72,7 +72,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - library resources проходят containment и symlink checks;
 - Node/Composition Resource разрешается Core, а не HTTP;
 - REST route требует WordPress capability;
-- `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения Block Resource или Theme IR TemplateTree; подготовка/печать WordPress assets, переписывание URLs и формирование iframe document выполняются вне guard;
+- `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения отдельных пользовательских Resources. Подготовка/печать WordPress assets, WordPress Rendering nodes (Header, Footer, Sidebar, Search Form, Template Part, Comments), переписывание URLs и формирование iframe document выполняются вне guard. Node Function Resources загружаются под guard, но последующее штатное WordPress Rendering выполняется без него;
 - REST Preview response не кэшируется;
 - технические исключения логируются, а пользователю показывается общее сообщение;
 - при ошибке Preview `PreviewController` записывает всю цепочку исключений, включая wrapped Core/renderer cause, файл и строку каждого уровня; внутренние детали остаются только в PHP error log;
@@ -95,7 +95,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewServiceTest.php`: Preview service, read-only выдача вложенных ресурсов и отказ для недопустимых путей.
 - `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
-- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup и Theme IR slot rendering.
+- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard и блокировка SQL-записей из Theme IR Classic Resource.
 - `integrations/wordpress/theme-component-library/tests/PreviewControllerTest.php`: регистрация Preview, Component Library resource и Theme Resource routes, выдача resource response, безопасный HTML-ответ при ошибке рендеринга.
 - `integrations/wordpress/theme-component-library/tests/PreviewReadOnlyGuardTest.php`: разрешение SELECT, блокировка SQL mutations и снятие guard после исполнения.
 
@@ -114,7 +114,7 @@ WordPress Plugin suite:
 
 ```powershell
 $env:WP_TESTS_DIR = 'F:\web\wordpress-develop\tests\phpunit'
-vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml.dist.dist
+vendor/bin/phpunit -c integrations/wordpress/theme-component-library/phpunit.xml.dist
 ```
 
 Если PHPUnit конфигурация плагина в текущем checkout называется иначе, следует использовать фактический путь из дерева репозитория.
