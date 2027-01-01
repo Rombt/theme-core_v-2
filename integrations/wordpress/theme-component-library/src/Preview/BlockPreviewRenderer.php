@@ -18,7 +18,9 @@ final readonly class BlockPreviewRenderer
         $previewData = new PreviewDataGuard();
         PreviewDataGuard::activate($previewData);
         try {
-            $content = function_exists('do_blocks') ? do_blocks($markup) : $markup;
+            $content = (new PreviewDynamicBlockReadOnlyGuard())->run(
+                static fn (): string => function_exists('do_blocks') ? do_blocks($markup) : $markup,
+            );
             $notice = $previewData->notice();
 
             return $notice !== '' ? $notice : $content;
