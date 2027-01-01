@@ -89,7 +89,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
 
         $html = (new BlockPreviewRenderer())->render($file);
 
-        self::assertStringContainsString('<p>Block preview</p>', $html);
+        self::assertStringContainsString('<p class="wp-block-paragraph">Block preview</p>', $html);
     }
 
 
