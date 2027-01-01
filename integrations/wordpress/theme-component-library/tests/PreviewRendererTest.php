@@ -250,7 +250,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         try {
             (new WordPressPreviewExecutionAdapter())->render($context);
             self::fail('Expected the Preview read-only guard to block the dynamic Block database write.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('Preview execution attempted a database write. The operation was blocked.', $exception->getMessage());
         } finally {
             unregister_block_type('tcl/standalone-preview-write');
