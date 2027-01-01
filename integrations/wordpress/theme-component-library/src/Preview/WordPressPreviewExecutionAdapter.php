@@ -39,13 +39,13 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             }
 
             $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
-            $content = (new PreviewReadOnlyGuard())->run(
-                fn (): string => match ($extension) {
-                    'php' => $this->classic->render($entrypoint, $context),
-                    'html', 'htm' => $this->block->render($entrypoint),
-                    default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
-                },
-            );
+            $content = match ($extension) {
+                'php' => (new PreviewReadOnlyGuard())->run(
+                    fn (): string => $this->classic->render($entrypoint, $context),
+                ),
+                'html', 'htm' => $this->block->render($entrypoint),
+                default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
+            };
         }
 
         $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
