@@ -31,9 +31,46 @@ final readonly class PreviewReadOnlyGuard
         $fileWrite = preg_match('~\bINTO\s+(?:OUTFILE|DUMPFILE)\b~i', $statement) === 1;
 
         if ($startsWithMutation || $writeCte || $fileWrite) {
+            $this->logBlockedQueryCaller();
+
             throw new RuntimeException('Preview execution attempted a database write. The operation was blocked.');
         }
 
         return $query;
+    }
+
+    private function logBlockedQueryCaller(): void
+    {
+        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 12);
+        $frames = [];
+
+        foreach ($trace as $frame) {
+            $file = $frame['file'] ?? null;
+            if (!is_string($file)) {
+                continue;
+            }
+
+            $callable = '';
+            if (isset($frame['class'])) {
+                $callable .= $frame['class'] . ($frame['type'] ?? '::');
+            }
+            $callable .= $frame['function'] ?? '';
+
+            $frames[] = sprintf(
+                '%s:%d%s',
+                $file,
+                $frame['line'] ?? 0,
+                $callable !== '' ? ' (' . $callable . ')' : '',
+            );
+
+            if (count($frames) >= 8) {
+                break;
+            }
+        }
+
+        error_log(
+            'Theme Component Library Preview blocked a database write. Caller stack: '
+            . ($frames !== [] ? implode(' <- ', $frames) : 'unavailable'),
+        );
     }
 }
