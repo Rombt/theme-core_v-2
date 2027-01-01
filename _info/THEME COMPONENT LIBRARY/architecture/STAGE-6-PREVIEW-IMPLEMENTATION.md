@@ -1,6 +1,6 @@
 # Stage 6 — Preview: техническая реализация
 
-**Статус:** реализация в процессе; границы Read-Only Guard уточнены; локальная проверка новых изменений ожидается.  
+**Статус:** реализация в процессе; SQL Read-Only Guard ограничен пользовательскими callback; локальная проверка новых изменений ожидается.  
 **Ветка:** `architecture/theme-component-library`  
 **Дата начала реализации:** 2026-12-31
 
@@ -36,7 +36,8 @@
 - `Preview/PreviewTemplateTreeRenderer` — рекурсивно исполняет TemplateTree, дочерние Nodes/Compositions, Slots, Node Function Resources и штатные WordPress rendering nodes.
 - `Preview/PreviewController` — регистрирует HTML Preview, Component Library resource и Theme Resource REST endpoints, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
 - `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
-- `Preview/PreviewReadOnlyGuard` — блокирует SQL-команды изменения данных, проходящие через WordPress `$wpdb`, только на время исполнения пользовательских Resources: standalone Classic PHP/Block Markup и отдельных Theme IR Resources. Guard не охватывает весь TemplateTree и штатные WordPress Rendering операции.
+- `Preview/PreviewReadOnlyGuard` — блокирует SQL-команды изменения данных через WordPress `$wpdb` во время исполнения Classic PHP Resources и callback динамических Blocks.
+- `Preview/PreviewDynamicBlockReadOnlyGuard` — временно оборачивает зарегистрированные `render_callback` динамических Blocks. Остальной `do_blocks()` и штатные WordPress rendering hooks выполняются вне SQL guard; исходные callbacks восстанавливаются в `finally`.
 - `ComponentLibraryPreview::readResource()` и `readThemeResource()` — отдают только объявленные ресурсы Component Library и Theme IR; CSS/JS загружаются внутри iframe через соответствующие resource endpoints, вложенные CSS URLs переписываются на контролируемые endpoints.
 
 Bridge публикует Preview Service и регистрирует WordPress execution adapter в существующем Runtime. Runtime Host запускается как для Admin Catalog request, так и для отдельного REST Preview request.
@@ -73,7 +74,8 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - Node/Composition Resource разрешается Core, а не HTTP;
 - REST route требует WordPress capability;
 - `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения отдельных пользовательских Resources. Подготовка/печать WordPress assets, WordPress Rendering nodes (Header, Footer, Sidebar, Search Form, Template Part, Comments), переписывание URLs и формирование iframe document выполняются вне guard. Node Function Resources загружаются под guard, но последующее штатное WordPress Rendering выполняется без него;
-- Причина прежнего ложного срабатывания: WordPress Rendering запускает штатные hooks, которые могут вызвать `wp_enqueue_global_styles()` → `wp_add_global_styles_for_blocks()` → `set_transient('wp_styles_for_blocks', ...)`. При database-backed transients это приводит к `UPDATE` в options table. Поэтому WordPress Rendering nodes выполняются вне guard, а сами пользовательские Classic PHP/Block Markup Resources остаются под защитой;
+- Причина прежнего ложного срабатывания: `do_blocks()` запускает не только динамические Block callbacks, но и штатный WordPress rendering pipeline. Core hooks могут вызвать `wp_enqueue_global_styles()` → `wp_add_global_styles_for_blocks()` → `set_transient('wp_styles_for_blocks', ...)`; при database-backed transients это приводит к записи в options table. Глобальный SQL filter не различает инициатора записи и блокировал штатную операцию WordPress.
+- Исправленная граница: `do_blocks()` выполняется без глобального SQL guard; `PreviewDynamicBlockReadOnlyGuard` временно оборачивает `render_callback` зарегистрированных динамических Blocks и включает SQL guard только внутри callback. WordPress `render_block` hooks, global styles и transient cache updates остаются вне guard. Classic PHP Resources по-прежнему исполняются под guard;
 - REST Preview response не кэшируется;
 - технические исключения логируются, а пользователю показывается общее сообщение;
 - при ошибке Preview `PreviewController` записывает всю цепочку исключений, включая wrapped Core/renderer cause, файл и строку каждого уровня; внутренние детали остаются только в PHP error log;
@@ -85,7 +87,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - поддержка `srcset` и inline CSS URL в HTML-разметке, а также внешних/глобальных Theme Assets, не связанных с конкретными Theme IR Component Resources;
 - окончательная проверка CSP/sandbox и origin/source handshake для `postMessage()`;
 - проверка, что production-состояние не изменяется всеми поддерживаемыми Block implementations;
-- `PreviewReadOnlyGuard` не является PHP sandbox: прямые файловые операции, внешние API и сторонние side effects не блокируются; для строгой изоляции потребуется отдельный runtime/read-only DB account.
+- `PreviewReadOnlyGuard` не является PHP sandbox: прямые файловые операции, внешние API и сторонние side effects не блокируются. SQL-защита покрывает динамические callbacks, зарегистрированные к началу `do_blocks()`, и Classic PHP Resources; Block types, зарегистрированные уже во время текущего рендеринга, не оборачиваются этим проходом; для строгой изоляции потребуется отдельный runtime/read-only DB account.
 - полные unit, integration, security и E2E тесты;
 - проверка реального пакета и WordPress site.
 
@@ -96,7 +98,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewServiceTest.php`: Preview service, read-only выдача вложенных ресурсов и отказ для недопустимых путей.
 - `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
-- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block.
+- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, разрешение WordPress transient cache updates из render hooks и блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block.
 - `integrations/wordpress/theme-component-library/tests/PreviewControllerTest.php`: регистрация Preview, Component Library resource и Theme Resource routes, выдача resource response, безопасный HTML-ответ при ошибке рендеринга.
 - `integrations/wordpress/theme-component-library/tests/PreviewReadOnlyGuardTest.php`: разрешение SELECT, блокировка SQL mutations и снятие guard после исполнения.
 

@@ -87,7 +87,15 @@ MVP поддерживает обе архитектуры через едины
 - Для обработки применяется штатный WordPress механизм `do_blocks()`.
 - Поддерживаются зарегистрированные динамические Blocks.
 
-### 4.3. Архитектурные Renderers
+### 4.3. Read-only граница исполнения
+
+- SQL read-only guard не охватывает весь `do_blocks()` или WordPress rendering pipeline: штатные WordPress hooks могут записывать внутренние transient-кэши, например кэш global styles.
+- Guard применяется к Classic PHP Resources и непосредственно к `render_callback` зарегистрированных динамических Blocks.
+- Для Block Markup остальная обработка `do_blocks()` и WordPress rendering hooks выполняется без SQL guard.
+- Это ограниченная защита от SQL mutations через WordPress `$wpdb`, а не PHP sandbox. Прямые файловые операции, внешние API и сторонние side effects не блокируются. Динамические Block callbacks рассматриваются как доверенный код конфигурационного пакета.
+- Динамические Block types, зарегистрированные уже после начала конкретного рендеринга, не входят в текущий проход обёртывания.
+
+### 4.4. Архитектурные Renderers
 
 Используются отдельные Classic Preview Renderer и Block Preview Renderer. Универсальный Renderer, игнорирующий различия PHP и Block Markup, не вводится.
 

@@ -24,6 +24,21 @@ final class PreviewReadOnlyGuardTest extends WP_UnitTestCase
         (new PreviewReadOnlyGuard())->guardQuery('UPDATE wp_options SET option_value = 1');
     }
 
+    public function testGuardRemovesQueryFilterWhenCallbackThrows(): void
+    {
+        $guard = new PreviewReadOnlyGuard();
+
+        try {
+            $guard->run(static function (): void {
+                throw new RuntimeException('callback failed');
+            });
+            self::fail('Expected callback exception.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('callback failed', $exception->getMessage());
+            self::assertFalse(has_filter('query', [$guard, 'guardQuery']));
+        }
+    }
+
     public function testRemovesQueryFilterAfterExecution(): void
     {
         $guard = new PreviewReadOnlyGuard();

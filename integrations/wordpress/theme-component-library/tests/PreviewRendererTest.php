@@ -171,6 +171,30 @@ final class PreviewRendererTest extends \WP_UnitTestCase
     }
 
 
+    public function test_wordpress_render_block_hooks_can_update_internal_transient_cache(): void
+    {
+        $transient = 'tcl-preview-core-cache-' . bin2hex(random_bytes(4));
+        $hook = static function (string $content) use ($transient): string {
+            set_transient($transient, 'refreshed', MINUTE_IN_SECONDS);
+
+            return $content;
+        };
+        add_filter('render_block', $hook);
+
+        $file = $this->root . '/category/block/core-cache.html';
+        file_put_contents($file, '<!-- wp:paragraph --><p>Core cache test</p><!-- /wp:paragraph -->');
+
+        try {
+            $html = (new BlockPreviewRenderer())->render($file);
+
+            self::assertStringContainsString('Core cache test', $html);
+            self::assertSame('refreshed', get_transient($transient));
+        } finally {
+            remove_filter('render_block', $hook);
+            delete_transient($transient);
+        }
+    }
+
     public function test_theme_ir_tree_renderer_substitutes_composition_slots(): void
     {
         $parentPath = $this->root . '/category/block/parent.php';
