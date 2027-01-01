@@ -174,6 +174,9 @@ final class PreviewRendererTest extends \WP_UnitTestCase
     public function test_wordpress_render_block_hooks_can_update_internal_transient_cache(): void
     {
         $transient = 'tcl-preview-core-cache-' . bin2hex(random_bytes(4));
+        $externalObjectCache = wp_using_ext_object_cache();
+        wp_using_ext_object_cache(false);
+
         $hook = static function (string $content) use ($transient): string {
             set_transient($transient, 'refreshed', MINUTE_IN_SECONDS);
 
@@ -192,6 +195,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         } finally {
             remove_filter('render_block', $hook);
             delete_transient($transient);
+            wp_using_ext_object_cache($externalObjectCache);
         }
     }
 
