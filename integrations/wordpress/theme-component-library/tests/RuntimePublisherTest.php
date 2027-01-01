@@ -6,6 +6,7 @@ namespace Tests\ThemeCoreRuntimeHost;
 
 use PHPUnit\Framework\TestCase;
 use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryCatalog;
+use Rombt\ThemeCore\ComponentLibrary\ComponentLibraryPreview;
 use Rombt\ThemeCore\Composition\Contracts\CompositionRuntimeInterface;
 use Rombt\ThemeCore\Composition\Contracts\ServiceComposerInterface;
 use Rombt\ThemeComponentLibraryBridge\Bridge;
@@ -34,10 +35,13 @@ final class RuntimePublisherTest extends TestCase
     {
         $catalog = $this->createStub(ComponentLibraryCatalog::class);
         $services = $this->createMock(ServiceComposerInterface::class);
-        $services->expects(self::once())
+        $preview = $this->createStub(ComponentLibraryPreview::class);
+        $services->expects(self::exactly(2))
             ->method('get')
-            ->with(ComponentLibraryCatalog::class)
-            ->willReturn($catalog);
+            ->willReturnMap([
+                [ComponentLibraryCatalog::class, $catalog],
+                [ComponentLibraryPreview::class, $preview],
+            ]);
 
         $runtime = $this->createStub(CompositionRuntimeInterface::class);
         $runtime->method('services')->willReturn($services);
