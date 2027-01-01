@@ -64,7 +64,14 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
             : ['preview.html', 'block.html', 'markup.html', 'index.html', 'preview.php', 'index.php'];
         foreach ($candidates as $candidate) {
             if (is_dir($candidate)) {
-                foreach ($names as $name) {
+                // Library Resources may name the PHP/HTML entrypoint after the Block ID.
+                $resourceName = basename(rtrim($candidate, '/\\'));
+                $candidateNames = array_values(array_unique([
+                    $resourceName . '.php',
+                    $resourceName . '.html',
+                    ...$names,
+                ]));
+                foreach ($candidateNames as $name) {
                     $nested = $candidate . DIRECTORY_SEPARATOR . $name;
                     $resolvedNested = realpath($nested);
                     if (

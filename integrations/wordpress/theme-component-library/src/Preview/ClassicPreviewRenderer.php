@@ -27,7 +27,22 @@ final readonly class ClassicPreviewRenderer
             $content = (string) ob_get_contents();
             $notice = $previewData->notice();
 
-            return $notice !== '' ? $notice : $content;
+            if ($notice !== '') {
+                return $notice;
+            }
+
+            // Standalone library Blocks have no Theme IR child tree.
+            return preg_replace_callback(
+                '/@slot_(\\d+)(?!\\d)/',
+                static fn (array $matches): string => sprintf(
+                    '<div class="tcl-preview-slot-unavailable" role="status">%s</div>',
+                    esc_html(sprintf(
+                        'Preview content unavailable: slot %s has no assigned child Block.',
+                        $matches[1],
+                    )),
+                ),
+                $content,
+            ) ?? $content;
         } catch (Throwable $exception) {
             throw new RuntimeException('Classic Preview rendering failed.', 0, $exception);
         } finally {

@@ -210,3 +210,10 @@ Block может использовать любые ресурсы в пред�
 ## 14. Статус
 
 Архитектурное согласование Preview MVP завершено 2026-12-31. В ветке `architecture/theme-component-library` начата реализация Core Preview API, проверки путей Component Library, Node/Composition resource resolution, WordPress REST endpoint, отдельных Classic/Block Renderers, iframe UI и сигнала отсутствующих Site Data. Реализация ещё не завершена; локальные PHP/WordPress тесты и интеграционная проверка ожидаются.
+
+## 15. Уточнение контракта Preview для самостоятельных Block (2027-01-01)
+
+- Для Resource-каталога допускается PHP/HTML entrypoint, имя которого совпадает с именем каталога Block Resource. Например, `resources: ['header-layouts/two-level']` может разрешать `header-layouts/two-level/two-level.php`.
+- Preview проверяет объявленный Resource-каталог и сохраняет containment/symlink protections. Поиск не должен рекурсивно подбирать произвольный файл из дерева библиотеки.
+- `@slot_N` является структурным маркером Theme IR. Он материализуется только при наличии дочерних TemplateNode, назначенных соответствующему слоту. Для самостоятельного Block без Node/Composition, у которого нет дочернего дерева, Preview показывает понятное сообщение о незаполненном слоте, а не выводит маркер буквально или придумывает содержимое.
+- Для получения содержимого слота Block должен ссылаться на Node или Composition, разрешаемые существующими механизмами Theme Core. Отдельный Demo Content механизм не вводится.

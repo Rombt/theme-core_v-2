@@ -160,6 +160,53 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertStringNotContainsString('Fallback content', $html);
     }
 
+    public function test_execution_adapter_resolves_block_id_named_classic_entrypoint(): void
+    {
+        $blockRoot = $this->root . '/header-layouts/two-level';
+        mkdir($blockRoot, 0777, true);
+        file_put_contents($blockRoot . '/two-level.php', '<header>Two-level preview</header>');
+
+        $descriptor = ComponentLibraryDescriptor::fromArray([
+            'contract_version' => '2.0',
+            'id' => 'test-library',
+            'name' => 'Test Library',
+            'status' => 'ready',
+            'categories' => [['id' => 'header-layouts', 'name' => 'Header layouts']],
+            'blocks' => [[
+                'id' => 'two-level',
+                'name' => 'Two-Level Header',
+                'status' => 'in_progress',
+                'category_id' => 'header-layouts',
+                'resources' => ['header-layouts/two-level'],
+            ]],
+        ]);
+        $library = new ComponentLibraryRegistration(new PackageId('test-package'), $descriptor, $this->root);
+        $context = new ComponentLibraryPreviewContext(
+            $library,
+            $descriptor->blocks[0],
+            $this->root,
+            $this->root,
+            $blockRoot,
+            null,
+            [$blockRoot],
+        );
+
+        $html = (new WordPressPreviewExecutionAdapter())->render($context);
+
+        self::assertStringContainsString('<header>Two-level preview</header>', $html);
+    }
+
+    public function test_classic_renderer_reports_unassigned_slots_in_standalone_blocks(): void
+    {
+        $file = $this->root . '/category/block/classic.php';
+        file_put_contents($file, '<header>@slot_1</header>');
+
+        $html = (new ClassicPreviewRenderer())->render($file, $this->context);
+
+        self::assertStringContainsString('Preview content unavailable: slot 1 has no assigned child Block.', $html);
+        self::assertStringNotContainsString('@slot_1', $html);
+    }
+
     public function test_block_renderer_uses_wordpress_do_blocks(): void
     {
         $file = $this->root . '/category/block/preview.html';
