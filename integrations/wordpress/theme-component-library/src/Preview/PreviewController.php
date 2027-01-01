@@ -121,10 +121,10 @@ final readonly class PreviewController
             }
 
             return new WP_REST_Response($resourceContent, 200, [
-                'Content-Type' => $resource->mimeType,
-                'Cache-Control' => 'no-store, private',
-                'X-Content-Type-Options' => 'nosniff',
-                'X-TCL-Raw-Resource' => '1',
+                'content-type' => $resource->mimeType,
+                'cache-control' => 'no-store, private',
+                'x-content-type-options' => 'nosniff',
+                'x-tcl-raw-resource' => '1',
             ]);
         } catch (\Throwable $exception) {
             error_log('Theme Component Library Preview resource failed: ' . $exception->getMessage());
@@ -163,10 +163,10 @@ final readonly class PreviewController
             }
 
             return new WP_REST_Response($resourceContent, 200, [
-                'Content-Type' => $resource->mimeType,
-                'Cache-Control' => 'no-store, private',
-                'X-Content-Type-Options' => 'nosniff',
-                'X-TCL-Raw-Resource' => '1',
+                'content-type' => $resource->mimeType,
+                'cache-control' => 'no-store, private',
+                'x-content-type-options' => 'nosniff',
+                'x-tcl-raw-resource' => '1',
             ]);
         } catch (\Throwable $exception) {
             error_log('Theme Component Library Theme Resource failed: ' . $exception->getMessage());
@@ -298,10 +298,10 @@ final readonly class PreviewController
     private function htmlResponse(string $html, int $status = 200): WP_REST_Response
     {
         return new WP_REST_Response($html, $status, [
-            'Content-Type' => 'text/html; charset=UTF-8',
-            'Cache-Control' => 'no-store, private',
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; frame-ancestors 'self'",
+            'content-type' => 'text/html; charset=UTF-8',
+            'cache-control' => 'no-store, private',
+            'x-content-type-options' => 'nosniff',
+            'content-security-policy' => "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; frame-ancestors 'self'",
         ]);
     }
 
