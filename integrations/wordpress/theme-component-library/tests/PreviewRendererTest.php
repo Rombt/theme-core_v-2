@@ -220,6 +220,91 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertSame('<section><span>Child node</span></section>', $html);
     }
 
+    public function test_template_tree_wordpress_rendering_runs_outside_read_only_guard(): void
+    {
+        $guardActive = null;
+        $observer = static function () use (&$guardActive): void {
+            global $wp_filter;
+
+            $guardActive = false;
+            foreach (($wp_filter['query']->callbacks ?? []) as $entries) {
+                foreach ($entries as $entry) {
+                    $callback = $entry['function'] ?? null;
+                    if (
+                        is_array($callback)
+                        && ($callback[0] ?? null) instanceof \\Rombt\\ThemeComponentLibrary\\Preview\\PreviewReadOnlyGuard
+                    ) {
+                        $guardActive = true;
+                        return;
+                    }
+                }
+            }
+        };
+
+        add_action('pre_get_search_form', $observer);
+        try {
+            $node = new TemplateNode(
+                id: 'search-form',
+                nodeId: null,
+                compositionId: null,
+                type: new TemplateNodeType('search'),
+                resource: null,
+                function: null,
+                rendering: Rendering::SearchForm,
+                slot: null,
+                instancePath: ['search-form'],
+            );
+
+            (new PreviewTemplateTreeRenderer())->render(new TemplateTree([$node]), $this->context);
+        } finally {
+            remove_action('pre_get_search_form', $observer);
+        }
+
+        self::assertFalse($guardActive);
+    }
+
+    public function test_template_tree_classic_resources_remain_read_only(): void
+    {
+        $file = $this->root . '/category/block/tree-write.php';
+        file_put_contents($file, '<?php global $wpdb; $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");');
+
+        $node = new TemplateNode(
+            id: 'tree-write',
+            nodeId: null,
+            compositionId: null,
+            type: new TemplateNodeType('content'),
+            resource: new TemplateResource('tree-write'),
+            function: null,
+            rendering: Rendering::Inline,
+            slot: null,
+            instancePath: ['tree-write'],
+        );
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->context->packageRoot,
+            $this->context->libraryRoot,
+            $this->context->blockRoot,
+            null,
+            [],
+            new TemplateTree([$node]),
+            ['tree-write' => $file],
+            'classic',
+        );
+
+        try {
+            (new PreviewTemplateTreeRenderer())->render(new TemplateTree([$node]), $context);
+            self::fail('Expected the Preview read-only guard to block the database write.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame('Classic Preview tree rendering failed.', $exception->getMessage());
+            self::assertInstanceOf(\\RuntimeException::class, $exception->getPrevious());
+            self::assertStringContainsString(
+                'Preview execution attempted a database write.',
+                $exception->getPrevious()->getMessage(),
+            );
+        }
+    }
+
     private function removeDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
