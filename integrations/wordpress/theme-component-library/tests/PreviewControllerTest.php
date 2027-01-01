@@ -15,7 +15,7 @@ use WP_UnitTestCase;
 
 final class PreviewControllerTest extends WP_UnitTestCase
 {
-    protected function tear_down(): void
+    public function tear_down(): void
     {
         remove_all_filters(CorePreviewProvider::PREVIEW_FILTER);
         parent::tear_down();
