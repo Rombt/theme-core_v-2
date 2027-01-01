@@ -88,7 +88,7 @@ final readonly class PreviewTemplateTreeRenderer
 
         $markup = $this->replaceSlots($markup, $children);
 
-        return (new PreviewReadOnlyGuard())->run(
+        return (new PreviewDynamicBlockReadOnlyGuard())->run(
             static fn (): string => function_exists('do_blocks') ? do_blocks($markup) : $markup,
         );
     }
@@ -204,7 +204,11 @@ final readonly class PreviewTemplateTreeRenderer
                 default => '',
             };
 
-            return $markup !== '' && function_exists('do_blocks') ? do_blocks($markup) : $markup;
+            return $markup !== ''
+                ? (new PreviewDynamicBlockReadOnlyGuard())->run(
+                    static fn (): string => function_exists('do_blocks') ? do_blocks($markup) : $markup,
+                )
+                : $markup;
         }
 
         ob_start();
