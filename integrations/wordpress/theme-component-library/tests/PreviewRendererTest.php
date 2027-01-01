@@ -220,6 +220,43 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertSame('<section><span>Child node</span></section>', $html);
     }
 
+    public function test_standalone_dynamic_block_resources_remain_read_only(): void
+    {
+        register_block_type('tcl/standalone-preview-write', [
+            'render_callback' => static function (): string {
+                global $wpdb;
+                $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");
+
+                return '<div>unreachable</div>';
+            },
+        ]);
+
+        $file = $this->root . '/category/block/preview.html';
+        file_put_contents($file, '<!-- wp:tcl/standalone-preview-write /-->');
+
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->context->packageRoot,
+            $this->context->libraryRoot,
+            $this->context->blockRoot,
+            $file,
+            [],
+            null,
+            [],
+            'block',
+        );
+
+        try {
+            (new WordPressPreviewExecutionAdapter())->render($context);
+            self::fail('Expected the Preview read-only guard to block the dynamic Block database write.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame('Preview execution attempted a database write. The operation was blocked.', $exception->getMessage());
+        } finally {
+            unregister_block_type('tcl/standalone-preview-write');
+        }
+    }
+
     public function test_template_tree_dynamic_block_resources_remain_read_only(): void
     {
         register_block_type('tcl/preview-write', [
