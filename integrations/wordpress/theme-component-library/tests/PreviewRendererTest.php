@@ -261,7 +261,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         try {
             (new PreviewTemplateTreeRenderer())->render(new TemplateTree([$node]), $context);
             self::fail('Expected the Preview read-only guard to block the dynamic Block database write.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertStringContainsString(
                 'Preview execution attempted a database write.',
                 $exception->getMessage(),
