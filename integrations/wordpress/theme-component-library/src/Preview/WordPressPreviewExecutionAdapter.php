@@ -19,38 +19,40 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
     public function render(ComponentLibraryPreviewContext $context): string
     {
-        return (new PreviewReadOnlyGuard())->run(function () use ($context): string {
-            if (function_exists('wp_enqueue_global_styles')) {
-                wp_enqueue_global_styles();
+        if (function_exists('wp_enqueue_global_styles')) {
+            wp_enqueue_global_styles();
+        }
+        if (function_exists('wp_enqueue_stored_styles')) {
+            wp_enqueue_stored_styles();
+        }
+
+        $this->enqueueThemeResources($context);
+        $this->enqueueResources($context);
+
+        if ($context->templateTree !== null) {
+            $entrypoint = $context->implementationPath ?? $context->blockRoot;
+            $content = (new PreviewReadOnlyGuard())->run(
+                fn (): string => $this->treeRenderer->render($context->templateTree, $context),
+            );
+        } else {
+            $entrypoint = $this->entrypoint($context);
+            if ($entrypoint === null) {
+                throw new RuntimeException('No supported PHP or Block Markup entrypoint exists for this Block.');
             }
-            if (function_exists('wp_enqueue_stored_styles')) {
-                wp_enqueue_stored_styles();
-            }
 
-            $this->enqueueThemeResources($context);
-            $this->enqueueResources($context);
-
-            if ($context->templateTree !== null) {
-                $content = $this->treeRenderer->render($context->templateTree, $context);
-                $entrypoint = $context->implementationPath ?? $context->blockRoot;
-            } else {
-                $entrypoint = $this->entrypoint($context);
-                if ($entrypoint === null) {
-                    throw new RuntimeException('No supported PHP or Block Markup entrypoint exists for this Block.');
-                }
-
-                $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
-                $content = match ($extension) {
+            $extension = strtolower(pathinfo($entrypoint, PATHINFO_EXTENSION));
+            $content = (new PreviewReadOnlyGuard())->run(
+                fn (): string => match ($extension) {
                     'php' => $this->classic->render($entrypoint, $context),
                     'html', 'htm' => $this->block->render($entrypoint),
                     default => throw new RuntimeException('Unsupported Preview entrypoint type.'),
-                };
-            }
+                },
+            );
+        }
 
-            $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
+        $content = $this->rewriteMarkupUrls($content, $context, $entrypoint);
 
-            return $this->document($content);
-        });
+        return $this->document($content);
     }
 
     private function entrypoint(ComponentLibraryPreviewContext $context): ?string
