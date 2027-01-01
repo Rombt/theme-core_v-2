@@ -31,9 +31,7 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
         if ($context->templateTree !== null) {
             $entrypoint = $context->implementationPath ?? $context->blockRoot;
-            $content = (new PreviewReadOnlyGuard())->run(
-                fn (): string => $this->treeRenderer->render($context->templateTree, $context),
-            );
+            $content = $this->treeRenderer->render($context->templateTree, $context);
         } else {
             $entrypoint = $this->entrypoint($context);
             if ($entrypoint === null) {
