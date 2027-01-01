@@ -1,6 +1,6 @@
 # Stage 6 — Preview: техническая реализация
 
-**Статус:** реализация в процессе; локальные тесты ещё не выполнены.  
+**Статус:** реализация в процессе; границы Read-Only Guard уточнены; локальная проверка новых изменений ожидается.  
 **Ветка:** `architecture/theme-component-library`  
 **Дата начала реализации:** 2026-12-31
 
@@ -36,7 +36,7 @@
 - `Preview/PreviewTemplateTreeRenderer` — рекурсивно исполняет TemplateTree, дочерние Nodes/Compositions, Slots, Node Function Resources и штатные WordPress rendering nodes.
 - `Preview/PreviewController` — регистрирует HTML Preview, Component Library resource и Theme Resource REST endpoints, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
 - `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
-- `Preview/PreviewReadOnlyGuard` — блокирует SQL-команды изменения данных, проходящие через WordPress `$wpdb`, только на время исполнения Block Resource или Theme IR TemplateTree.
+- `Preview/PreviewReadOnlyGuard` — блокирует SQL-команды изменения данных, проходящие через WordPress `$wpdb`, только на время исполнения пользовательских Resources: standalone Classic PHP/Block Markup и отдельных Theme IR Resources. Guard не охватывает весь TemplateTree и штатные WordPress Rendering операции.
 - `ComponentLibraryPreview::readResource()` и `readThemeResource()` — отдают только объявленные ресурсы Component Library и Theme IR; CSS/JS загружаются внутри iframe через соответствующие resource endpoints, вложенные CSS URLs переписываются на контролируемые endpoints.
 
 Bridge публикует Preview Service и регистрирует WordPress execution adapter в существующем Runtime. Runtime Host запускается как для Admin Catalog request, так и для отдельного REST Preview request.
@@ -95,7 +95,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewTest.php`: логическая идентичность запроса, разрешение ресурсов библиотеки и запрет symlink escape.
 - `tests/Unit/ComponentLibrary/ComponentLibraryPreviewServiceTest.php`: Preview service, read-only выдача вложенных ресурсов и отказ для недопустимых путей.
 - `integrations/wordpress/theme-component-library/tests/BridgeTest.php`: публикация Preview Service и регистрация execution adapter.
-- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard и блокировка SQL-записей из Theme IR Classic Resource.
+- `integrations/wordpress/theme-component-library/tests/PreviewRendererTest.php`: Classic PHP execution, сообщение о недостающих Site Data, обработка Block Markup, Theme IR slot rendering, проверка WordPress Rendering вне guard, блокировка SQL-записей из Theme IR Classic Resource и Dynamic Block.
 - `integrations/wordpress/theme-component-library/tests/PreviewControllerTest.php`: регистрация Preview, Component Library resource и Theme Resource routes, выдача resource response, безопасный HTML-ответ при ошибке рендеринга.
 - `integrations/wordpress/theme-component-library/tests/PreviewReadOnlyGuardTest.php`: разрешение SELECT, блокировка SQL mutations и снятие guard после исполнения.
 
