@@ -103,7 +103,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         $file = $this->root . '/category/block/preview.php';
         file_put_contents($file, '<?php global $wpdb; $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");');
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Preview execution attempted a database write.');
 
         (new WordPressPreviewExecutionAdapter())->render($this->context);
