@@ -58,18 +58,18 @@ final readonly class PreviewReadOnlyGuard
             $quotedName = preg_quote($name, '~');
 
             $isOptionUpdate = preg_match(
-                '~^\\s*UPDATE\\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\\s+SET\\b.*\\bWHERE\\b.*\\boption_name\\s*=\\s*[\'"]'
+                '~^\s*UPDATE\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\s+SET\b.*\bWHERE\b.*\boption_name\s*=\s*[\'"]'
                 . $quotedName
-                . '[\'"]\\s*;?\\s*$~is',
+                . '[\'"]\s*;?\s*$~is',
                 $statement,
             ) === 1;
 
             $isOptionInsert = preg_match(
-                '~^\\s*INSERT\\s+INTO\\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\\s*'
-                . '\\(\\s*[`"]?option_name[`"]?\\s*,.*?\\)\\s*VALUES\\s*'
-                . '\\(\\s*[\'"]'
+                '~^\s*INSERT\s+INTO\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\s*'
+                . '\(\s*[`"]?option_name[`"]?\s*,.*?\)\s*VALUES\s*'
+                . '\(\s*[\'"]'
                 . $quotedName
-                . '[\'"]\\s*,.*\\)\\s*;?\\s*$~is',
+                . '[\'"]\s*,.*\)\s*;?\s*$~is',
                 $statement,
             ) === 1;
 
@@ -85,7 +85,7 @@ final readonly class PreviewReadOnlyGuard
     {
         // Keep transient payloads and other SQL values out of the diagnostic log.
         $diagnosticQuery = preg_replace(
-            "~(\\boption_value\\s*=\\s*)[\\x27][^\\x27]*[\\x27]~is",
+            "~(\boption_value\s*=\s*)[\x27][^\x27]*[\x27]~is",
             '$1[REDACTED]',
             $statement,
         ) ?? $statement;
