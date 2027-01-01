@@ -76,7 +76,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
                     $callback = $entry['function'] ?? null;
                     if (
                         is_array($callback)
-                        && ($callback[0] ?? null) instanceof \\Rombt\\ThemeComponentLibrary\\Preview\\PreviewReadOnlyGuard
+                        && ($callback[0] ?? null) instanceof \Rombt\ThemeComponentLibrary\Preview\PreviewReadOnlyGuard
                     ) {
                         $guardActiveDuringAssetPrinting = true;
                         return;
