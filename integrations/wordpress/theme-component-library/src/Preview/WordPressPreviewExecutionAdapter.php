@@ -381,6 +381,17 @@ final readonly class WordPressPreviewExecutionAdapter implements ComponentLibrar
 
     private function document(string $content): string
     {
+        // WordPress 6.4+ replaces the deprecated print_emoji_styles() callback
+        // with an enqueued stylesheet. Enqueue it before printing styles, then
+        // remove the legacy front-end callback in case is_admin() selected the
+        // admin hook inside wp_enqueue_emoji_styles().
+        if (function_exists('wp_enqueue_emoji_styles')) {
+            wp_enqueue_emoji_styles();
+            if (function_exists('remove_action')) {
+                remove_action('wp_print_styles', 'print_emoji_styles');
+            }
+        }
+
         ob_start();
         if (function_exists('wp_print_styles')) {
             wp_print_styles();
