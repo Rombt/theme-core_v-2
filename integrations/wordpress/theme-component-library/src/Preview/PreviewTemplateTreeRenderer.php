@@ -42,10 +42,17 @@ final readonly class PreviewTemplateTreeRenderer
         }
 
         $rendering = $node->rendering();
-        $this->loadFunction($node, $context);
         if ($rendering !== null && $this->isWordPressRendering($rendering)) {
+            (new PreviewReadOnlyGuard())->run(
+                fn () => $this->loadFunction($node, $context),
+            );
+
             return $this->renderWordPressRendering($node, $rendering, $context);
         }
+
+        (new PreviewReadOnlyGuard())->run(
+            fn () => $this->loadFunction($node, $context),
+        );
         if ($node->resource() === null) {
 
             $content = '';
@@ -67,7 +74,10 @@ final readonly class PreviewTemplateTreeRenderer
 
         $children = $this->renderChildren($node, $context, $guard);
         if ($context->architecture === 'classic') {
-            $content = $this->includeClassic($path, $node, $context, $guard, $children);
+            $content = (new PreviewReadOnlyGuard())->run(
+                fn (): string => $this->includeClassic($path, $node, $context, $guard, $children),
+            );
+
             return $this->replaceSlots($content, $children);
         }
 
@@ -77,7 +87,10 @@ final readonly class PreviewTemplateTreeRenderer
         }
 
         $markup = $this->replaceSlots($markup, $children);
-        return function_exists('do_blocks') ? do_blocks($markup) : $markup;
+
+        return (new PreviewReadOnlyGuard())->run(
+            static fn (): string => function_exists('do_blocks') ? do_blocks($markup) : $markup,
+        );
     }
 
     /**
