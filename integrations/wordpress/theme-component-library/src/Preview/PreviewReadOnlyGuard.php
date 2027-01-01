@@ -58,7 +58,7 @@ final readonly class PreviewReadOnlyGuard
             $quotedName = preg_quote($name, '~');
 
             $isOptionUpdate = preg_match(
-                '~^\s*UPDATE\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\s+SET\b.*\bWHERE\b.*\boption_name\s*=\s*[\'"]'
+                '~^\s*UPDATE\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\s+SET\b.*\bWHERE\b.*[`"]?option_name[`"]?\s*=\s*[\'"]'
                 . $quotedName
                 . '[\'"]\s*;?\s*$~is',
                 $statement,
