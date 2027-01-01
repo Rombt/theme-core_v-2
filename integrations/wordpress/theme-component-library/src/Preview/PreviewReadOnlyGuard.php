@@ -30,13 +30,55 @@ final readonly class PreviewReadOnlyGuard
             && preg_match('~\b(?:INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM|REPLACE\s+INTO)\b~i', $statement) === 1;
         $fileWrite = preg_match('~\bINTO\s+(?:OUTFILE|DUMPFILE)\b~i', $statement) === 1;
 
-        if ($startsWithMutation || $writeCte || $fileWrite) {
+        if (
+            ($startsWithMutation || $writeCte || $fileWrite)
+            && !$this->isAllowedGlobalStylesTransientWrite($statement)
+        ) {
             $this->logBlockedQueryCaller();
 
             throw new RuntimeException('Preview execution attempted a database write. The operation was blocked.');
         }
 
         return $query;
+    }
+
+    /**
+     * WordPress lazily persists this internal cache while rendering dynamic blocks.
+     *
+     * Keep the exception limited to the two option names used by the transient API;
+     * all other database mutations remain blocked.
+     */
+    private function isAllowedGlobalStylesTransientWrite(string $statement): bool
+    {
+        $transientNames = [
+            '_transient_wp_styles_for_blocks',
+            '_transient_timeout_wp_styles_for_blocks',
+        ];
+        foreach ($transientNames as $name) {
+            $quotedName = preg_quote($name, '~');
+
+            $isOptionUpdate = preg_match(
+                '~^\\s*UPDATE\\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\\s+SET\\b.*\\bWHERE\\b.*\\boption_name\\s*=\\s*[\'"]'
+                . $quotedName
+                . '[\'"]\\s*;?\\s*$~is',
+                $statement,
+            ) === 1;
+
+            $isOptionInsert = preg_match(
+                '~^\\s*INSERT\\s+INTO\\s+[`"]?[a-zA-Z0-9_$]*options[`"]?\\s*'
+                . '\\(\\s*[`"]?option_name[`"]?\\s*,.*?\\)\\s*VALUES\\s*'
+                . '\\(\\s*[\'"]'
+                . $quotedName
+                . '[\'"]\\s*,.*\\)\\s*;?\\s*$~is',
+                $statement,
+            ) === 1;
+
+            if ($isOptionUpdate || $isOptionInsert) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function logBlockedQueryCaller(): void
