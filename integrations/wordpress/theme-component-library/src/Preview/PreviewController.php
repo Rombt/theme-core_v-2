@@ -299,7 +299,7 @@ final readonly class PreviewController
      * Log the complete exception chain so wrapped Core/renderer failures retain
      * their original message and source location in the PHP error log.
      */
-    private function logExceptionChain(string $context, \\Throwable $exception): void
+    private function logExceptionChain(string $context, \Throwable $exception): void
     {
         $depth = 0;
         do {

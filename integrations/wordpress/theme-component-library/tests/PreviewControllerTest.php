@@ -39,7 +39,7 @@ final class PreviewControllerTest extends WP_UnitTestCase
         $preview = new class implements ComponentLibraryPreview {
             public function render(ComponentLibraryPreviewRequest $request): ComponentLibraryPreviewResult
             {
-                throw new \\RuntimeException('Internal renderer failure details.');
+                throw new \RuntimeException('Internal renderer failure details.');
             }
 
             public function readResource(
