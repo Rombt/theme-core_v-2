@@ -15,7 +15,7 @@ final readonly class PreviewReadOnlyGuard
         try {
             return $callback();
         } finally {
-            remove_filter('query', [$this, 'guardQuery'], PHP_INT_MIN);
+            remove_filter('query', [$this, 'guardQuery'], PHP_INT_MAX);
         }
     }
 
