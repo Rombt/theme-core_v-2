@@ -17,6 +17,32 @@ final class PreviewReadOnlyGuardTest extends WP_UnitTestCase
         self::assertSame('SELECT * FROM wp_posts', $guard->guardQuery('SELECT * FROM wp_posts'));
     }
 
+
+    public function testAllowsWordPressGlobalStylesTransientUpdate(): void
+    {
+        $query = "UPDATE `wp_5_options` SET `option_value` = 'serialized-cache' "
+            . "WHERE `option_name` = '_transient_wp_styles_for_blocks'";
+
+        self::assertSame($query, (new PreviewReadOnlyGuard())->guardQuery($query));
+    }
+
+    public function testAllowsGlobalStylesTransientTimeoutUpdate(): void
+    {
+        $query = "UPDATE `wp_5_options` SET `option_value` = '123' "
+            . "WHERE `option_name` = '_transient_timeout_wp_styles_for_blocks'";
+
+        self::assertSame($query, (new PreviewReadOnlyGuard())->guardQuery($query));
+    }
+
+    public function testBlocksOtherTransientUpdates(): void
+    {
+        $query = "UPDATE `wp_5_options` SET `option_value` = 'value' "
+            . "WHERE `option_name` = '_transient_unrelated'";
+
+        $this->expectException(RuntimeException::class);
+        (new PreviewReadOnlyGuard())->guardQuery($query);
+    }
+
     public function testBlocksDatabaseMutationQueries(): void
     {
         $this->expectException(RuntimeException::class);
