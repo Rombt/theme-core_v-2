@@ -36,7 +36,7 @@
 - `Preview/PreviewTemplateTreeRenderer` — рекурсивно исполняет TemplateTree, дочерние Nodes/Compositions, Slots, Node Function Resources и штатные WordPress rendering nodes.
 - `Preview/PreviewController` — регистрирует HTML Preview, Component Library resource и Theme Resource REST endpoints, проверяет capability, возвращает HTML iframe response и не раскрывает внутренние исключения.
 - `Preview/PreviewDataGuard` — позволяет реализации Block явно обозначать отсутствующие обязательные Site Data.
-- `Preview/PreviewReadOnlyGuard` — блокирует SQL-команды изменения данных, проходящие через WordPress `$wpdb`, на время исполнения Preview.
+- `Preview/PreviewReadOnlyGuard` — блокирует SQL-команды изменения данных, проходящие через WordPress `$wpdb`, только на время исполнения Block Resource или Theme IR TemplateTree.
 - `ComponentLibraryPreview::readResource()` и `readThemeResource()` — отдают только объявленные ресурсы Component Library и Theme IR; CSS/JS загружаются внутри iframe через соответствующие resource endpoints, вложенные CSS URLs переписываются на контролируемые endpoints.
 
 Bridge публикует Preview Service и регистрирует WordPress execution adapter в существующем Runtime. Runtime Host запускается как для Admin Catalog request, так и для отдельного REST Preview request.
@@ -72,7 +72,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - library resources проходят containment и symlink checks;
 - Node/Composition Resource разрешается Core, а не HTTP;
 - REST route требует WordPress capability;
-- `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения Block;
+- `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения Block Resource или Theme IR TemplateTree; подготовка/печать WordPress assets, переписывание URLs и формирование iframe document выполняются вне guard;
 - REST Preview response не кэшируется;
 - технические исключения логируются, а пользователю показывается общее сообщение;
 - при ошибке Preview `PreviewController` записывает всю цепочку исключений, включая wrapped Core/renderer cause, файл и строку каждого уровня; внутренние детали остаются только в PHP error log;
