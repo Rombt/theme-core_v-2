@@ -98,6 +98,17 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         self::assertFalse($guardActiveDuringAssetPrinting);
     }
 
+    public function test_execution_adapter_blocks_database_writes_from_block_resources(): void
+    {
+        $file = $this->root . '/category/block/preview.php';
+        file_put_contents($file, '<?php global $wpdb; $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");');
+
+        $this->expectException(\\RuntimeException::class);
+        $this->expectExceptionMessage('Preview execution attempted a database write.');
+
+        (new WordPressPreviewExecutionAdapter())->render($this->context);
+    }
+
     public function test_classic_renderer_executes_php_resource_in_wordpress_runtime(): void
     {
         $file = $this->root . '/category/block/preview.php';
