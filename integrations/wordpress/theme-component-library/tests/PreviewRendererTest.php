@@ -89,8 +89,18 @@ final class PreviewRendererTest extends \WP_UnitTestCase
 
         add_action('wp_print_styles', $observer, PHP_INT_MAX);
 
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->context->packageRoot,
+            $this->context->libraryRoot,
+            $this->context->blockRoot,
+            $file,
+            [],
+        );
+
         try {
-            (new WordPressPreviewExecutionAdapter())->render($this->context);
+            (new WordPressPreviewExecutionAdapter())->render($context);
         } finally {
             remove_action('wp_print_styles', $observer, PHP_INT_MAX);
         }
@@ -104,9 +114,19 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         file_put_contents($file, '<?php global $wpdb; $wpdb->query("UPDATE {$wpdb->options} SET option_value = 1");');
 
         $this->expectException(\RuntimeException::class);
+        $context = new ComponentLibraryPreviewContext(
+            $this->context->library,
+            $this->context->block,
+            $this->context->packageRoot,
+            $this->context->libraryRoot,
+            $this->context->blockRoot,
+            $file,
+            [],
+        );
+
         $this->expectExceptionMessage('Preview execution attempted a database write.');
 
-        (new WordPressPreviewExecutionAdapter())->render($this->context);
+        (new WordPressPreviewExecutionAdapter())->render($context);
     }
 
     public function test_classic_renderer_executes_php_resource_in_wordpress_runtime(): void
