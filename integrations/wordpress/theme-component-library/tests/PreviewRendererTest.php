@@ -22,7 +22,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
     private string $root;
     private ComponentLibraryPreviewContext $context;
 
-    protected function set_up(): void
+    public function set_up(): void
     {
         parent::set_up();
         $this->root = sys_get_temp_dir() . '/tcl-preview-' . bin2hex(random_bytes(8));
@@ -54,7 +54,7 @@ final class PreviewRendererTest extends \WP_UnitTestCase
         );
     }
 
-    protected function tear_down(): void
+    public function tear_down(): void
     {
         $this->removeDirectory($this->root);
         parent::tear_down();
