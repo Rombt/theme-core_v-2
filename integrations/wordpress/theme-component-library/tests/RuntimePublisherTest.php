@@ -14,19 +14,14 @@ use Rombt\ThemeCoreRuntimeHost\RuntimePublisher;
 
 final class RuntimePublisherTest extends TestCase
 {
-    private Bridge $bridge;
-
     protected function setUp(): void
     {
         parent::setUp();
         remove_all_filters(Bridge::CATALOG_FILTER);
-        $this->bridge = new Bridge();
-        add_action(Bridge::RUNTIME_READY_ACTION, [$this->bridge, 'registerRuntime'], 10, 1);
     }
 
     protected function tearDown(): void
     {
-        remove_action(Bridge::RUNTIME_READY_ACTION, [$this->bridge, 'registerRuntime'], 10);
         remove_all_filters(Bridge::CATALOG_FILTER);
         parent::tearDown();
     }
