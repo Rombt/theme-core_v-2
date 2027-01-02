@@ -79,8 +79,10 @@ final readonly class ComponentLibraryLoader
                         $descriptor->id->value,
                     ));
                 }
-                $this->validatePhysicalStructure($descriptor, dirname($descriptorPath));
-                $this->validateReferences($package, $domains, $descriptor, dirname($descriptorPath));
+                $libraryRoot = dirname($descriptorPath);
+                $this->validatePhysicalStructure($descriptor, $libraryRoot);
+                $descriptor = $this->loadPortableDefinitions($descriptor, $libraryRoot);
+                $this->validateReferences($package, $domains, $descriptor, $libraryRoot);
                 $registrations[] = new ComponentLibraryRegistration($package->id(), $descriptor, dirname($descriptorPath));
             } catch (Throwable $exception) {
                 $diagnostics[] = new ComponentLibraryDiagnostic(
@@ -185,6 +187,84 @@ final readonly class ComponentLibraryLoader
                 ));
             }
         }
+    }
+
+    /**
+     * Load optional portable Block manifests from each Block directory.
+     *
+     * Contract 2.0 descriptors remain valid without block.php. When present,
+     * the manifest is validated and attached to the immutable catalog DTO.
+     */
+    private function loadPortableDefinitions(
+        ComponentLibraryDescriptor $descriptor,
+        string $libraryRoot,
+    ): ComponentLibraryDescriptor {
+        $definitions = [];
+
+        foreach ($descriptor->blocks as $block) {
+            $blockRoot = $libraryRoot
+                . DIRECTORY_SEPARATOR . $block->categoryId->value
+                . DIRECTORY_SEPARATOR . $block->id->value;
+            $resolvedBlockRoot = realpath($blockRoot);
+            if ($resolvedBlockRoot === false || !is_dir($resolvedBlockRoot)) {
+                throw new RuntimeException(sprintf('Block directory "%s" does not exist.', $block->id->value));
+            }
+
+            $manifestCandidate = $resolvedBlockRoot . DIRECTORY_SEPARATOR . 'block.php';
+            if (!file_exists($manifestCandidate) && !is_link($manifestCandidate)) {
+                continue;
+            }
+
+            $manifestPath = realpath($manifestCandidate);
+            if (
+                $manifestPath === false
+                || !is_file($manifestPath)
+                || !$this->isWithin($manifestPath, $resolvedBlockRoot)
+            ) {
+                throw new RuntimeException(sprintf(
+                    'Portable Block manifest for "%s" is missing or resolves outside its Block directory.',
+                    $block->id->value,
+                ));
+            }
+
+            $data = (static fn (string $file): mixed => require $file)($manifestPath);
+            if (!is_array($data)) {
+                throw new RuntimeException(sprintf(
+                    'Portable Block manifest for "%s" must return an array.',
+                    $block->id->value,
+                ));
+            }
+
+            $definition = PortableBlockDescriptor::fromArray($data);
+            if ($definition->id->value !== $block->id->value) {
+                throw new RuntimeException(sprintf(
+                    'Portable Block ID "%s" does not match catalog Block ID "%s".',
+                    $definition->id->value,
+                    $block->id->value,
+                ));
+            }
+
+            foreach ($definition->resourceMap as $sourcePath) {
+                $candidate = $resolvedBlockRoot . DIRECTORY_SEPARATOR
+                    . str_replace('/', DIRECTORY_SEPARATOR, $sourcePath);
+                $resolvedResource = realpath($candidate);
+                if (
+                    $resolvedResource === false
+                    || !is_dir($resolvedResource)
+                    || !$this->isWithin($resolvedResource, $resolvedBlockRoot)
+                ) {
+                    throw new RuntimeException(sprintf(
+                        'Portable Block "%s" resource source "%s" is not a directory or resolves outside its Block directory.',
+                        $block->id->value,
+                        $sourcePath,
+                    ));
+                }
+            }
+
+            $definitions[$block->id->value] = $definition;
+        }
+
+        return $descriptor->withPortableDefinitions($definitions);
     }
 
     private function validateReferences(

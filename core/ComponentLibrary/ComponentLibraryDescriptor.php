@@ -24,6 +24,33 @@ final readonly class ComponentLibraryDescriptor
         public array $variants,
     ) {}
 
+    /**
+     * Attach optional portable definitions without changing the Contract 2.0
+     * catalog descriptor input format.
+     *
+     * @param array<string, PortableBlockDescriptor> $definitions keyed by Block ID
+     */
+    public function withPortableDefinitions(array $definitions): self
+    {
+        $blocks = array_map(
+            static fn (BlockDescriptor $block): BlockDescriptor => isset($definitions[$block->id->value])
+                ? $block->withPortableDefinition($definitions[$block->id->value])
+                : $block,
+            $this->blocks,
+        );
+
+        return new self(
+            $this->contractVersion,
+            $this->id,
+            $this->name,
+            $this->description,
+            $this->status,
+            $this->categories,
+            $blocks,
+            $this->variants,
+        );
+    }
+
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {

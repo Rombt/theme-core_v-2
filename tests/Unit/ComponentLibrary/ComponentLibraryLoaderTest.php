@@ -86,6 +86,95 @@ final class ComponentLibraryLoaderTest extends TestCase
         self::assertStringContainsString('does not match descriptor ID', $registry->diagnostics()[0]->message);
     }
 
+    public function testLoadsLegacyBlockWithoutPortableManifest(): void
+    {
+        $libraryRoot = $this->root . '/config/component-libraries/general';
+        mkdir($libraryRoot . '/layout/legacy-header', 0777, true);
+
+        file_put_contents($libraryRoot . '/library.php', <<<'PHP'
+<?php
+return [
+    'contract_version' => '2.0',
+    'id' => 'general',
+    'name' => 'General',
+    'status' => 'ready',
+    'categories' => [['id' => 'layout', 'name' => 'Layout']],
+    'blocks' => [[
+        'id' => 'legacy-header',
+        'name' => 'Legacy header',
+        'status' => 'ready',
+        'category_id' => 'layout',
+    ]],
+];
+PHP
+        );
+
+        $registry = (new ComponentLibraryLoader())->load($this->package([
+            ['id' => 'general', 'path' => 'config/component-libraries/general/library.php'],
+        ]), new DomainCollection());
+
+        self::assertSame([], $registry->diagnostics());
+        self::assertCount(1, $registry->all());
+        self::assertNull($registry->all()[0]->descriptor->blocks[0]->portableDefinition);
+    }
+
+    public function testLoadsOptionalPortableBlockManifestIntoCatalogDescriptor(): void
+    {
+        $libraryRoot = $this->root . '/config/component-libraries/general';
+        mkdir($libraryRoot . '/layout/header-classic/resources/headers/classic', 0777, true);
+
+        file_put_contents($libraryRoot . '/library.php', <<<'PHP'
+<?php
+return [
+    'contract_version' => '2.0',
+    'id' => 'general',
+    'name' => 'General',
+    'status' => 'ready',
+    'categories' => [['id' => 'layout', 'name' => 'Layout']],
+    'blocks' => [[
+        'id' => 'header-classic',
+        'name' => 'Classic header',
+        'status' => 'ready',
+        'category_id' => 'layout',
+    ]],
+];
+PHP
+        );
+
+        file_put_contents($libraryRoot . '/layout/header-classic/block.php', <<<'PHP'
+<?php
+return [
+    'contract_version' => '1.0',
+    'id' => 'header-classic',
+    'root' => ['type' => 'composition', 'id' => 'header'],
+    'resource_map' => ['headers/classic' => 'resources/headers/classic'],
+    'nodes' => [],
+    'compositions' => [
+        'header' => [
+            'type' => 'header',
+            'resource' => 'headers/classic',
+            'children' => [],
+        ],
+    ],
+    'dependencies' => [],
+];
+PHP
+        );
+
+        $registry = (new ComponentLibraryLoader())->load($this->package([
+            ['id' => 'general', 'path' => 'config/component-libraries/general/library.php'],
+        ]), new DomainCollection());
+
+        self::assertSame([], $registry->diagnostics());
+        self::assertCount(1, $registry->all());
+        $block = $registry->all()[0]->descriptor->blocks[0];
+        self::assertNotNull($block->portableDefinition);
+        self::assertSame('header-classic', $block->portableDefinition->id->value);
+        self::assertSame('headers/classic', $block->portableDefinition->resourceMap
+            ? array_key_first($block->portableDefinition->resources)
+            : null);
+    }
+
     private function package(array $declarations): ThemePackageInterface
     {
         return new class($this->root, $declarations) implements ThemePackageInterface {

@@ -10,7 +10,8 @@
 - [Block Model and Manual Transfer — MVP](BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md) — основная модель Component Library, самостоятельного переносимого Block, состава Theme Config Package и ручного переноса в MVP. Имеет приоритет над более ранними формулировками, явно отмеченными как superseded.
 
 - [ADR-002: Архитектура Theme Component Library](decisions/ADR-002-theme-component-library.md) — принятое решение о контракте библиотек, распределении ответственности Theme Core v2 / Temforge / конфигурационных пакетов, каталоге, Preview и статусах готовности. WordPress-реализация поставляется одним необязательным плагином.
-- [Contract Specification 2.0](CONTRACT-SPECIFICATION.md) — реализованный регистрационный/каталоговый descriptor contract; полный переносимый Block contract требует дальнейшего уточнения.
+- [Contract Specification 2.0](CONTRACT-SPECIFICATION.md) — регистрационный/каталоговый descriptor contract.
+- [Portable Block Contract 1.0](PORTABLE-BLOCK-CONTRACT.md) — переносимое содержимое Block, внутренние Nodes/Compositions, resource mapping, dependencies и правила ручного переноса.
 - [Theme Component Library Implementation Plan](../../ROAD%20MAPS/THEME%20COMPONENT%20LIBRARY%20IMPLEMENTATION%20PLAN.md) — актуальный план реализации полного жизненного цикла Block, включая ручной перенос и сквозную приёмку.
 - [Component Library Decisions](decisions/COMPONENT-LIBRARY-DECISIONS.md) — журнал согласованных решений.
 - [Stage 0 — Technical Design](STAGE-0-TECHNICAL-DESIGN.md) — инвентаризация механизмов Core, WordPress Adapter, Temforge и Lusoria; карта потоков данных и тестовая стратегия.

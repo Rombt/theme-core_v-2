@@ -21,7 +21,31 @@ final readonly class BlockDescriptor
         public ?Identifier $node,
         public ?Identifier $composition,
         public array $resources,
+        public ?PortableBlockDescriptor $portableDefinition = null,
     ) {}
+
+    public function withPortableDefinition(PortableBlockDescriptor $definition): self
+    {
+        if ($definition->id->value !== $this->id->value) {
+            throw new InvalidArgumentException(sprintf(
+                'Portable Block ID "%s" does not match catalog Block ID "%s".',
+                $definition->id->value,
+                $this->id->value,
+            ));
+        }
+
+        return new self(
+            $this->id,
+            $this->name,
+            $this->description,
+            $this->status,
+            $this->categoryId,
+            $this->node,
+            $this->composition,
+            $this->resources,
+            $definition,
+        );
+    }
 
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
@@ -53,6 +77,7 @@ final readonly class BlockDescriptor
             $node,
             $composition,
             $resources,
+            null,
         );
     }
 

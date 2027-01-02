@@ -1,9 +1,9 @@
 # Theme Component Library — спецификация контракта
 
 - **Версия реализованного контракта:** 2.0
-- **Статус:** Contract 2.0 реализован как регистрационный/каталоговый descriptor contract. Он не является завершённой спецификацией самостоятельного переносимого Block.
+- **Статус:** Contract 2.0 сохранён как регистрационный/каталоговый descriptor contract. Дополнительный Portable Block Contract 1.0 реализован как optional manifest; package-level registration и dependency resolution остаются Stage 3.
 - **Архитектурная основа целевой модели:** [Block Model and Manual Transfer — MVP](BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md).
-- **Этап:** 2 — базовая реализация контракта выполнена; portable Block contract требует отдельного проектирования и реализации.
+- **Этап:** 2 — Contract 2.0 и Portable Block Contract 1.0 реализованы; выполнение тестовой регрессии ожидается.
 
 > **Важное разграничение.** Описанные ниже поля и поведение отражают фактически реализованный Contract 2.0. Они сохраняют силу для текущей регистрации библиотек и каталога, но не должны трактоваться как окончательная модель переносимого Block. Старые положения о demo-only назначении Block и переносе только ресурсов с отдельным ручным созданием Node/Composition superseded архитектурным решением от 2027-01-02.
 
@@ -142,18 +142,13 @@ Demo data contract отложен отдельным решением и не в
 
 `ComponentLibraryRegistry` хранит регистрации с составной идентичностью `{packageId}/{libraryId}`. `ComponentLibraryCatalog` предоставляет read-only методы `all()`, `find()` и `diagnostics()`. `ComponentLibraryCatalogFactory` агрегирует каталоги нескольких загруженных пакетов и исключает все регистрации, участвующие в конфликте одной составной идентичности.
 
-## Целевая спецификация переносимого Block — требуется отдельно
+## Portable Block Contract 1.0
 
-В соответствии с [Block Model and Manual Transfer — MVP](BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md), portable Block contract должен быть спроектирован и реализован в рамках обновлённого этапа 2. Он должен определить как минимум:
+Полная схема, примеры, правила переноса, безопасности и совместимости описаны в [Portable Block Contract 1.0](PORTABLE-BLOCK-CONTRACT.md).
 
-- границу между каталоговыми метаданными и переносимым содержимым;
-- структуру реализации и ресурсных файлов;
-- собственное структурное описание Block, включая Nodes, Compositions, Slots и связи, если они используются;
-- внутренние и внешние зависимости и правила их разрешения;
-- регистрацию Block в Theme Config Package;
-- правила ручного переноса и обратного переноса;
-- безопасность путей, идентичность и совместимость версий;
-- миграцию существующих Contract 2.0 descriptors.
+Portable Block использует отдельный `block.php` в каталоге Block. В нём объявляются внутренние `nodes` и `compositions` в формате существующих доменов, корневое определение, `resource_map` и явные `dependencies`. Core загружает manifest опционально, валидирует его и присоединяет к `BlockDescriptor`. Существующие Contract 2.0 descriptors без `block.php` продолжают загружаться без изменений.
 
-Не следует заранее делать `node` или `composition` обязательным полем и не следует считать библиотечные `resources` полным описанием Block. Точная схема и физическая упаковка остаются открытыми до проектирования и проверки на реальных Blocks.
+`resource_map` не заменяет и не переопределяет `Block.resources`: первое описывает перенос source files в стандартный resource package темы, второе остаётся library-relative ресурсами каталога/Preview.
+
+Перенос в Config Package выполняется вручную: файлы размещаются в `theme.resource_package`, внутренние определения добавляются в существующие Nodes/Compositions domains, а root включается в существующую Composition tree. Отдельная runtime/build registry для Blocks не вводится. Package-level registration, cross-Block dependency resolution и интеграция с package domain loading относятся к Stage 3.
 

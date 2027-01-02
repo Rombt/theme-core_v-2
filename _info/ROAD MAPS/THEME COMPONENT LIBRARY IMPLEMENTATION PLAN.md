@@ -133,67 +133,61 @@ Theme Core v2 → normal build pipeline → WordPress theme
 
 **Этап 1 завершён.** Новая модель Block не требует пересмотра миграции Adapter.
 
-### Этап 2. Контракт Component Library и переносимого Block — ТРЕБУЕТ РАСШИРЕНИЯ
+### Этап 2. Контракт Component Library и переносимого Block — РЕАЛИЗАЦИЯ ВЫПОЛНЕНА; ВАЛИДАЦИЯ ОЖИДАЕТСЯ
 
-**Цель:** сохранить реализованный Contract 2.0 как регистрационный/каталоговый слой и определить, реализовать и протестировать полноценный контракт самостоятельного переносимого Block.
+**Цель:** сохранить Contract 2.0 как регистрационный/каталоговый слой и добавить отдельный переносимый контракт Block, повторно использующий существующие модели Theme Core v2 без регрессий для старых пакетов.
 
-**Текущее состояние:** Contract 2.0, immutable DTO/Value Objects, структурная валидация и unit-тесты реализованы. Контракт описывает Library, Category, Block и Variant descriptors, метаданные, статусы, идентификаторы и library-local Resource references. Однако текущие необязательные ссылки `node` / `composition` и `resources` сами по себе не обеспечивают переносимость Block. Поэтому этап 2 нельзя считать полностью закрытым для MVP новой архитектуры.
+**Результат реализации:** добавлен Portable Block Contract 1.0 в виде optional `block.php` внутри каталога Block. Contract 2.0 и формат `library.php` не менялись. Loader загружает manifest только при его наличии, проверяет его и присоединяет типизированное описание к `BlockDescriptor`. Старые Blocks без manifest продолжают загружаться по прежним правилам.
 
-**Работы по сохранению существующей основы:**
+Нормативные документы:
+- [Portable Block Contract 1.0](../THEME%20COMPONENT%20LIBRARY/architecture/PORTABLE-BLOCK-CONTRACT.md).
+- [Block Model and Manual Transfer — MVP](../THEME%20COMPONENT%20LIBRARY/architecture/BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md).
+- [Contract Specification](../THEME%20COMPONENT%20LIBRARY/architecture/CONTRACT-SPECIFICATION.md).
+- [Component Library Decisions](../THEME%20COMPONENT%20LIBRARY/architecture/decisions/COMPONENT-LIBRARY-DECISIONS.md).
 
-- [x] Реализованы модели Library, Category, Block и Variant.
-- [x] Реализованы Value Objects версии, логических ID и Resource references.
-- [x] Реализованы структурная валидация, проверка статусов, уникальности ID и внутренних связей.
-- [x] Реализованы проверки безопасного формата resource IDs.
-- [x] Добавлены unit-тесты положительных, отрицательных и граничных сценариев.
-- [x] Документирован и реализован Contract 2.0.
-- [x] Получены локальные результаты Isolated и Integration suites, зафиксированные в [Stage 2 — Validation](../THEME%20COMPONENT%20LIBRARY/testing/STAGE-2-VALIDATION.md).
+**Сохранение существующей основы и обратной совместимости:**
 
-**Новые обязательные работы:**
+- [x] Contract 2.0 остаётся неизменным контрактом Library/Category/Block metadata и library-local references.
+- [x] Добавлен отдельный Portable Block Contract 1.0; его версия не изменяет версию Contract 2.0.
+- [x] `block.php` необязателен; старые descriptors и Blocks без manifest не требуют миграции.
+- [x] Ошибки manifest обрабатываются существующим механизмом диагностики регистрации библиотеки.
+- [x] `Block.resources` и portable `resource_map` имеют разную семантику и не смешиваются.
+- [x] Добавлены immutable `PortableBlockDescriptor` и `BlockDependencies`.
+- [x] Добавлена валидация версии, идентичности, внутреннего root, ресурсов, внутренних/external Node/Composition references и внутренних Composition cycles.
+- [x] Loader безопасно разрешает `block.php` и source paths только внутри каталога соответствующего Block с проверкой `realpath()`.
+- [x] Добавлен unit coverage descriptor validation и optional manifest loading.
 
-1. Разделить в модели и документации каталоговые метаданные Block, переносимое содержимое Block и его регистрацию в Theme Config Package.
-2. Определить полный состав переносимой единицы: реализация, ресурсы, структурное описание, зависимости и регистрационные сведения.
-3. Определить способ представления собственной структуры Block: внутренние Nodes, Compositions, дочерние элементы, связи и Slots, если они используются.
-4. Определить, как Block включает собственные структурные определения и как они соотносятся с существующими Node / Composition / Theme IR моделями.
-5. Определить, какие определения являются внутренней частью Block, а какие — внешними общими зависимостями.
-6. Определить декларативный формат зависимостей от других Blocks и общих сущностей, включая правила разрешения в целевом Config Package.
-7. Определить правила обнаружения отсутствующих, циклических, конфликтующих и неразрешимых зависимостей.
-8. Определить, как переносимый Block регистрируется и становится доступным обычной сборке в Theme Config Package.
-9. Определить физическое размещение переносимого содержимого в библиотеке и в Config Package, не смешивая library-local Preview resources с ресурсами обычной сборки.
-10. Определить правила ручного переноса и минимальный набор действий автора темы; не вводить автоматическое копирование или синхронизацию в MVP.
-11. Определить совместимость с текущим Contract 2.0 и необходимость Major/Minor изменения версии. Не менять версию до фиксации совместимого контракта.
-12. Определить миграционные правила для существующих descriptors и Blocks, которые сейчас ссылаются на внешние Nodes/Compositions.
-13. Реализовать новые модели, валидаторы и разрешение зависимостей в Core.
-14. Добавить unit- и integration-тесты переносимости, полноты структуры, зависимостей и регистрации.
-15. Обновить спецификацию контракта, руководство автора Config Package и архитектурные решения.
+**Принцип повторного использования Core:**
 
-**Ограничения проектирования:**
+- [x] Внутренние Node definitions используют существующий `NodesConfiguration`.
+- [x] Внутренние Composition definitions используют существующий `CompositionsConfiguration` и проверяются существующим `CompositionCollectionBuilder`.
+- [x] После ручного переноса структура использует существующие Nodes/Compositions domains, Composition tree и Theme IR.
+- [x] Отдельные Node, Composition, CompositionNode, Slot или Theme IR модели не вводятся.
+- [x] Runtime/build registry для Blocks не вводится: фактическое участие перенесённой структуры определяется существующей Composition tree темы.
 
-- Не делать механически `node` или `composition` обязательным полем.
-- Не считать `resources` заменой структурного описания.
-- Не требовать от автора темы повторно создавать внутренние определения Block после переноса.
-- Не допускать скрытых зависимостей от исходной библиотеки или Config Package.
-- Не фиксировать конкретную упаковку/схему до проверки её на нескольких реальных типах Blocks.
+**Решение по переносу и включению в тему:**
 
-**Тестирование:**
+1. Автор вручную копирует файлы из `resource_map` в `<theme.resource_package>/components/<resource-id>`.
+2. Внутренние Node definitions добавляются в существующий Nodes domain пакета.
+3. Внутренние Composition definitions добавляются в существующий Compositions domain пакета.
+4. Внешние dependencies должны быть доступны в целевом пакете; ID conflicts разрешаются согласованным переименованием и обновлением ссылок.
+5. Root Node/Composition включается в существующую Composition tree темы.
+6. Наличие библиотеки или manifest не включает Block автоматически в обычную сборку.
 
-- unit-тесты структуры и сериализации/дескрипторов переносимого Block;
-- тесты внутренней структуры и Slots;
-- тесты явных общих и Block-to-Block dependencies;
-- негативные тесты отсутствующих, циклических и неразрешимых зависимостей;
-- тесты перемещения Block между библиотекой и Config Package без потери структуры;
-- тесты регистрации выбранного Block и исключения неперенесённых Blocks из build inputs;
-- regression-тесты существующих Nodes, Compositions, Theme IR и ресурсов.
+**Границы Stage 2 / Stage 3:**
 
-**Критерии выхода:**
+Stage 2 определяет и валидирует переносимую единицу и её локальную структуру. Package-level registration/selection, разрешение Block-to-Block dependencies, проверка внешних dependencies в целевом Config Package и интеграция portable definitions в package domain loading относятся к Stage 3. Это не требует отдельной runtime/build registry: интеграция должна использовать существующие домены и Composition tree.
 
-- [ ] Переносимый Block имеет однозначно определённый состав и контракт.
-- [ ] Структура Block переносится вместе с реализацией.
-- [ ] Все зависимости выражены явно и разрешимы в целевом Config Package.
-- [ ] Перенесённый Block не зависит от исходной библиотеки.
-- [ ] Регистрация выбранного Block в Config Package определена и реализована.
-- [ ] Контракт и миграция существующих descriptors документированы.
-- [ ] Обязательные unit/integration и regression tests проходят.
+**Валидация — ожидается:**
+
+- [ ] Запустить новые `PortableBlockDescriptorTest` и `ComponentLibraryLoaderTest`.
+- [ ] Запустить полный `composer test:isolated`.
+- [ ] Запустить `composer test:integration`.
+- [ ] Проверить WordPress Component Library plugin suite на неизменность Catalog API.
+- [ ] Подтвердить отсутствие регрессий существующих Contract 2.0 descriptors и пакетов.
+- [ ] Разобрать все failures/skips/warnings и зафиксировать фактические результаты в [Stage 2 — Validation](../THEME%20COMPONENT%20LIBRARY/testing/STAGE-2-VALIDATION.md).
+
+**Текущий статус:** реализация и документация этапа 2 выполнены. Этап не помечается полностью завершённым до прохождения перечисленной регрессионной валидации.
 
 ### Этап 3. Объявление, обнаружение и регистрация библиотек в Theme Core v2 — БАЗОВАЯ РЕАЛИЗАЦИЯ ВЫПОЛНЕНА; ТРЕБУЕТ АДАПТАЦИИ
 
@@ -215,15 +209,15 @@ Theme Core v2 → normal build pipeline → WordPress theme
 
 **Новые работы после завершения этапа 2:**
 
-1. Обновить loader и registration под уточнённый portable Block contract.
-2. Разделить регистрацию библиотеки для Catalog/Preview и регистрацию Block, включённого в Theme Config Package для обычного runtime/build.
-3. Определить проверку полноты переносимого содержимого Block при регистрации/валидации Config Package.
-4. Проверять разрешимость внутренних и внешних зависимостей Block в контексте целевого пакета.
-5. Сохранять безопасное разрешение library-local ресурсов для Catalog/Preview и отдельно разрешать ресурсы перенесённого Block через штатную систему ресурсов темы.
-6. Не превращать наличие библиотеки в автоматическое включение её Blocks в build.
-7. Обновить публичный API только в необходимой мере; не раскрывать plugin внутренние package paths или файловую структуру.
-8. Обновить diagnostics для missing/ambiguous/cyclic dependencies и некорректной регистрации выбранного Block.
-9. Добавить integration tests для регистрации перенесённого Block, его структуры и зависимостей.
+1. Расширить package loading для обработки переносимых manifests в контексте выбранного Theme Config Package; optional manifest loading из каталога библиотеки уже реализован на Stage 2.
+2. Определить способ включения выбранных portable definitions в существующие Nodes/Compositions domains пакета, не создавая отдельную runtime/build registry для Blocks.
+3. Проверять полноту переносимого содержимого и конфликты ID при включении definitions в целевой Config Package.
+4. Разрешать Block-to-Block dependencies и внешние Node/Composition/Resource dependencies в контексте целевого пакета; диагностировать missing, ambiguous и cyclic dependencies.
+5. Сохранять безопасное разрешение library-local ресурсов для Catalog/Preview и отдельно разрешать перенесённые ресурсы через штатный `theme.resource_package`.
+6. Не превращать наличие библиотеки или manifest в автоматическое включение Block в build; Composition tree остаётся определяющим механизмом использования.
+7. Обновить публичный Catalog API только в необходимой мере; не раскрывать plugin внутренние package paths или физическую структуру пакета.
+8. Обновить diagnostics для некорректной регистрации/интеграции portable definitions и неразрешимых dependencies.
+9. Добавить integration tests для выбранных Blocks, их структуры, ресурсов и зависимостей в целевом Config Package.
 10. Сохранить изоляцию ошибок отдельных библиотек и корректную агрегацию нескольких пакетов.
 
 **Отложено до полной реализации функциональности Component Library:**

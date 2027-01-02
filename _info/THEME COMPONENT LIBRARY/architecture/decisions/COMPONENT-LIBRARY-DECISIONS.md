@@ -291,3 +291,34 @@ libraries/
 Контракт 2.0 остаётся реализованным текущим контрактом регистрации/каталога, но не считается полным контрактом переносимого Block. Точный формат portable Block, способ описания внутренних структур и разрешения зависимостей необходимо определить до соответствующей реализации. Не делать вывод, что `node` или `composition` обязательно должны ссылаться на внешние определения исходного пакета.
 
 Подробная нормативная модель: [Block Model and Manual Transfer — MVP](../BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md).
+
+
+## 19. Portable Block Contract 1.0 и обратная совместимость (2027-01-02)
+
+**Решение.** Переносимое содержимое Block описывается дополнительным manifest-файлом `block.php` в каталоге Block. Contract 2.0 в `library.php` остаётся неизменным контрактом регистрации библиотеки и каталоговых метаданных.
+
+Portable Block Contract 1.0 определяет:
+- внутренний root Node или Composition;
+- внутренние Node definitions в формате существующего Nodes domain;
+- внутренние Composition definitions в формате существующего Compositions domain, включая children и slots;
+- `resource_map`, связывающий Theme Resource IDs с source paths внутри каталога Block;
+- явные зависимости от других Blocks, внешних Nodes, Compositions и общих Resources.
+
+**Повторное использование Core.** Не вводить отдельные модели структурного дерева, Node, Composition, CompositionNode, Slots или Theme IR. Portable descriptor должен адаптироваться к существующим `NodesConfiguration`, `CompositionsConfiguration` и `CompositionCollectionBuilder`. После переноса определения используют штатные domain loading, Composition tree и Theme IR mechanisms.
+
+**Перенос и runtime/build.** В MVP перенос выполняет автор темы вручную: source files из `resource_map` копируются в `theme.resource_package`, Node/Composition definitions добавляются в соответствующие существующие домены пакета, root включается в существующую Composition tree. Отдельная runtime/build registry для Blocks не вводится. Наличие библиотеки или `block.php` не включает Block в сборку; участие определяется существующей структурой темы.
+
+**Разделение ресурсов.**
+- Contract 2.0 `Block.resources` остаётся library-relative источником для Catalog/Preview.
+- Portable Contract 1.0 `resource_map` описывает перенос исходных файлов в resource package темы.
+- Эти поля не взаимозаменяемы и не меняют друг друга.
+
+**Обратная совместимость.**
+- `block.php` необязателен для существующих Blocks.
+- Contract 2.0, старые descriptors и семантика `node` / `composition` / `resources` не изменяются.
+- Loader загружает и валидирует manifest только при его наличии; старые Blocks без manifest продолжают регистрироваться по прежним правилам.
+- Ошибочный manifest отклоняет регистрацию соответствующей библиотеки с диагностикой; он не меняет поведение независимых библиотек.
+
+**Границы этапов.** Stage 2 реализует descriptor, локальную структурную/путевую валидацию и optional manifest loading. Stage 3 реализует package-level registration, resolution Block-to-Block и внешних dependencies, integration в package domain loading и диагностику конфликтов в контексте целевого Config Package.
+
+Нормативные документы: [Portable Block Contract 1.0](../PORTABLE-BLOCK-CONTRACT.md) и [Block Model and Manual Transfer — MVP](../BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md).

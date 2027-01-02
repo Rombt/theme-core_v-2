@@ -30,6 +30,8 @@ Integration suite завершился со статусом `success`, без �
 
 Реализация контракта прошла предусмотренные PHPUnit Isolated и Integration проверки. Четыре теста Isolated suite отмечены PHPUnit как skipped. Два предупреждения об отсутствующих CSS/JS fixture assets зафиксированы; они не повлияли на успешность тестовых наборов.
 
-**Этап 2 принят и отмечен выполненным.**
+**Исторический baseline (2026-12-30):** приведённые выше наборы прошли до добавления Portable Block Contract 1.0. Эти результаты подтверждают Contract 2.0, но не являются проверкой новых классов и optional manifest loading.
 
-Фактическое разрешение ссылок на Nodes, Compositions и Resources в контексте конкретного пакета относится к этапу 3. Реализация Demo Data Contract остаётся отложенной согласно принятому архитектурному решению.
+**Статус после реализации Portable Block Contract 1.0 (2027-01-02):** код и документация Stage 2 обновлены. Добавлены `PortableBlockDescriptorTest` и сценарий optional manifest loading в `ComponentLibraryLoaderTest`. Новые тесты и полная регрессия после этих изменений ещё не запускались в целевом локальном окружении.
+
+**Этап 2: реализация выполнена; окончательное принятие ожидает валидации.** Необходимо выполнить команды и проверки, перечисленные в Stage 2 Implementation Plan, зафиксировать актуальные counts, failures, skips и warnings, после чего обновить этот документ. Проверка package-level dependency resolution и интеграция выбранных Blocks в целевой Config Package остаются Stage 3. Demo Data Contract по-прежнему отложен.
