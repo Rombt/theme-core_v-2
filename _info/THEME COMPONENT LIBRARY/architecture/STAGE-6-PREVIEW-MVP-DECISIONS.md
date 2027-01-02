@@ -89,10 +89,11 @@ MVP поддерживает обе архитектуры через едины
 
 ### 4.3. Read-only граница исполнения
 
-- SQL read-only guard не охватывает весь `do_blocks()` или WordPress rendering pipeline: штатные WordPress hooks могут записывать внутренние transient-кэши, например кэш global styles.
-- Guard применяется к Classic PHP Resources и непосредственно к `render_callback` зарегистрированных динамических Blocks.
+- SQL Read-Only Guard не охватывает весь `do_blocks()` или WordPress rendering pipeline. Штатные WordPress hooks выполняются вне глобального guard, поскольку могут записывать внутренние transient-кэши, например кэш global styles.
+- Guard применяется к Classic PHP Resources, Node Function Resources и непосредственно к `render_callback` зарегистрированных динамических Blocks. `PreviewDynamicBlockReadOnlyGuard` временно оборачивает callbacks, зарегистрированные к началу `do_blocks()`, и восстанавливает исходные callbacks после исполнения.
+- Внутри guard допускаются только две конкретные записи transient-кэша global styles WordPress: `_transient_wp_styles_for_blocks` и `_transient_timeout_wp_styles_for_blocks`. Остальные SQL mutations блокируются.
 - Для Block Markup остальная обработка `do_blocks()` и WordPress rendering hooks выполняется без SQL guard.
-- Это ограниченная защита от SQL mutations через WordPress `$wpdb`, а не PHP sandbox. Прямые файловые операции, внешние API и сторонние side effects не блокируются. Динамические Block callbacks рассматриваются как доверенный код конфигурационного пакета.
+- Это ограниченная защита SQL mutations через WordPress `$wpdb` в указанных участках исполнения, а не PHP sandbox или полная изоляция. Прямые файловые операции, внешние API, другие способы доступа к БД и сторонние side effects не блокируются. Динамические Block callbacks рассматриваются как доверенный код конфигурационного пакета.
 - Динамические Block types, зарегистрированные уже после начала конкретного рендеринга, не входят в текущий проход обёртывания.
 
 ### 4.4. Архитектурные Renderers
