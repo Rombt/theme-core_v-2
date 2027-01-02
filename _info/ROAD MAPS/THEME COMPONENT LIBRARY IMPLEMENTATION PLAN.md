@@ -209,16 +209,13 @@ Stage 2 определяет и валидирует переносимую ед
 
 **Новые работы после завершения этапа 2:**
 
-1. Расширить package loading для обработки переносимых manifests в контексте выбранного Theme Config Package; optional manifest loading из каталога библиотеки уже реализован на Stage 2.
-2. Определить способ включения выбранных portable definitions в существующие Nodes/Compositions domains пакета, не создавая отдельную runtime/build registry для Blocks.
-3. Проверять полноту переносимого содержимого и конфликты ID при включении definitions в целевой Config Package.
-4. Разрешать Block-to-Block dependencies и внешние Node/Composition/Resource dependencies в контексте целевого пакета; диагностировать missing, ambiguous и cyclic dependencies.
-5. Сохранять безопасное разрешение library-local ресурсов для Catalog/Preview и отдельно разрешать перенесённые ресурсы через штатный `theme.resource_package`.
-6. Не превращать наличие библиотеки или manifest в автоматическое включение Block в build; Composition tree остаётся определяющим механизмом использования.
-7. Обновить публичный Catalog API только в необходимой мере; не раскрывать plugin внутренние package paths или физическую структуру пакета.
-8. Обновить diagnostics для некорректной регистрации/интеграции portable definitions и неразрешимых dependencies.
-9. Добавить integration tests для выбранных Blocks, их структуры, ресурсов и зависимостей в целевом Config Package.
-10. Сохранить изоляцию ошибок отдельных библиотек и корректную агрегацию нескольких пакетов.
+1. Расширить публичный read-only Catalog API, чтобы он предоставлял optional portable descriptor и dependency metadata без раскрытия абсолютных package paths.
+2. Проверять \`dependencies.blocks\` между Blocks одной библиотеки; выявлять отсутствующие ссылки, циклы и неоднозначные идентификаторы.
+3. Предоставлять внешние Node/Composition/Resource dependencies как сведения для автора темы и Preview; не пытаться разрешать их в исходной библиотеке.
+4. Сохранять разделение library-local \`Block.resources\` для Catalog/Preview и portable \`resource_map\` для ручного переноса в \`theme.resource_package\`.
+5. Не вводить package-level Block registry, автоматическую регистрацию definitions, копирование или включение manifest в обычную сборку.
+6. Подтвердить документацией и integration tests, что после ручного переноса внутренние definitions используют существующие Nodes/Compositions domains и штатную Composition tree.
+7. Сохранить изоляцию ошибок отдельных библиотек и корректную агрегацию нескольких пакетов.
 
 **Отложено до полной реализации функциональности Component Library:**
 
@@ -231,10 +228,11 @@ Stage 2 определяет и валидирует переносимую ед
 
 - [ ] Library Catalog продолжает корректно агрегировать библиотеки из нескольких пакетов.
 - [ ] Library registration не включает Blocks в сборку автоматически.
-- [ ] Выбранные Blocks регистрируются в Theme Config Package независимо от исходной библиотеки.
-- [ ] Структура и зависимости перенесённого Block валидируются в контексте целевого пакета.
-- [ ] Ошибки регистрации диагностируются и не ломают независимые библиотеки/пакеты.
-- [ ] Build использует только выбранные Blocks и их разрешённые ресурсы.
+- [ ] Catalog API предоставляет portable definitions и dependency metadata без привязки к абсолютным путям исходной библиотеки.
+- [ ] Block-to-Block dependencies внутри библиотеки валидируются; отсутствующие ссылки и циклы диагностируются.
+- [ ] Внешние dependencies явно доступны автору темы и разрешаются после ручного переноса существующими механизмами Core.
+- [ ] Перенесённые definitions используются через существующие Nodes/Compositions domains и Composition tree; отдельная runtime/build registry отсутствует.
+- [ ] Build использует только definitions, присутствующие в выбранном Config Package и достижимые через его Composition tree.
 - [ ] Unit, integration и необходимые regression tests проходят.
 
 ### Этап 4. Интеграция Temforge — БАЗОВАЯ РЕАЛИЗАЦИЯ ВЫПОЛНЕНА; ТРЕБУЕТ СКВОЗНОЙ ПРОВЕРКИ
