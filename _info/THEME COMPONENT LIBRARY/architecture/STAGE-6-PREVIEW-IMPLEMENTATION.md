@@ -1,6 +1,6 @@
 # Stage 6 — Preview: техническая реализация
 
-**Статус:** реализация в процессе; SQL Read-Only Guard ограничен пользовательскими callback; локальная проверка новых изменений ожидается.  
+**Статус:** реализация в процессе; SQL Read-Only Guard применяется к Classic PHP Resources и callback зарегистрированных динамических Blocks, а не ко всему WordPress rendering pipeline; локальная проверка новых изменений ожидается.  
 **Ветка:** `architecture/theme-component-library`  
 **Дата начала реализации:** 2026-12-31
 
@@ -74,9 +74,10 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - library resources проходят containment и symlink checks;
 - Node/Composition Resource разрешается Core, а не HTTP;
 - REST route требует WordPress capability;
-- `PreviewReadOnlyGuard` блокирует INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL через WordPress `$wpdb` во время исполнения Classic PHP Resources и callback динамических Blocks. `do_blocks()` и штатные WordPress Rendering hooks выполняются вне глобального guard. Node Function Resources загружаются под guard, но последующее штатное WordPress Rendering выполняется без него;
-- Причина прежнего ложного срабатывания: `do_blocks()` запускает не только динамические Block callbacks, но и штатный WordPress rendering pipeline. Core hooks могут вызвать `wp_enqueue_global_styles()` → `wp_add_global_styles_for_blocks()` → `set_transient('wp_styles_for_blocks', ...)`; при database-backed transients это приводит к записи в options table. Глобальный SQL filter не различает инициатора записи и блокировал штатную операцию WordPress.
-- Исправленная граница: `do_blocks()` выполняется без глобального SQL guard; `PreviewDynamicBlockReadOnlyGuard` временно оборачивает `render_callback` зарегистрированных динамических Blocks и включает SQL guard только внутри callback. WordPress `render_block` hooks, global styles и transient cache updates остаются вне guard. Classic PHP Resources по-прежнему исполняются под guard;
+- `PreviewReadOnlyGuard` блокирует SQL-команды изменения данных (INSERT/UPDATE/DELETE/REPLACE, DDL, вызовы процедур и файловый вывод SQL) через WordPress `$wpdb` во время исполнения Classic PHP Resources и callback зарегистрированных динамических Blocks. Node Function Resources также загружаются под guard;
+- `do_blocks()` и остальной штатный WordPress rendering pipeline выполняются без глобального SQL guard. `PreviewDynamicBlockReadOnlyGuard` временно оборачивает `render_callback` динамических Blocks, зарегистрированных к началу рендеринга, и включает `PreviewReadOnlyGuard` только на время выполнения каждого callback. Исходные callbacks восстанавливаются в `finally`;
+- Внутри SQL guard разрешены только две конкретные записи transient-кэша global styles WordPress: `_transient_wp_styles_for_blocks` и `_transient_timeout_wp_styles_for_blocks`. Остальные SQL mutations по-прежнему блокируются. Это узкое исключение для внутреннего кеша WordPress, а не разрешение произвольных option writes;
+- Такое разделение предотвращает блокировку штатной работы WordPress: global styles hooks могут сохранять transient-кэш во время `do_blocks()`. Ранее глобальный SQL guard охватывал этот pipeline и блокировал такую системную запись; текущая реализация ограничивает guard пользовательским кодом, для которого требуется read-only защита;
 - REST Preview response не кэшируется;
 - технические исключения логируются, а пользователю показывается общее сообщение;
 - при ошибке Preview `PreviewController` записывает всю цепочку исключений, включая wrapped Core/renderer cause, файл и строку каждого уровня; внутренние детали остаются только в PHP error log;
@@ -88,7 +89,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 - поддержка `srcset` и inline CSS URL в HTML-разметке, а также внешних/глобальных Theme Assets, не связанных с конкретными Theme IR Component Resources;
 - окончательная проверка CSP/sandbox и origin/source handshake для `postMessage()`;
 - проверка, что production-состояние не изменяется всеми поддерживаемыми Block implementations;
-- `PreviewReadOnlyGuard` не является PHP sandbox: прямые файловые операции, внешние API и сторонние side effects не блокируются. SQL-защита покрывает динамические callbacks, зарегистрированные к началу `do_blocks()`, и Classic PHP Resources; Block types, зарегистрированные уже во время текущего рендеринга, не оборачиваются этим проходом; для строгой изоляции потребуется отдельный runtime/read-only DB account.
+- `PreviewReadOnlyGuard` не является PHP sandbox и не гарантирует полной изоляции: он перехватывает SQL через WordPress `$wpdb` только в защищённых участках исполнения. Прямые файловые операции, внешние API, другие способы доступа к БД и сторонние side effects не блокируются. Защита динамических Blocks распространяется на callbacks, зарегистрированные к началу `do_blocks()`; Block types, зарегистрированные уже во время текущего рендеринга, не оборачиваются этим проходом. Для строгой изоляции потребуется отдельный runtime/read-only DB account.
 - полные unit, integration, security и E2E тесты;
 - проверка реального пакета и WordPress site.
 
@@ -98,7 +99,7 @@ PreviewDataGuard::current()?->requireValue($query->posts, 'Posts');
 
 Перед выводом очереди через `wp_print_styles()` Preview вызывает `wp_enqueue_emoji_styles()`, если функция доступна (WordPress 6.4+). WordPress переносит Emoji CSS в enqueue pipeline и снимает legacy callback `print_emoji_styles`; Preview дополнительно удаляет этот callback с `wp_print_styles`, чтобы исключить его вызов при формировании iframe даже в контексте, где `is_admin()` выбрал административный hook. На версиях WordPress до 6.4, где современная функция отсутствует, Preview сохраняет прежнее поведение.
 
-Тест `test_execution_adapter_disables_read_only_guard_before_printing_wordpress_assets` больше не ожидает deprecation. На версиях с `wp_enqueue_emoji_styles()` он проверяет наличие inline Emoji stylesheet в HTML Preview и отсутствие legacy callback на `wp_print_styles`. Проверка также подтверждает, что SQL Read-Only Guard отключён при выводе WordPress Assets.
+Тест `test_execution_adapter_disables_read_only_guard_before_printing_wordpress_assets` больше не ожидает deprecation. На версиях с `wp_enqueue_emoji_styles()` он проверяет наличие inline Emoji stylesheet в HTML Preview и отсутствие legacy callback на `wp_print_styles`. Проверка также подтверждает, что SQL Read-Only Guard не активен при выводе WordPress Assets.
 
 ## 5. Тесты, добавленные в репозиторий
 
