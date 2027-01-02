@@ -319,6 +319,6 @@ Portable Block Contract 1.0 определяет:
 - Loader загружает и валидирует manifest только при его наличии; старые Blocks без manifest продолжают регистрироваться по прежним правилам.
 - Ошибочный manifest отклоняет регистрацию соответствующей библиотеки с диагностикой; он не меняет поведение независимых библиотек.
 
-**Границы этапов.** Stage 2 реализует descriptor, локальную структурную/путевую валидацию и optional manifest loading. Stage 3 реализует package-level registration, resolution Block-to-Block и внешних dependencies, integration в package domain loading и диагностику конфликтов в контексте целевого Config Package.
+**Границы этапов.** Stage 2 реализует descriptor, локальную структурную/путевую валидацию и optional manifest loading. Stage 3 предоставляет portable descriptor и dependency metadata через read-only Catalog API и проверяет Block-to-Block references внутри одной библиотеки. Отдельная package-level Block registry и автоматическая интеграция manifest в package domains не вводятся. Внешние Node/Composition/Resource dependencies после ручного переноса разрешаются существующими механизмами Theme Core.
 
 Нормативные документы: [Portable Block Contract 1.0](../PORTABLE-BLOCK-CONTRACT.md) и [Block Model and Manual Transfer — MVP](../BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md).
