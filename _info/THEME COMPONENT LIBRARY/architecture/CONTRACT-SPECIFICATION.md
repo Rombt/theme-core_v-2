@@ -1,7 +1,7 @@
 # Theme Component Library — спецификация контракта
 
 - **Версия реализованного контракта:** 2.0
-- **Статус:** Contract 2.0 сохранён как регистрационный/каталоговый descriptor contract. Дополнительный Portable Block Contract 1.0 реализован как optional manifest; package-level registration и dependency resolution остаются Stage 3.
+- **Статус:** Contract 2.0 сохранён как регистрационный/каталоговый descriptor contract. Дополнительный Portable Block Contract 1.0 реализован как optional manifest; публикация portable metadata в Catalog API и проверка Block-to-Block references относятся к Stage 3.
 - **Архитектурная основа целевой модели:** [Block Model and Manual Transfer — MVP](BLOCK-MODEL-AND-MANUAL-TRANSFER-MVP.md).
 - **Этап:** 2 — Contract 2.0 и Portable Block Contract 1.0 реализованы; выполнение тестовой регрессии ожидается.
 
