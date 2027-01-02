@@ -109,9 +109,9 @@ return [
 - Ссылки в `Composition.children` должны разрешаться либо во внутренних определениях, либо в явно объявленных внешних зависимостях соответствующего типа.
 - Внутренняя циклическая ссылка между Compositions отклоняется.
 - Один ID не может одновременно обозначать внутреннее определение и внешнюю зависимость в том же домене.
-- `dependencies.blocks` описывает зависимости от других переносимых Blocks. Проверка существования и циклов на уровне набора выбранных Blocks выполняется при package-level registration/resolution на Stage 3.
-- Внешние Node/Composition dependencies разрешаются в контексте целевого Theme Config Package, а не исходной библиотеки.
-- Внешние Resource dependencies должны существовать в `theme.resource_package` целевого пакета; они не копируются из каталога Block.
+- `dependencies.blocks` описывает зависимости от других Blocks в той же Component Library. Проверка существования и циклов этих ссылок выполняется при библиотечной регистрации на Stage 3.
+- Внешние Node/Composition dependencies должны быть доступны в целевом Theme Config Package. После ручного переноса их разрешают существующие Nodes/Compositions mechanisms Core.
+- Внешние Resource dependencies должны существовать в `theme.resource_package` целевого пакета; их проверяет штатная система ресурсов Core. Они не копируются из каталога Block.
 
 ### 3.3. Ресурсы
 
