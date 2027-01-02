@@ -150,5 +150,5 @@ Portable Block использует отдельный `block.php` в катал
 
 `resource_map` не заменяет и не переопределяет `Block.resources`: первое описывает перенос source files в стандартный resource package темы, второе остаётся library-relative ресурсами каталога/Preview.
 
-Перенос в Config Package выполняется вручную: файлы размещаются в `theme.resource_package`, внутренние определения добавляются в существующие Nodes/Compositions domains, а root включается в существующую Composition tree. Отдельная runtime/build registry для Blocks не вводится. Package-level registration, cross-Block dependency resolution и интеграция с package domain loading относятся к Stage 3.
+Перенос в Config Package выполняется вручную: файлы размещаются в `theme.resource_package`, внутренние определения добавляются в существующие Nodes/Compositions domains, а root включается в существующую Composition tree. Отдельная runtime/build registry для Blocks не вводится. Stage 3 отвечает за предоставление portable descriptor/dependency metadata через read-only Catalog API и проверку Block-to-Block references внутри библиотеки. Отдельная package-level Block registry и автоматическая интеграция manifest в package domains не вводятся.
 
