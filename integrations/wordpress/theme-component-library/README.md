@@ -50,7 +50,7 @@ The action and filter names and their semantics remain unchanged. The Bridge doe
 ## Safety and failure behavior
 
 - Runtime initialization occurs only on the Component Library admin request, not on other admin pages or frontend requests.
-- The plugin uses the WordPress read capability and performs no content or option writes.
+- The plugin uses the WordPress read capability. Preview blocks SQL mutations through WordPress `$wpdb` while executing Classic PHP Resources, Node Function Resources, and registered dynamic Block callbacks. The rest of the WordPress rendering pipeline is not covered by the guard; WordPress may update its two internal global-styles transient options (`_transient_wp_styles_for_blocks` and `_transient_timeout_wp_styles_for_blocks`). This narrow cache exception does not permit arbitrary content or option writes. The guard is not a PHP sandbox and does not block filesystem operations, external API calls, or other database access paths.
 - No REST routes or state-changing actions are registered.
 - Missing configuration, Core API, or Catalog results in a non-fatal admin notice; detailed runtime failures are written to the PHP error log.
 - Deactivating or omitting this plugin does not affect normal theme rendering.
